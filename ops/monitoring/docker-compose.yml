@@ -33,6 +33,7 @@ services:
     volumes:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - ./.env.alertmanager-slack-webhook:/run/secrets/slack_webhook_url:ro
+      - ./.env.alertmanager-ntfy-webhook:/run/secrets/ntfy_webhook_url:ro
       - ../../runtime-data/prometheus/alertmanager:/alertmanager
     ports:
       - "127.0.0.1:9093:9093"
@@ -116,6 +117,8 @@ services:
     image: grafana/alloy:v1.21.3
     container_name: sis-alloy
     restart: unless-stopped
+    env_file:
+      - ./.env.grafana-cloud-write
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345

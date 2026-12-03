@@ -373,6 +373,14 @@
         padding-inline: 12px;
       }
     }
+
+    .abuseipdb-badge {
+      width: 100%;
+      max-width: 230px;
+      aspect-ratio: 330 / 83;
+      object-fit: cover;
+    }
+
   </style>
 </head>
 
@@ -415,7 +423,8 @@
         </div>
       </section>
 
-      <section class="card section-card section-card--primary" aria-labelledby="primary-portals" data-surface-role="content">
+      <section class="card section-card section-card--primary" aria-labelledby="primary-portals"
+        data-surface-role="content">
         <div class="section-head">
           <p class="section-kicker"></p>
           <h2 class="section-title" id="primary-portals">Hệ thống thông tin sinh viên</h2>
@@ -435,7 +444,8 @@
             <span class="portal-card__chev" aria-hidden="true">↗</span>
           </a>
 
-          <a class="portal-card portal-card--parent" href="/parent" data-portal-target="parent" data-surface-role="card">
+          <a class="portal-card portal-card--parent" href="/parent" data-portal-target="parent"
+            data-surface-role="card">
             <span class="portal-card__icon" aria-hidden="true">
               <svg-icon name="joggling-triangles" size="100%"></svg-icon>
             </span>
@@ -447,7 +457,8 @@
             <span class="portal-card__chev" aria-hidden="true">↗</span>
           </a>
 
-          <a class="portal-card portal-card--student" href="/student" data-portal-target="student" data-surface-role="card">
+          <a class="portal-card portal-card--student" href="/student" data-portal-target="student"
+            data-surface-role="card">
             <span class="portal-card__icon" aria-hidden="true">
               <svg-icon name="spiral" size="100%"></svg-icon>
             </span>
@@ -467,9 +478,17 @@
             trợ</a>
           <a class="hub-prefooter__link portal-button portal-button-alt" href="/admin">Mở admin portal</a>
         </nav>
-        <span id="envBadge" class="env-badge" data-environment-prefooter aria-live="polite"></span>
+        <span id="envBadge" class="env-badge" data-environment-prefooter aria-live="polite">
+        </span>
       </section>
-
+      <div id="portal-hub-debug">
+        <a href="https://www.abuseipdb.com/user/379344"
+          title="AbuseIPDB is an IP address blacklist for webmasters and sysadmins to report IP addresses engaging in abusive behavior on their networks"
+          target="_blank" rel="noopener">
+          <img src="https://www.abuseipdb.com/contributor/379344.svg?theme=dark" alt="AbuseIPDB Contributor Badge"
+            class="abuseipdb-badge">
+          </a>
+      </div>
       <footer class="hub-footer" aria-label="Site footer">
         <p class="hub-footer__copy">
           © <span data-copyright-year="" data-start="2012"></span> The Eagles American English Club Ltd. All rights
@@ -479,7 +498,8 @@
           <a href="#top" id="back-top" aria-label="Về đầu trang">Về đầu trang</a>
         </p>
       </footer>
-      <script src="/web-asset/shared/portal-environment.js"></script>
+      <script src="/web-asset/shared/portal-environment.js">
+      </script>
       <script type="module">
         import svgIcon from "/web-asset/icons/web-component/svg-icon.js";
 

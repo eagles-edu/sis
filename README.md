@@ -77,6 +77,7 @@ Recent improvements now reflected in the system:
 - Staff admin handbook: [`docs/admin-staff-user-manual.md`](docs/admin-staff-user-manual.md)
 - Vietnamese parent/student manual: [`docs/parent-student-user-manual.vi.md`](docs/parent-student-user-manual.vi.md)
 - Operating SOP: [`docs/sop.md`](docs/sop.md)
+- Monitoring and host security operations manual: [`docs/monitoring-and-security-operations-manual.md`](docs/monitoring-and-security-operations-manual.md)
 - Moodle staging workflow: [`docs/moodle-staging.md`](docs/moodle-staging.md)
 - Authenticated portal performance SOP: [`docs/authenticated-portal-performance-sop.md`](docs/authenticated-portal-performance-sop.md)
 - Backup and restore workflows: [`docs/db-backup-failsafe.md`](docs/db-backup-failsafe.md)

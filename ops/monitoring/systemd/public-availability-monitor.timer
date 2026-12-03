@@ -1,9 +1,9 @@
 [Unit]
-Description=Refresh independent public website availability checks every five minutes
+Description=Refresh independent public website availability checks every seven minutes
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=5min
+OnUnitActiveSec=7min
 AccuracySec=10s
 Persistent=true
 Unit=public-availability-monitor.service

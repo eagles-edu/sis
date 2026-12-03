@@ -42,3 +42,61 @@ loki.write "local" {
 		url = "http://loki:3100/loki/api/v1/push"
 	}
 }
+
+prometheus.scrape "local_prometheus_federation" {
+	targets = [{
+		"__address__" = "prometheus:9090",
+	}]
+
+	metrics_path    = "/federate"
+	params          = { "match[]" = ["{__name__!=\"\"}"] }
+	scrape_interval = "30s"
+	scrape_timeout  = "10s"
+	honor_labels    = true
+	forward_to      = [prometheus.relabel.grafana_cloud.receiver]
+}
+
+prometheus.relabel "grafana_cloud" {
+	forward_to = [prometheus.remote_write.grafana_cloud_clean.receiver]
+
+	// Cloud-only reductions; local Prometheus retains the complete series set.
+	rule {
+		action        = "drop"
+		source_labels = ["__name__"]
+		regex         = "loki_.+|container_network_advance_tcp_stats_total"
+	}
+
+	rule {
+		action        = "drop"
+		source_labels = ["source"]
+		regex         = "eagles-sis"
+	}
+
+	// Preserve the federated job and instance labels. Adding a new source label
+	// would create a second active Cloud series set during this migration.
+}
+
+// The previous writer's persistent WAL contains the pre-filter label set.
+// Keep that WAL intact but use a fresh component identity so it cannot replay
+// the old series into Grafana Cloud during the cardinality transition.
+prometheus.remote_write "grafana_cloud_clean" {
+	endpoint {
+		url = "https://prometheus-prod-37-prod-ap-southeast-1.grafana.net/api/prom/push"
+
+		basic_auth {
+			username = "1586279"
+			password = sys.env("GRAFANA_CLOUD_REMOTE_WRITE_TOKEN")
+		}
+
+		queue_config {
+			capacity             = 500000
+			max_samples_per_send = 2000
+			max_shards           = 1
+			min_shards           = 1
+			batch_send_deadline  = "5s"
+			min_backoff          = "1s"
+			max_backoff          = "30s"
+			retry_on_http_429    = true
+		}
+	}
+}
