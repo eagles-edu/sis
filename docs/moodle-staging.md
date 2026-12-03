@@ -107,7 +107,7 @@ failure. Production Nginx and production SIS are outside this installer.
 
 ## Active SIS user provisioning (test only)
 
-As of 2026-11-27, staging's `enrol_sis` base URL is
+As reverified on 2026-12-03, staging's `enrol_sis` base URL is
 `https://test.eagles.edu.vn`; its shared secret matches the test-owned
 `MOODLE_SIS_PROVISIONING_SECRET` in `.env.test`; Dry run is off; and the
 `\enrol_sis\task\sync` task is enabled. Moodle staging keeps `noemailever=1`.
@@ -128,8 +128,14 @@ enrollment. Duplicate command receipt replay was idempotent, an invalid HMAC
 was rejected with HTTP 401, and SIS due/processing/rejected queue counts were
 all zero. A prior synthetic batch was encrypted with an unavailable test key;
 its exact database state was backed up and its redacted command audit preserved
-before removing only that synthetic batch. No production Moodle, admin/live
-SIS, or external email was used.
+before removing only that synthetic batch. On 2026-12-03, an authenticated
+synthetic learner created in SIS test signed into staged Moodle and opened the
+`A1 Movers` course. SIS recorded all four provisioning commands as applied and
+an active Moodle link; the staged database confirmed active account status,
+Eagles Club membership, and active course enrollment. The test SIS queue had no
+due, processing, or rejected commands afterward. Staging mail remained disabled,
+the parent invitation was not requested, and no production Moodle or admin/live
+SIS state changed.
 
 To pause staging user provisioning, disable `moodle-staging-cron.timer`, enable
 Moodle Dry run, and disable the SIS scheduled task. Keep the test SIS target and
