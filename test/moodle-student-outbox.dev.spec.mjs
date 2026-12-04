@@ -10,6 +10,7 @@ const COMMAND_PROCESSOR = fs.readFileSync(new URL("../integrations/moodle/enrol/
 const MOODLE_SETTINGS = fs.readFileSync(new URL("../integrations/moodle/enrol/sis/settings.php", import.meta.url), "utf8")
 const MOODLE_SYNC_TASK = fs.readFileSync(new URL("../integrations/moodle/enrol/sis/classes/task/sync.php", import.meta.url), "utf8")
 const MOODLE_ROSTER_IMPORTER = fs.readFileSync(new URL("../integrations/moodle/enrol/sis/classes/local/roster_importer.php", import.meta.url), "utf8")
+const MOODLE_ENROLMENT_LANGUAGE = fs.readFileSync(new URL("../integrations/moodle/enrol/sis/lang/en/enrol_sis.php", import.meta.url), "utf8")
 
 test("Moodle command contract binds SIS identities and never hard-deletes a student", () => {
   assert.match(COMMAND_PROCESSOR, /'username'\s*=>\s*\$eaglesid/u)
@@ -24,6 +25,15 @@ test("Moodle provisioning and roster import default to fail-closed dry run", () 
   assert.match(MOODLE_SETTINGS, /admin_setting_configcheckbox\(\s*'enrol_sis\/dryrun'[\s\S]*?\n\s*1\s*\n\s*\)/u)
   assert.match(MOODLE_SYNC_TASK, /if \(\(bool\)get_config\('enrol_sis', 'dryrun'\)\)\s*\{\s*mtrace\('SIS provisioning dry run is enabled; commands were not polled or applied\.'\);\s*return;/u)
   assert.match(MOODLE_ROSTER_IMPORTER, /\(bool\)get_config\('enrol_sis', 'dryrun'\)/u)
+})
+
+test("Moodle provisioning assigns existing cohorts and never creates cohort records", () => {
+  assert.doesNotMatch(COMMAND_PROCESSOR, /cohort_add_cohort\s*\(/u)
+  assert.match(COMMAND_PROCESSOR, /\$newcohort\s*=\s*\$this->resolve_cohort\(\$tolevel,\s*\$tolevel\);\s*if\s*\(!\$newcohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
+  assert.match(COMMAND_PROCESSOR, /\$cohort\s*=\s*\$this->resolve_cohort\(\$idnumber,\s*\$name\);\s*if\s*\(!\$cohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
+  assert.match(MOODLE_ROSTER_IMPORTER, /\$this->validate_cohort\(\$contextid,\s*\$row\['level'\],\s*\$row\['level'\]\);[\s\S]*?\$this->validate_cohort\(\$contextid,\s*'eagles-club',\s*'Eagles Club'\);/u)
+  assert.match(MOODLE_ROSTER_IMPORTER, /if\s*\(!\$cohorts\)\s*\{\s*throw new \\moodle_exception\('rostermissingcohort',\s*'enrol_sis'/u)
+  assert.match(MOODLE_ENROLMENT_LANGUAGE, /\$string\['rostermissingcohort'\]\s*=\s*'[^']*No roster accounts were changed\.'/u)
 })
 
 const RUNTIME = readKeepaliveTestEnvironment()

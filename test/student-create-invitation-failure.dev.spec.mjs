@@ -64,6 +64,7 @@ test("authenticated student creation remains successful when invitation setup fa
       await attempt(() => prisma.parentProfileInvitation.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentPortalAccount.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentEnrollmentPeriod.deleteMany({ where: { studentRefId } }))
+      await attempt(() => prisma.moodleUserLink.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentProfile.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.student.deleteMany({ where: { id: studentRefId } }))
     }

@@ -14,6 +14,9 @@ import {
 } from "../src/modules/exercises/moodle-sync.mjs"
 
 process.env.NODE_ENV = "test"
+// This file injects an in-memory transport, so allow its mock-only notification assertions
+// to run even when the enclosing nightly runner blocks all real outbound messages.
+delete process.env.SIS_KEEPALIVE_NO_EXTERNAL_MESSAGES
 // allow any origin during test, then override in a CORS test
 process.env.EXERCISE_MAILER_ORIGIN = "*"
 process.env.EXERCISE_STORE_ENABLED = "false"

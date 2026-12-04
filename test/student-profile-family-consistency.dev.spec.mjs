@@ -58,6 +58,7 @@ test("authenticated profile edits persist family moves across student and parent
       await attempt(() => prisma.parentPortalStudentLink.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentPortalAccount.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentEnrollmentPeriod.deleteMany({ where: { studentRefId } }))
+      await attempt(() => prisma.moodleUserLink.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentProfile.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.student.deleteMany({ where: { id: studentRefId } }))
     }

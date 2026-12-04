@@ -918,6 +918,12 @@ test("shared portal theme keeps student and parent calendars readable in dark mo
     "shared theme should force amber event text to the amber brand color",
   )
   assert.ok(
+    /body\.(?:student|parent)-portal-page \.fc \.fc-event\.fc-event-news-status-turquoise \.fc-event-main,[^}]*color:#085852!important/.test(
+      sharedTheme,
+    ),
+    "shared theme should force turquoise event text to its accessible dark text color",
+  )
+  assert.ok(
     /body\.parent-portal-page \.attendance-square\.is-good,\s*body\.parent-portal-page \.homework-square\.is-complete,\s*body\.student-portal-page \.attendance-square\.is-good,body\.student-portal-page \.homework-square\.is-complete\{[^}]*--square-bg-start:color-mix\(in srgb,var\(--portal-role-card-bg\) 86%,#349f61 14%\);/s.test(
       sharedTheme,
     ) &&

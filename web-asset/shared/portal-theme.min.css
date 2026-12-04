@@ -1119,6 +1119,11 @@ body.parent-portal-page .fc .fc-event.fc-event-today .fc-event-title,body.studen
 body.student-portal-page .fc .fc-event.fc-event-today .fc-event-time,
 body.student-portal-page .fc .fc-event.fc-event-today .fc-event-title{color:#0f4a73!important}
 body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise,body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise{background:#e1fbf9!important;border-color:#2ba39a!important;color:#085852!important}
+body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-main,
+body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-time,
+body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-title,body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-main,
+body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-time,
+body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-title{color:#085852!important}
 body.parent-portal-page .fc .fc-event.fc-event-news-status-revise,body.student-portal-page .fc .fc-event.fc-event-news-status-revise{background:#f3ecff!important;border-color:#a48ad8!important;color:#422b7a!important}
 body.parent-portal-page .fc .fc-event.fc-event-news-status-revise .fc-event-main,
 body.parent-portal-page .fc .fc-event.fc-event-news-status-revise .fc-event-time,

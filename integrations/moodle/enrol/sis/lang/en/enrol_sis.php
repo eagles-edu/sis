@@ -21,5 +21,6 @@ $string['rosterimportnotconfigured'] = 'Roster import is unavailable until the H
 $string['sisdisabled'] = 'Enable the SIS enrolment plugin before importing the roster.';
 $string['rosterimportinvalid'] = 'The workbook is invalid or does not match the SIS Moodle export format.';
 $string['rostermissingcourses'] = 'Create a Moodle course or set its course ID number to match each SIS level before importing: {$a}. No roster accounts were changed.';
+$string['rostermissingcohort'] = 'The required existing Moodle cohort is missing or its ID number conflicts with SIS: {$a}. Repair the existing cohort mapping before importing. No roster accounts were changed.';
 $string['sislinkfailed'] = 'Moodle users and SIS memberships were imported, but SIS linking is pending. The scheduled task will retry the signed link.';
 $string['sislinkrejected'] = 'SIS rejected the Moodle roster link.';

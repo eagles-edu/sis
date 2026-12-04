@@ -8534,6 +8534,14 @@ body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise {
   border-color: #2ba39a !important;
   color: #085852 !important;
 }
+body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-main,
+body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-title,
+body.student-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-time,
+body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-main,
+body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-title,
+body.parent-portal-page .fc .fc-event.fc-event-news-status-turquoise .fc-event-time {
+  color: #085852 !important;
+}
 body.student-portal-page .fc .fc-event.fc-event-news-status-revise,
 body.parent-portal-page .fc .fc-event.fc-event-news-status-revise {
   background: #f3ecff !important;

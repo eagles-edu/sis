@@ -113,6 +113,8 @@ test("public submit endpoints keep accepting valid payloads", async () => {
     body: JSON.stringify({
       email: "student@example.com",
       eaglesId: "abc123",
+      sourceSystem: "mission-critical-test",
+      sourceAttemptId: "mission-critical-exercise-001",
       pageTitle: "Mission Critical Check",
       completedAt: "2026-03-01T07:34:04.862Z",
       correctCount: 9,

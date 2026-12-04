@@ -150,6 +150,9 @@ class roster_importer {
         if (!$cohorts && $DB->record_exists('cohort', ['contextid' => $contextid, 'name' => $name])) {
             throw new \moodle_exception('rosterimportinvalid', 'enrol_sis');
         }
+        if (!$cohorts) {
+            throw new \moodle_exception('rostermissingcohort', 'enrol_sis', '', $idnumber);
+        }
     }
 
     private function build_native_csv(array $rows): string {

@@ -6,17 +6,17 @@
       "links": [
         {
           "text": "Nhân viên Admin Điểm danh, Kết quả học tập, Bài tập về nhà ↗",
-          "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin",
           "portalTarget": "admin"
         },
         {
           "text": "Phụ huynh Family Thông tin học tập, liên hệ ↗",
-          "href": "/parent?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/parent",
           "portalTarget": "parent"
         },
         {
           "text": "Học sinh Student Bài học, điểm, tiến độ ↗",
-          "href": "/student?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/student",
           "portalTarget": "student"
         }
       ],
@@ -25,14 +25,14 @@
           "index": 0,
           "link": {
             "text": "Nhân viên Admin Điểm danh, Kết quả học tập, Bài tập về nhà ↗",
-            "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin",
             "portalTarget": "admin"
           },
           "state": {
             "bodyClass": "admin-portal-page admin-auth-booting page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -79,7 +79,7 @@
           "index": 1,
           "link": {
             "text": "Phụ huynh Family Thông tin học tập, liên hệ ↗",
-            "href": "/parent?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/parent",
             "portalTarget": "parent"
           },
           "state": {
@@ -121,7 +121,7 @@
           "index": 2,
           "link": {
             "text": "Học sinh Student Bài học, điểm, tiến độ ↗",
-            "href": "/student?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/student",
             "portalTarget": "student"
           },
           "state": {
@@ -167,132 +167,132 @@
       "links": [
         {
           "text": "DASHBOARD",
-          "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "overview"
         },
         {
           "text": "QUEUE HUB",
-          "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "queue-hub"
         },
         {
           "text": "Student Profile",
-          "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "profile"
         },
         {
           "text": "Profile engagement",
-          "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "profile-engagement"
         },
         {
           "text": "Attendance",
-          "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "attendance"
         },
         {
           "text": "Attendance data",
-          "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "attendance-admin"
         },
         {
           "text": "Assignments",
-          "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "assignments"
         },
         {
           "text": "Assignments data",
-          "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "assignments-data"
         },
         {
           "text": "Assignment engagement",
-          "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "assignment-engagement"
         },
         {
           "text": "Grades",
-          "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades"
         },
         {
           "text": "Grades data",
-          "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades-data"
         },
         {
           "text": "Grade table",
-          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades-tabulator"
         },
         {
           "text": "Performance",
-          "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "parent-tracking"
         },
         {
           "text": "Performance data",
-          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "performance-data"
         },
         {
           "text": "RC engagement",
-          "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "performance-engagement"
         },
         {
           "text": "News Reports",
-          "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "news-reports"
         },
         {
           "text": "All Reports",
-          "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "reports"
         },
         {
           "text": "Family Lookup",
-          "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "family"
         },
         {
           "text": "Enrollment",
-          "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "enrollment"
         },
         {
           "text": "Student Admin",
-          "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "student-admin"
         },
         {
           "text": "School Setup",
-          "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "school-setup"
         },
         {
           "text": "Users",
-          "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "users"
         },
         {
           "text": "Permissions",
-          "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "permissions"
         },
         {
           "text": "Settings",
-          "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "settings"
         },
         {
           "text": "Grades Tabulator",
-          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades-tabulator"
         },
         {
           "text": "Open performance data",
-          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "performance-data"
         }
       ],
@@ -300,14 +300,14 @@
         {
           "link": {
             "text": "DASHBOARD",
-            "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "overview"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -440,14 +440,14 @@
         {
           "link": {
             "text": "QUEUE HUB",
-            "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "queue-hub"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -460,7 +460,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 1148
+              "height": 3416
             },
             ".wrap": {
               "selector": ".wrap",
@@ -472,7 +472,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 1100
+              "height": 3368
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -484,7 +484,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 495
+              "height": 3284
             },
             ".panel": {
               "selector": ".panel",
@@ -580,14 +580,14 @@
         {
           "link": {
             "text": "Student Profile",
-            "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "profile"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -720,14 +720,14 @@
         {
           "link": {
             "text": "Profile engagement",
-            "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "profile-engagement"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -893,7 +893,11 @@
                   "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: [role=rowgroup]"
                 },
                 {
-                  "target": ".tabulator-group",
+                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(1)",
+                  "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
+                },
+                {
+                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(3)",
                   "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
                 }
               ]
@@ -949,14 +953,14 @@
         {
           "link": {
             "text": "Attendance",
-            "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "attendance"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -1089,14 +1093,14 @@
         {
           "link": {
             "text": "Attendance data",
-            "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "attendance-admin"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -1229,14 +1233,14 @@
         {
           "link": {
             "text": "Assignments",
-            "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "assignments"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -1369,14 +1373,14 @@
         {
           "link": {
             "text": "Assignments data",
-            "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "assignments-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -1389,7 +1393,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 3079
+              "height": 1148
             },
             ".wrap": {
               "selector": ".wrap",
@@ -1401,7 +1405,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 3031
+              "height": 1100
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -1413,7 +1417,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 2947
+              "height": 858
             },
             ".panel": {
               "selector": ".panel",
@@ -1509,14 +1513,14 @@
         {
           "link": {
             "text": "Assignment engagement",
-            "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "assignment-engagement"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -1529,7 +1533,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 1575
+              "height": 1148
             },
             ".wrap": {
               "selector": ".wrap",
@@ -1541,7 +1545,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 1527
+              "height": 1100
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -1553,7 +1557,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 1443
+              "height": 647
             },
             ".panel": {
               "selector": ".panel",
@@ -1644,112 +1648,19 @@
             ".news-review-note-line.fixed": null,
             "#reloadBtn": null
           },
-          "axe": [
-            {
-              "id": "aria-allowed-attr",
-              "impact": "critical",
-              "help": "Elements must only use supported ARIA attributes",
-              "nodes": [
-                {
-                  "target": "div[aria-title=\"Recipient\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                },
-                {
-                  "target": "div[aria-title=\"Positive\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                },
-                {
-                  "target": "div[aria-title=\"Deferred\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                },
-                {
-                  "target": "div[aria-title=\"Negative\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                }
-              ]
-            },
-            {
-              "id": "aria-required-children",
-              "impact": "critical",
-              "help": "Certain ARIA roles must contain particular children",
-              "nodes": [
-                {
-                  "target": ".engagement-matrix-table-host",
-                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: div[tabindex]"
-                },
-                {
-                  "target": "#tabulator-table-body",
-                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: [role=rowgroup]"
-                },
-                {
-                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(1)",
-                  "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
-                },
-                {
-                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(4)",
-                  "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
-                }
-              ]
-            },
-            {
-              "id": "aria-roles",
-              "impact": "critical",
-              "help": "ARIA roles used must conform to valid values",
-              "nodes": [
-                {
-                  "target": "div[aria-title=\"Recipient\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                },
-                {
-                  "target": "div[aria-title=\"Positive\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                },
-                {
-                  "target": "div[aria-title=\"Deferred\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                },
-                {
-                  "target": "div[aria-title=\"Negative\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                }
-              ]
-            },
-            {
-              "id": "aria-valid-attr",
-              "impact": "critical",
-              "help": "ARIA attributes must conform to valid names",
-              "nodes": [
-                {
-                  "target": "div[aria-title=\"Recipient\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                },
-                {
-                  "target": "div[aria-title=\"Positive\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                },
-                {
-                  "target": "div[aria-title=\"Deferred\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                },
-                {
-                  "target": "div[aria-title=\"Negative\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                }
-              ]
-            }
-          ]
+          "axe": []
         },
         {
           "link": {
             "text": "Grades",
-            "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -1882,14 +1793,14 @@
         {
           "link": {
             "text": "Grades data",
-            "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2022,7 +1933,7 @@
         {
           "link": {
             "text": "Grade table",
-            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades-tabulator"
           },
           "state": {
@@ -2108,14 +2019,14 @@
         {
           "link": {
             "text": "Performance",
-            "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "parent-tracking"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2248,14 +2159,14 @@
         {
           "link": {
             "text": "Performance data",
-            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "performance-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2268,7 +2179,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 2242
+              "height": 1457
             },
             ".wrap": {
               "selector": ".wrap",
@@ -2280,7 +2191,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 2194
+              "height": 1409
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -2292,7 +2203,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 2110
+              "height": 1325
             },
             ".panel": {
               "selector": ".panel",
@@ -2383,43 +2294,19 @@
             ".news-review-note-line.fixed": null,
             "#reloadBtn": null
           },
-          "axe": [
-            {
-              "id": "label",
-              "impact": "critical",
-              "help": "Form elements must have labels",
-              "nodes": [
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1pb8k-24033faa\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1o4sn-eb4539a4\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1nee1-b0e8f4cc\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mujj57aa-10ea0062\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                }
-              ]
-            }
-          ]
+          "axe": []
         },
         {
           "link": {
             "text": "RC engagement",
-            "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "performance-engagement"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2456,7 +2343,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 658
+              "height": 633
             },
             ".panel": {
               "selector": ".panel",
@@ -2472,13 +2359,13 @@
             },
             ".card": {
               "selector": ".card",
-              "id": "",
-              "className": "stat-card stat-card--student card",
+              "id": "hubConnectionCard",
+              "className": "system-health-item system-health-hub-card pending card",
               "bg": "rgb(252, 253, 255)",
               "bgImage": "none",
               "color": "rgb(0, 0, 0)",
               "border": "rgba(115, 136, 163, 0.96)",
-              "display": "block",
+              "display": "grid",
               "width": 0,
               "height": 0
             },
@@ -2552,14 +2439,14 @@
         {
           "link": {
             "text": "News Reports",
-            "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "news-reports"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2572,7 +2459,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 9097
+              "height": 1148
             },
             ".wrap": {
               "selector": ".wrap",
@@ -2584,7 +2471,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 9049
+              "height": 1100
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -2596,7 +2483,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 8965
+              "height": 614
             },
             ".panel": {
               "selector": ".panel",
@@ -2612,13 +2499,13 @@
             },
             ".card": {
               "selector": ".card",
-              "id": "",
-              "className": "stat-card stat-card--student card",
+              "id": "hubConnectionCard",
+              "className": "system-health-item system-health-hub-card pending card",
               "bg": "rgb(252, 253, 255)",
               "bgImage": "none",
               "color": "rgb(0, 0, 0)",
               "border": "rgba(115, 136, 163, 0.96)",
-              "display": "block",
+              "display": "grid",
               "width": 0,
               "height": 0
             },
@@ -2692,14 +2579,14 @@
         {
           "link": {
             "text": "All Reports",
-            "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "reports"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2832,14 +2719,14 @@
         {
           "link": {
             "text": "Family Lookup",
-            "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "family"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -2876,7 +2763,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 827
+              "height": 996
             },
             ".panel": {
               "selector": ".panel",
@@ -2972,7 +2859,7 @@
         {
           "link": {
             "text": "Enrollment",
-            "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "enrollment"
           },
           "state": {
@@ -2992,7 +2879,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "flex",
               "width": 1440,
-              "height": 20183
+              "height": 19925
             },
             ".wrap": {
               "selector": ".wrap",
@@ -3004,7 +2891,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1440,
-              "height": 20135
+              "height": 19877
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -3016,7 +2903,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1280,
-              "height": 19925
+              "height": 19667
             },
             ".panel": {
               "selector": ".panel",
@@ -3048,11 +2935,11 @@
               "help": "Elements must only use supported ARIA attributes",
               "nodes": [
                 {
-                  "target": "button[data-level=\"A2 KET\"]",
+                  "target": "button[data-level=\"A2 Flyers\"]",
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 },
                 {
-                  "target": "button[data-level=\"Pre-A1 Starters\"]",
+                  "target": "button[data-level=\"A2 KET\"]",
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 },
                 {
@@ -3060,7 +2947,7 @@
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 },
                 {
-                  "target": "button[data-level=\"Eggs & Chicks\"]",
+                  "target": "button[data-level=\"egg-chicks\"]",
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 }
               ]
@@ -3071,11 +2958,11 @@
               "help": "ARIA role should be appropriate for the element",
               "nodes": [
                 {
-                  "target": "button[data-level=\"A2 KET\"]",
+                  "target": "button[data-level=\"A2 Flyers\"]",
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 },
                 {
-                  "target": "button[data-level=\"Pre-A1 Starters\"]",
+                  "target": "button[data-level=\"A2 KET\"]",
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 },
                 {
@@ -3083,7 +2970,7 @@
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 },
                 {
-                  "target": "button[data-level=\"Eggs & Chicks\"]",
+                  "target": "button[data-level=\"egg-chicks\"]",
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 }
               ]
@@ -3094,12 +2981,12 @@
               "help": "Elements must meet minimum color contrast ratio thresholds",
               "nodes": [
                 {
-                  "target": "tr:nth-child(1) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row:nth-child(1) > .level-chip.level-chip-standard:nth-child(2)",
-                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #fbffff, background color: #038e9f, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
-                },
-                {
                   "target": "tr:nth-child(1) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row--compact.status-chip-row > .level-chip.level-chip-standard",
                   "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.43 (foreground color: #f5f8ff, background color: #2d78b4, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
+                },
+                {
+                  "target": "tr:nth-child(2) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row:nth-child(1) > .level-chip.level-chip-standard:nth-child(2)",
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #fbffff, background color: #038e9f, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
                 },
                 {
                   "target": "tr:nth-child(2) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row--compact.status-chip-row > .level-chip.level-chip-standard",
@@ -3138,14 +3025,14 @@
         {
           "link": {
             "text": "Student Admin",
-            "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "student-admin"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -3158,7 +3045,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 1195
+              "height": 1930
             },
             ".wrap": {
               "selector": ".wrap",
@@ -3170,7 +3057,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 1147
+              "height": 1882
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -3182,7 +3069,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 1063
+              "height": 1798
             },
             ".panel": {
               "selector": ".panel",
@@ -3301,14 +3188,14 @@
         {
           "link": {
             "text": "School Setup",
-            "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "school-setup"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -3453,14 +3340,14 @@
         {
           "link": {
             "text": "Users",
-            "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "users"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -3593,14 +3480,14 @@
         {
           "link": {
             "text": "Permissions",
-            "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "permissions"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -3733,14 +3620,14 @@
         {
           "link": {
             "text": "Settings",
-            "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "settings"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -3931,7 +3818,7 @@
         {
           "link": {
             "text": "Grades Tabulator",
-            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades-tabulator"
           },
           "state": {
@@ -4017,14 +3904,14 @@
         {
           "link": {
             "text": "Open performance data",
-            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "performance-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "light",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -4037,7 +3924,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 2242
+              "height": 1457
             },
             ".wrap": {
               "selector": ".wrap",
@@ -4049,7 +3936,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 2194
+              "height": 1409
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -4061,7 +3948,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 2110
+              "height": 1325
             },
             ".panel": {
               "selector": ".panel",
@@ -4152,31 +4039,7 @@
             ".news-review-note-line.fixed": null,
             "#reloadBtn": null
           },
-          "axe": [
-            {
-              "id": "label",
-              "impact": "critical",
-              "help": "Form elements must have labels",
-              "nodes": [
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1pb8k-24033faa\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1o4sn-eb4539a4\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1nee1-b0e8f4cc\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mujj57aa-10ea0062\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                }
-              ]
-            }
-          ]
+          "axe": []
         },
         {
           "link": {
@@ -4227,7 +4090,7 @@
           "viewerBlock": {
             "bg": "rgb(250, 252, 255)",
             "color": "rgb(0, 0, 0)",
-            "text": "Report IDcmudzrrxw0000zrg02mgnbmnn"
+            "text": "Report IDcmx0yf1d602bnoog01b00n3un"
           }
         },
         {
@@ -4247,75 +4110,53 @@
       "theme": "light",
       "role": "admin-utilities",
       "pointsState": {
-        "bodyClass": "student-points-page",
-        "title": "Student Points Management",
-        "htmlTheme": "light",
-        "bodyText": "0937‑667‑818 eagles.edu.vn THE EAGLES CLUB Points Management School YTD trend + student point ledger controls. Admin session active. Username Password Sign In Reset password 0937 667 818 Start Date End Date Refresh Chart"
+        "bodyClass": "",
+        "title": "",
+        "htmlTheme": "",
+        "bodyText": "{\"error\":\"Student points page not found\"}"
       },
       "pointsSurfaces": {
         "body": {
           "selector": "body",
           "id": "",
-          "className": "student-points-page",
-          "bg": "rgb(232, 238, 244)",
-          "bgImage": "linear-gradient(rgba(249, 250, 255, 0.26), rgba(235, 237, 247, 0.72))",
+          "className": "",
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "none",
           "color": "rgb(0, 0, 0)",
           "border": "rgb(0, 0, 0)",
           "display": "block",
           "width": 1440,
-          "height": 18265
+          "height": 35
         },
-        "#loginPanel": {
-          "selector": "#loginPanel",
-          "id": "loginPanel",
-          "className": "card portal-theme-card hidden",
-          "bg": "rgb(251, 255, 255)",
-          "bgImage": "none",
-          "color": "rgb(0, 0, 0)",
-          "border": "rgb(115, 136, 163)",
-          "display": "none",
-          "width": 0,
-          "height": 0
-        },
-        "#ledgerSummary": {
-          "selector": "#ledgerSummary",
-          "id": "ledgerSummary",
-          "className": "section-note",
-          "bg": "rgba(0, 0, 0, 0)",
-          "bgImage": "none",
-          "color": "rgb(43, 43, 43)",
-          "border": "rgb(43, 43, 43)",
-          "display": "block",
-          "width": 1216,
-          "height": 20
-        },
+        "#loginPanel": null,
+        "#ledgerSummary": null,
         "#pointChart": null,
-        ".panel": {
-          "selector": ".panel",
-          "id": "",
-          "className": "chart-wrap panel",
-          "bg": "rgb(251, 255, 255)",
-          "bgImage": "none",
-          "color": "rgb(0, 0, 0)",
-          "border": "rgb(115, 136, 163)",
-          "display": "block",
-          "width": 1216,
-          "height": 280
-        },
-        ".card": {
-          "selector": ".card",
-          "id": "",
-          "className": "card portal-theme-card",
-          "bg": "rgb(251, 255, 255)",
-          "bgImage": "none",
-          "color": "rgb(0, 0, 0)",
-          "border": "rgb(115, 136, 163)",
-          "display": "block",
-          "width": 1250,
-          "height": 99
-        }
+        ".panel": null,
+        ".card": null
       },
       "pointsAxe": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "help": "Documents must have <title> element to aid in navigation",
+          "nodes": [
+            {
+              "target": "html",
+              "failureSummary": "Fix any of the following:\n  Document does not have a non-empty <title> element"
+            }
+          ]
+        },
+        {
+          "id": "html-has-lang",
+          "impact": "serious",
+          "help": "<html> element must have a lang attribute",
+          "nodes": [
+            {
+              "target": "html",
+              "failureSummary": "Fix any of the following:\n  The <html> element does not have a lang attribute"
+            }
+          ]
+        },
         {
           "id": "landmark-one-main",
           "impact": "moderate",
@@ -4328,24 +4169,23 @@
           ]
         },
         {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "help": "Page should contain a level-one heading",
+          "nodes": [
+            {
+              "target": "html",
+              "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+            }
+          ]
+        },
+        {
           "id": "region",
           "impact": "moderate",
           "help": "All page content should be contained by landmarks",
           "nodes": [
             {
-              "target": ".header-bar",
-              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": ".topbar",
-              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": "section:nth-child(3)",
-              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": ".c3.field:nth-child(1)",
+              "target": "pre",
               "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
             }
           ]
@@ -4588,7 +4428,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 5959
+              "height": 4003
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -4702,7 +4542,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 1479
+              "height": 2434
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -4816,7 +4656,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 1479
+              "height": 2434
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -5044,7 +4884,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 1543
+              "height": 2434
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -5158,7 +4998,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 1927
+              "height": 1723
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -5170,7 +5010,7 @@
               "border": "rgba(115, 136, 163, 0.96)",
               "display": "block",
               "width": 1348,
-              "height": 480
+              "height": 836
             },
             ".detail-calendar-shell": {
               "selector": ".detail-calendar-shell",
@@ -5182,7 +5022,7 @@
               "border": "rgba(115, 136, 163, 0.96)",
               "display": "block",
               "width": 1348,
-              "height": 480
+              "height": 836
             },
             ".homework-square": {
               "selector": ".homework-square",
@@ -5251,7 +5091,19 @@
             "#newsComplianceModal .status.bad": null,
             "#newsComplianceModal .status.ok": null
           },
-          "axe": []
+          "axe": [
+            {
+              "id": "aria-required-children",
+              "impact": "critical",
+              "help": "Certain ARIA roles must contain particular children",
+              "nodes": [
+                {
+                  "target": ".grade-tabulator",
+                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: div[tabindex]"
+                }
+              ]
+            }
+          ]
         },
         {
           "index": 7,
@@ -5272,7 +5124,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 1899
+              "height": 2286
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -5284,7 +5136,7 @@
               "border": "rgba(115, 136, 163, 0.96)",
               "display": "flex",
               "width": 1348,
-              "height": 1003
+              "height": 958
             },
             ".detail-calendar-shell": {
               "selector": ".detail-calendar-shell",
@@ -5296,7 +5148,7 @@
               "border": "rgba(115, 136, 163, 0.96)",
               "display": "flex",
               "width": 1348,
-              "height": 1003
+              "height": 958
             },
             ".homework-square": {
               "selector": ".homework-square",
@@ -5365,7 +5217,19 @@
             "#newsComplianceModal .status.bad": null,
             "#newsComplianceModal .status.ok": null
           },
-          "axe": []
+          "axe": [
+            {
+              "id": "aria-valid-attr-value",
+              "impact": "critical",
+              "help": "ARIA attributes must conform to valid values",
+              "nodes": [
+                {
+                  "target": ".grade-tabulator",
+                  "failureSummary": "Fix all of the following:\n  Invalid ARIA attribute value: aria-owns=\"tabulator-table-body\""
+                }
+              ]
+            }
+          ]
         },
         {
           "newsModal": true,
@@ -5392,7 +5256,7 @@
               "border": "rgba(115, 136, 163, 0.96)",
               "display": "grid",
               "width": 1046,
-              "height": 2892
+              "height": 2044
             },
             "#newsWeekSetModal .portal-modal-close": {
               "selector": "#newsWeekSetModal .portal-modal-close",
@@ -5410,10 +5274,10 @@
               "selector": "#newsViewerSourceLink",
               "id": "newsViewerSourceLink",
               "className": "",
-              "bg": "rgb(241, 244, 248)",
+              "bg": "rgb(251, 255, 255)",
               "bgImage": "none",
-              "color": "rgb(43, 43, 43)",
-              "border": "rgba(115, 136, 163, 0.96)",
+              "color": "rgb(23, 32, 51)",
+              "border": "rgb(115, 136, 163)",
               "display": "block",
               "width": 1046,
               "height": 44
@@ -5446,10 +5310,10 @@
             }
           ],
           "sourceLink": {
-            "color": "rgb(43, 43, 43)",
-            "bg": "rgb(241, 244, 248)",
+            "color": "rgb(23, 32, 51)",
+            "bg": "rgb(251, 255, 255)",
             "bgImage": "none",
-            "value": ""
+            "value": "https://news.example.invalid/articles/news-monitor-4e98134f-609f-4633-9f11-a62ce"
           },
           "validationMessage": null
         },
@@ -5761,17 +5625,17 @@
       "links": [
         {
           "text": "Nhân viên Admin Điểm danh, Kết quả học tập, Bài tập về nhà ↗",
-          "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin",
           "portalTarget": "admin"
         },
         {
           "text": "Phụ huynh Family Thông tin học tập, liên hệ ↗",
-          "href": "/parent?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/parent",
           "portalTarget": "parent"
         },
         {
           "text": "Học sinh Student Bài học, điểm, tiến độ ↗",
-          "href": "/student?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/student",
           "portalTarget": "student"
         }
       ],
@@ -5780,14 +5644,14 @@
           "index": 0,
           "link": {
             "text": "Nhân viên Admin Điểm danh, Kết quả học tập, Bài tập về nhà ↗",
-            "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin",
             "portalTarget": "admin"
           },
           "state": {
             "bodyClass": "admin-portal-page admin-auth-booting page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -5834,7 +5698,7 @@
           "index": 1,
           "link": {
             "text": "Phụ huynh Family Thông tin học tập, liên hệ ↗",
-            "href": "/parent?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/parent",
             "portalTarget": "parent"
           },
           "state": {
@@ -5876,7 +5740,7 @@
           "index": 2,
           "link": {
             "text": "Học sinh Student Bài học, điểm, tiến độ ↗",
-            "href": "/student?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/student",
             "portalTarget": "student"
           },
           "state": {
@@ -5922,132 +5786,132 @@
       "links": [
         {
           "text": "DASHBOARD",
-          "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "overview"
         },
         {
           "text": "QUEUE HUB",
-          "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "queue-hub"
         },
         {
           "text": "Student Profile",
-          "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "profile"
         },
         {
           "text": "Profile engagement",
-          "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "profile-engagement"
         },
         {
           "text": "Attendance",
-          "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "attendance"
         },
         {
           "text": "Attendance data",
-          "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "attendance-admin"
         },
         {
           "text": "Assignments",
-          "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "assignments"
         },
         {
           "text": "Assignments data",
-          "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "assignments-data"
         },
         {
           "text": "Assignment engagement",
-          "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "assignment-engagement"
         },
         {
           "text": "Grades",
-          "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades"
         },
         {
           "text": "Grades data",
-          "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades-data"
         },
         {
           "text": "Grade table",
-          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades-tabulator"
         },
         {
           "text": "Performance",
-          "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "parent-tracking"
         },
         {
           "text": "Performance data",
-          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "performance-data"
         },
         {
           "text": "RC engagement",
-          "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "performance-engagement"
         },
         {
           "text": "News Reports",
-          "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "news-reports"
         },
         {
           "text": "All Reports",
-          "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "reports"
         },
         {
           "text": "Family Lookup",
-          "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "family"
         },
         {
           "text": "Enrollment",
-          "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "enrollment"
         },
         {
           "text": "Student Admin",
-          "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "student-admin"
         },
         {
           "text": "School Setup",
-          "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "school-setup"
         },
         {
           "text": "Users",
-          "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "users"
         },
         {
           "text": "Permissions",
-          "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "permissions"
         },
         {
           "text": "Settings",
-          "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "settings"
         },
         {
           "text": "Grades Tabulator",
-          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "grades-tabulator"
         },
         {
           "text": "Open performance data",
-          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+          "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
           "pageLink": "performance-data"
         }
       ],
@@ -6055,14 +5919,14 @@
         {
           "link": {
             "text": "DASHBOARD",
-            "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "overview"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -6195,14 +6059,14 @@
         {
           "link": {
             "text": "QUEUE HUB",
-            "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/queue-hub?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "queue-hub"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -6215,7 +6079,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 3545
+              "height": 3416
             },
             ".wrap": {
               "selector": ".wrap",
@@ -6227,7 +6091,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 3497
+              "height": 3368
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -6239,7 +6103,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 3413
+              "height": 3284
             },
             ".panel": {
               "selector": ".panel",
@@ -6335,14 +6199,14 @@
         {
           "link": {
             "text": "Student Profile",
-            "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/profile?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "profile"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -6475,14 +6339,14 @@
         {
           "link": {
             "text": "Profile engagement",
-            "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/profile-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "profile-engagement"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -6648,7 +6512,11 @@
                   "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: [role=rowgroup]"
                 },
                 {
-                  "target": ".tabulator-group",
+                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(1)",
+                  "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
+                },
+                {
+                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(3)",
                   "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
                 }
               ]
@@ -6704,14 +6572,14 @@
         {
           "link": {
             "text": "Attendance",
-            "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/attendance?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "attendance"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -6844,14 +6712,14 @@
         {
           "link": {
             "text": "Attendance data",
-            "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/attendance-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "attendance-admin"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -6984,14 +6852,14 @@
         {
           "link": {
             "text": "Assignments",
-            "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/assignments?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "assignments"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -7124,14 +6992,14 @@
         {
           "link": {
             "text": "Assignments data",
-            "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/assignments-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "assignments-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -7144,7 +7012,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 3079
+              "height": 1148
             },
             ".wrap": {
               "selector": ".wrap",
@@ -7156,7 +7024,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 3031
+              "height": 1100
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -7168,7 +7036,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 2947
+              "height": 858
             },
             ".panel": {
               "selector": ".panel",
@@ -7266,19 +7134,11 @@
               "help": "Elements must meet minimum color contrast ratio thresholds",
               "nodes": [
                 {
-                  "target": "tr:nth-child(1) > td[data-assignments-col=\"items\"] > .assignment-record-items > .assignment-record-item > .assignment-item-link[rel=\"noopener noreferrer\"][target=\"_blank\"]",
+                  "target": ".assignment-record-item:nth-child(1) > .assignment-item-link[rel=\"noopener noreferrer\"][target=\"_blank\"]",
                   "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.4 (foreground color: #ff7b72, background color: #4c4c4c, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
                 },
                 {
-                  "target": "tr:nth-child(2) > td[data-assignments-col=\"items\"] > .assignment-record-items > .assignment-record-item > .assignment-item-link[href$=\"sis-smoke\"][rel=\"noopener noreferrer\"]",
-                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.4 (foreground color: #ff7b72, background color: #4c4c4c, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
-                },
-                {
-                  "target": "tr:nth-child(3) > td[data-assignments-col=\"items\"] > .assignment-record-items > .assignment-record-item > .assignment-item-link[href$=\"sis-smoke\"][rel=\"noopener noreferrer\"]",
-                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.4 (foreground color: #ff7b72, background color: #4c4c4c, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
-                },
-                {
-                  "target": "tr:nth-child(4) > td[data-assignments-col=\"items\"] > .assignment-record-items > .assignment-record-item > .assignment-item-link[href$=\"sis-smoke\"][rel=\"noopener noreferrer\"]",
+                  "target": ".assignment-record-item:nth-child(2) > .assignment-item-link[rel=\"noopener noreferrer\"][target=\"_blank\"]",
                   "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.4 (foreground color: #ff7b72, background color: #4c4c4c, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
                 }
               ]
@@ -7288,14 +7148,14 @@
         {
           "link": {
             "text": "Assignment engagement",
-            "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/assignment-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "assignment-engagement"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -7308,7 +7168,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 1575
+              "height": 1148
             },
             ".wrap": {
               "selector": ".wrap",
@@ -7320,7 +7180,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 1527
+              "height": 1100
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -7332,7 +7192,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 1443
+              "height": 647
             },
             ".panel": {
               "selector": ".panel",
@@ -7423,112 +7283,19 @@
             ".news-review-note-line.fixed": null,
             "#reloadBtn": null
           },
-          "axe": [
-            {
-              "id": "aria-allowed-attr",
-              "impact": "critical",
-              "help": "Elements must only use supported ARIA attributes",
-              "nodes": [
-                {
-                  "target": "div[aria-title=\"Recipient\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                },
-                {
-                  "target": "div[aria-title=\"Positive\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                },
-                {
-                  "target": "div[aria-title=\"Deferred\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                },
-                {
-                  "target": "div[aria-title=\"Negative\"]",
-                  "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-sort=\"none\""
-                }
-              ]
-            },
-            {
-              "id": "aria-required-children",
-              "impact": "critical",
-              "help": "Certain ARIA roles must contain particular children",
-              "nodes": [
-                {
-                  "target": ".engagement-matrix-table-host",
-                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: div[tabindex]"
-                },
-                {
-                  "target": "#tabulator-table-body",
-                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: [role=rowgroup]"
-                },
-                {
-                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(1)",
-                  "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
-                },
-                {
-                  "target": ".tabulator-group.tabulator-group-level-0.tabulator-group-visible:nth-child(4)",
-                  "failureSummary": "Fix any of the following:\n  Required ARIA child role not present: row"
-                }
-              ]
-            },
-            {
-              "id": "aria-roles",
-              "impact": "critical",
-              "help": "ARIA roles used must conform to valid values",
-              "nodes": [
-                {
-                  "target": "div[aria-title=\"Recipient\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                },
-                {
-                  "target": "div[aria-title=\"Positive\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                },
-                {
-                  "target": "div[aria-title=\"Deferred\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                },
-                {
-                  "target": "div[aria-title=\"Negative\"]",
-                  "failureSummary": "Fix all of the following:\n  Role must be one of the valid ARIA roles: columngroup"
-                }
-              ]
-            },
-            {
-              "id": "aria-valid-attr",
-              "impact": "critical",
-              "help": "ARIA attributes must conform to valid names",
-              "nodes": [
-                {
-                  "target": "div[aria-title=\"Recipient\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                },
-                {
-                  "target": "div[aria-title=\"Positive\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                },
-                {
-                  "target": "div[aria-title=\"Deferred\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                },
-                {
-                  "target": "div[aria-title=\"Negative\"]",
-                  "failureSummary": "Fix any of the following:\n  Invalid ARIA attribute name: aria-title"
-                }
-              ]
-            }
-          ]
+          "axe": []
         },
         {
           "link": {
             "text": "Grades",
-            "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -7661,14 +7428,14 @@
         {
           "link": {
             "text": "Grades data",
-            "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -7801,7 +7568,7 @@
         {
           "link": {
             "text": "Grade table",
-            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades-tabulator"
           },
           "state": {
@@ -7887,14 +7654,14 @@
         {
           "link": {
             "text": "Performance",
-            "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/parent-tracking?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "parent-tracking"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8027,14 +7794,14 @@
         {
           "link": {
             "text": "Performance data",
-            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "performance-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8047,7 +7814,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 2242
+              "height": 1457
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8059,7 +7826,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 2194
+              "height": 1409
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8071,7 +7838,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 2110
+              "height": 1325
             },
             ".panel": {
               "selector": ".panel",
@@ -8162,43 +7929,19 @@
             ".news-review-note-line.fixed": null,
             "#reloadBtn": null
           },
-          "axe": [
-            {
-              "id": "label",
-              "impact": "critical",
-              "help": "Form elements must have labels",
-              "nodes": [
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1pb8k-24033faa\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1o4sn-eb4539a4\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1nee1-b0e8f4cc\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mujj57aa-10ea0062\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                }
-              ]
-            }
-          ]
+          "axe": []
         },
         {
           "link": {
             "text": "RC engagement",
-            "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/performance-engagement?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "performance-engagement"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8331,14 +8074,14 @@
         {
           "link": {
             "text": "News Reports",
-            "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/news-reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "news-reports"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8351,7 +8094,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 9097
+              "height": 7585
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8363,7 +8106,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 9049
+              "height": 7537
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8375,7 +8118,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 8965
+              "height": 7453
             },
             ".panel": {
               "selector": ".panel",
@@ -8471,14 +8214,14 @@
         {
           "link": {
             "text": "All Reports",
-            "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/reports?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "reports"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8491,7 +8234,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 1624
+              "height": 1803
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8503,7 +8246,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 1576
+              "height": 1755
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8515,7 +8258,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 1492
+              "height": 1671
             },
             ".panel": {
               "selector": ".panel",
@@ -8611,14 +8354,14 @@
         {
           "link": {
             "text": "Family Lookup",
-            "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/family?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "family"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8655,7 +8398,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 827
+              "height": 996
             },
             ".panel": {
               "selector": ".panel",
@@ -8751,7 +8494,7 @@
         {
           "link": {
             "text": "Enrollment",
-            "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/enrollment?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "enrollment"
           },
           "state": {
@@ -8771,7 +8514,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "flex",
               "width": 1440,
-              "height": 20183
+              "height": 19925
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8783,7 +8526,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1440,
-              "height": 20135
+              "height": 19877
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8795,7 +8538,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1280,
-              "height": 19925
+              "height": 19667
             },
             ".panel": {
               "selector": ".panel",
@@ -8827,11 +8570,11 @@
               "help": "Elements must only use supported ARIA attributes",
               "nodes": [
                 {
-                  "target": "button[data-level=\"A2 KET\"]",
+                  "target": "button[data-level=\"A2 Flyers\"]",
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 },
                 {
-                  "target": "button[data-level=\"Pre-A1 Starters\"]",
+                  "target": "button[data-level=\"A2 KET\"]",
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 },
                 {
@@ -8839,7 +8582,7 @@
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 },
                 {
-                  "target": "button[data-level=\"Eggs & Chicks\"]",
+                  "target": "button[data-level=\"egg-chicks\"]",
                   "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-pressed=\"false\""
                 }
               ]
@@ -8850,11 +8593,11 @@
               "help": "ARIA role should be appropriate for the element",
               "nodes": [
                 {
-                  "target": "button[data-level=\"A2 KET\"]",
+                  "target": "button[data-level=\"A2 Flyers\"]",
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 },
                 {
-                  "target": "button[data-level=\"Pre-A1 Starters\"]",
+                  "target": "button[data-level=\"A2 KET\"]",
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 },
                 {
@@ -8862,7 +8605,7 @@
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 },
                 {
-                  "target": "button[data-level=\"Eggs & Chicks\"]",
+                  "target": "button[data-level=\"egg-chicks\"]",
                   "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
                 }
               ]
@@ -8873,12 +8616,12 @@
               "help": "Elements must meet minimum color contrast ratio thresholds",
               "nodes": [
                 {
-                  "target": "tr:nth-child(1) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row:nth-child(1) > .level-chip.level-chip-standard:nth-child(2)",
-                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #fbffff, background color: #038e9f, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
-                },
-                {
                   "target": "tr:nth-child(1) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row--compact.status-chip-row > .level-chip.level-chip-standard",
                   "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.43 (foreground color: #f5f8ff, background color: #2d78b4, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
+                },
+                {
+                  "target": "tr:nth-child(2) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row:nth-child(1) > .level-chip.level-chip-standard:nth-child(2)",
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #fbffff, background color: #038e9f, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
                 },
                 {
                   "target": "tr:nth-child(2) > td[data-label=\"Current status\"] > .status-cell-stack > .status-chip-row--compact.status-chip-row > .level-chip.level-chip-standard",
@@ -8917,14 +8660,14 @@
         {
           "link": {
             "text": "Student Admin",
-            "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/student-admin?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "student-admin"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -8937,7 +8680,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 1195
+              "height": 1930
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8949,7 +8692,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 1147
+              "height": 1882
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8961,7 +8704,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 1063
+              "height": 1798
             },
             ".panel": {
               "selector": ".panel",
@@ -9080,14 +8823,14 @@
         {
           "link": {
             "text": "School Setup",
-            "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/school-setup?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "school-setup"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -9232,14 +8975,14 @@
         {
           "link": {
             "text": "Users",
-            "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/users?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "users"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -9372,14 +9115,14 @@
         {
           "link": {
             "text": "Permissions",
-            "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/permissions?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "permissions"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -9512,14 +9255,14 @@
         {
           "link": {
             "text": "Settings",
-            "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/settings?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "settings"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -9710,7 +9453,7 @@
         {
           "link": {
             "text": "Grades Tabulator",
-            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/grades-tabulator?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "grades-tabulator"
           },
           "state": {
@@ -9796,14 +9539,14 @@
         {
           "link": {
             "text": "Open performance data",
-            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8788",
+            "href": "/admin/performance-data?apiOrigin=http%3A%2F%2F127.0.0.1%3A8786",
             "pageLink": "performance-data"
           },
           "state": {
             "bodyClass": "admin-portal-page page",
             "title": "The Eagles Club Student Information System",
             "htmlTheme": "dark",
-            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Student Admin Login Username Password Login Clear Reset password 0937 667 818 Session-based secure login is required for all admin API operations. © 2012–"
+            "bodyText": "0937‑667‑818 eagles.edu.vn Loading Admin Checking your session... Administration Login Student Portal Login is HERE. (() => { const isTestEnvironment = window.__SIS_RUNTIME_ENV === \"test\" || window.location.hostname === "
           },
           "surfaces": {
             "body": {
@@ -9816,7 +9559,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 2242
+              "height": 1457
             },
             ".wrap": {
               "selector": ".wrap",
@@ -9828,7 +9571,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 2194
+              "height": 1409
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -9840,7 +9583,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 2110
+              "height": 1325
             },
             ".panel": {
               "selector": ".panel",
@@ -9931,31 +9674,7 @@
             ".news-review-note-line.fixed": null,
             "#reloadBtn": null
           },
-          "axe": [
-            {
-              "id": "label",
-              "impact": "critical",
-              "help": "Form elements must have labels",
-              "nodes": [
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1pb8k-24033faa\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1o4sn-eb4539a4\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mvw1nee1-b0e8f4cc\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                },
-                {
-                  "target": "input[data-performance-queue-select=\"notify-mujj57aa-10ea0062\"]",
-                  "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-                }
-              ]
-            }
-          ]
+          "axe": []
         },
         {
           "link": {
@@ -10006,7 +9725,7 @@
           "viewerBlock": {
             "bg": "rgb(76, 76, 76)",
             "color": "rgb(251, 255, 255)",
-            "text": "Report IDcmudzrrxw0000zrg02mgnbmnn"
+            "text": "Report IDcmx0yf1d602bnoog01b00n3un"
           }
         },
         {
@@ -10026,75 +9745,53 @@
       "theme": "dark",
       "role": "admin-utilities",
       "pointsState": {
-        "bodyClass": "student-points-page",
-        "title": "Student Points Management",
-        "htmlTheme": "dark",
-        "bodyText": "0937‑667‑818 eagles.edu.vn THE EAGLES CLUB Points Management School YTD trend + student point ledger controls. Admin session active. Username Password Sign In Reset password 0937 667 818 Start Date End Date Refresh Chart"
+        "bodyClass": "",
+        "title": "",
+        "htmlTheme": "",
+        "bodyText": "{\"error\":\"Student points page not found\"}"
       },
       "pointsSurfaces": {
         "body": {
           "selector": "body",
           "id": "",
-          "className": "student-points-page",
-          "bg": "rgb(0, 0, 0)",
-          "bgImage": "linear-gradient(rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0) 42%)",
-          "color": "rgb(251, 255, 255)",
-          "border": "rgb(251, 255, 255)",
-          "display": "block",
-          "width": 1440,
-          "height": 18265
-        },
-        "#loginPanel": {
-          "selector": "#loginPanel",
-          "id": "loginPanel",
-          "className": "card portal-theme-card hidden",
-          "bg": "rgb(76, 76, 76)",
-          "bgImage": "none",
-          "color": "rgb(251, 255, 255)",
-          "border": "rgba(255, 255, 255, 0.42)",
-          "display": "none",
-          "width": 0,
-          "height": 0
-        },
-        "#ledgerSummary": {
-          "selector": "#ledgerSummary",
-          "id": "ledgerSummary",
-          "className": "section-note",
+          "className": "",
           "bg": "rgba(0, 0, 0, 0)",
           "bgImage": "none",
-          "color": "rgb(229, 245, 255)",
-          "border": "rgb(229, 245, 255)",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
           "display": "block",
-          "width": 1216,
-          "height": 20
+          "width": 1440,
+          "height": 35
         },
+        "#loginPanel": null,
+        "#ledgerSummary": null,
         "#pointChart": null,
-        ".panel": {
-          "selector": ".panel",
-          "id": "",
-          "className": "chart-wrap panel",
-          "bg": "rgb(59, 60, 62)",
-          "bgImage": "none",
-          "color": "rgb(251, 255, 255)",
-          "border": "rgba(255, 255, 255, 0.42)",
-          "display": "block",
-          "width": 1216,
-          "height": 280
-        },
-        ".card": {
-          "selector": ".card",
-          "id": "",
-          "className": "card portal-theme-card",
-          "bg": "rgb(76, 76, 76)",
-          "bgImage": "none",
-          "color": "rgb(251, 255, 255)",
-          "border": "rgba(255, 255, 255, 0.42)",
-          "display": "block",
-          "width": 1250,
-          "height": 99
-        }
+        ".panel": null,
+        ".card": null
       },
       "pointsAxe": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "help": "Documents must have <title> element to aid in navigation",
+          "nodes": [
+            {
+              "target": "html",
+              "failureSummary": "Fix any of the following:\n  Document does not have a non-empty <title> element"
+            }
+          ]
+        },
+        {
+          "id": "html-has-lang",
+          "impact": "serious",
+          "help": "<html> element must have a lang attribute",
+          "nodes": [
+            {
+              "target": "html",
+              "failureSummary": "Fix any of the following:\n  The <html> element does not have a lang attribute"
+            }
+          ]
+        },
         {
           "id": "landmark-one-main",
           "impact": "moderate",
@@ -10107,24 +9804,23 @@
           ]
         },
         {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "help": "Page should contain a level-one heading",
+          "nodes": [
+            {
+              "target": "html",
+              "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+            }
+          ]
+        },
+        {
           "id": "region",
           "impact": "moderate",
           "help": "All page content should be contained by landmarks",
           "nodes": [
             {
-              "target": ".header-bar",
-              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": ".topbar",
-              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": "section:nth-child(3)",
-              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": ".c3.field:nth-child(1)",
+              "target": "pre",
               "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
             }
           ]
@@ -10367,7 +10063,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 5960
+              "height": 4004
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -10481,7 +10177,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 1481
+              "height": 2436
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -10595,7 +10291,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 1481
+              "height": 2436
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -10823,7 +10519,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 1545
+              "height": 2436
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -10937,7 +10633,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 1927
+              "height": 1725
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -10949,7 +10645,7 @@
               "border": "rgba(255, 255, 255, 0.42)",
               "display": "block",
               "width": 1348,
-              "height": 480
+              "height": 838
             },
             ".detail-calendar-shell": {
               "selector": ".detail-calendar-shell",
@@ -10961,7 +10657,7 @@
               "border": "rgba(255, 255, 255, 0.42)",
               "display": "block",
               "width": 1348,
-              "height": 480
+              "height": 838
             },
             ".homework-square": {
               "selector": ".homework-square",
@@ -11030,7 +10726,19 @@
             "#newsComplianceModal .status.bad": null,
             "#newsComplianceModal .status.ok": null
           },
-          "axe": []
+          "axe": [
+            {
+              "id": "aria-required-children",
+              "impact": "critical",
+              "help": "Certain ARIA roles must contain particular children",
+              "nodes": [
+                {
+                  "target": ".grade-tabulator",
+                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: div[tabindex]"
+                }
+              ]
+            }
+          ]
         },
         {
           "index": 7,
@@ -11051,7 +10759,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 1901
+              "height": 2288
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -11063,7 +10771,7 @@
               "border": "rgba(255, 255, 255, 0.42)",
               "display": "flex",
               "width": 1348,
-              "height": 1005
+              "height": 960
             },
             ".detail-calendar-shell": {
               "selector": ".detail-calendar-shell",
@@ -11075,7 +10783,7 @@
               "border": "rgba(255, 255, 255, 0.42)",
               "display": "flex",
               "width": 1348,
-              "height": 1005
+              "height": 960
             },
             ".homework-square": {
               "selector": ".homework-square",
@@ -11144,7 +10852,19 @@
             "#newsComplianceModal .status.bad": null,
             "#newsComplianceModal .status.ok": null
           },
-          "axe": []
+          "axe": [
+            {
+              "id": "aria-valid-attr-value",
+              "impact": "critical",
+              "help": "ARIA attributes must conform to valid values",
+              "nodes": [
+                {
+                  "target": ".grade-tabulator",
+                  "failureSummary": "Fix all of the following:\n  Invalid ARIA attribute value: aria-owns=\"tabulator-table-body\""
+                }
+              ]
+            }
+          ]
         },
         {
           "newsModal": true,
@@ -11171,7 +10891,7 @@
               "border": "rgba(255, 255, 255, 0.42)",
               "display": "grid",
               "width": 1046,
-              "height": 2892
+              "height": 2044
             },
             "#newsWeekSetModal .portal-modal-close": {
               "selector": "#newsWeekSetModal .portal-modal-close",
@@ -11228,7 +10948,7 @@
             "color": "rgb(251, 255, 255)",
             "bg": "rgb(39, 44, 47)",
             "bgImage": "none",
-            "value": ""
+            "value": "https://news.example.invalid/articles/news-monitor-4e98134f-609f-4633-9f11-a62ce"
           },
           "validationMessage": null
         },

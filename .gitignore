@@ -68,6 +68,7 @@ docs/mapping/out/*
 !docs/mapping/out/.gitkeep
 !docs/monitoring.md
 !docs/test-mirror-monitoring.md
+!docs/subsystem-audit-checklist.md
 **/.sync.ffs_db
 .playwright-cli/
 nginx
