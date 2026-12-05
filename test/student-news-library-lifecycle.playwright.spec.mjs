@@ -727,19 +727,31 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     await failedReloadRow.locator(".news-vocabulary-row-menu summary").click()
     await failedReloadRow.locator(".news-vocabulary-remove").click()
     const reviewSubmissionCandidates = [
-      { english: "important", partOfSpeech: "adjective", syllabication: "IM-por-tant", canonical: "ím-por-tant" },
-      { english: "example", partOfSpeech: "noun", syllabication: "EX-am-ple", canonical: "éx-am-ple" },
       { english: "tomato", partOfSpeech: "noun", syllabication: "TO-ma-to", canonical: "tó-ma-to" },
+      { english: "record", partOfSpeech: "noun", syllabication: "re-CORD", canonical: "ré-cord" },
+      { english: "address", partOfSpeech: "noun", syllabication: "ad-DRESS", canonical: "ád-dress" },
+      { english: "example", partOfSpeech: "noun", syllabication: "EX-am-ple", canonical: "éx-am-ple" },
+      { english: "important", partOfSpeech: "adjective", syllabication: "IM-por-tant", canonical: "ím-por-tant" },
     ]
     const existingReviewWordKeys = new Set((await prisma.studentNewWord.findMany({
       where: { studentRefId, englishKey: { in: reviewSubmissionCandidates.map((entry) => entry.english) } },
       select: { englishKey: true },
     })).map((entry) => entry.englishKey))
-    const reviewWord = reviewSubmissionCandidates.find((entry) => !existingReviewWordKeys.has(entry.english))
+    const reviewWord = reviewSubmissionCandidates.find((entry) => entry.partOfSpeech === "noun" && !existingReviewWordKeys.has(entry.english))
     assert.ok(reviewWord, "a known-word review fixture is available without editing an existing New Words row")
     await page.locator("#studentLibraryAddOneBtn").click()
     const reviewWordRow = page.locator("#studentLibraryNewWordsRows [data-news-vocabulary-row]").last()
     await reviewWordRow.locator('[data-vocabulary-field="partOfSpeech"]').selectOption(reviewWord.partOfSpeech)
+    const renderedNounControls = await reviewWordRow.evaluate((row) => ({
+      partOfSpeech: row.querySelector('[data-vocabulary-field="partOfSpeech"]')?.value || "",
+      surfaceHidden: row.querySelector("[data-vocabulary-pos-parameters]")?.hidden ?? true,
+      countabilityPresent: Boolean(row.querySelector('[data-vocabulary-esl-field="countability"]')),
+    }))
+    assert.equal(renderedNounControls.countabilityPresent, true, `selecting noun reveals shared classification controls: ${JSON.stringify(renderedNounControls)}`)
+    await reviewWordRow.locator('[data-vocabulary-esl-field="countability"]').selectOption("countable")
+    await reviewWordRow.locator('[data-vocabulary-esl-field="physicalQuality"]').selectOption("abstract")
+    await reviewWordRow.locator('[data-vocabulary-esl-field="grammaticalNumber"]').selectOption("singular")
+    await reviewWordRow.locator('[data-vocabulary-esl-field="primaryClassification"]').selectOption("common")
     await reviewWordRow.locator('[data-vocabulary-field="english"]').fill(reviewWord.english)
     await reviewWordRow.locator('[data-vocabulary-field="vietnamese"]').fill("từ kiểm thử")
     await reviewWordRow.locator('[data-vocabulary-field="syllabication"]').fill(reviewWord.syllabication)
@@ -758,15 +770,31 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     assert.ok(savedReviewWord?.id, "the review word is persisted in New Words")
     newWordsFixtureIds.push(savedReviewWord.id)
     assert.equal(savedReviewWord.syllabication, reviewWord.canonical, "the review path preserves the canonical accented stress while remaining editable")
+    assert.equal(savedReviewWord.eslJson?.countability, "countable", "the New Words save persists noun countability")
+    assert.equal(savedReviewWord.eslJson?.physicalQuality, "abstract", "the New Words save persists noun quality")
+    assert.equal(savedReviewWord.eslJson?.grammaticalNumber, "singular", "the New Words save persists noun number")
+    assert.equal(savedReviewWord.eslJson?.primaryClassification, "common", "the New Words save persists noun classification")
     const savedReviewCard = page.locator(`[data-student-library-saved-word="${savedReviewWord.id}"]`)
     await savedReviewCard.waitFor({ state: "visible", timeout: 10000 })
     await savedReviewCard.locator("summary").click()
     assert.match(await savedReviewCard.innerText(), /Review state: Waiting for Library review/u, "the saved word shows its current review state")
     const reviewRevisionCount = await prisma.libraryContributionRevision.count({ where: { contributionId: reviewContributionBody.contribution.id } })
+    assert.equal(reviewRevisionCount, 1, "one visible Submit for Review creates one contribution revision")
+    await savedReviewCard.locator(`[data-student-library-edit-word="${savedReviewWord.id}"]`).click()
+    const repeatedReviewSaveResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 30000 })
+    const repeatedReviewContributionResponse = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/student/library/submissions", { timeout: 30000 })
+    await page.locator("#studentLibrarySubmitWordsBtn").click()
+    assert.equal((await repeatedReviewSaveResponse).status(), 200, "replaying the visible review action saves the same New Words row")
+    const repeatedReviewContributionResult = await repeatedReviewContributionResponse
+    assert.equal(repeatedReviewContributionResult.status(), 201, "replaying the visible review action reuses the review contribution")
+    const repeatedReviewContributionBody = await repeatedReviewContributionResult.json()
+    assert.equal(repeatedReviewContributionBody.contribution.id, reviewContributionBody.contribution.id, "visible review replay preserves the original contribution identity")
+    await page.waitForFunction(() => /word submitted to Library for review/i.test(document.getElementById("studentLibraryNewWordsStatus")?.textContent || ""), null, { timeout: 10000 })
+    assert.equal(await prisma.libraryContributionRevision.count({ where: { contributionId: reviewContributionBody.contribution.id } }), reviewRevisionCount, "replaying the visible review action creates no duplicate revision")
     const reviewReplay = await page.evaluate(async ({ sourceId, entry }) => {
       const response = await fetch("/api/student/library/submissions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId, entry, reviewSubmission: true }) })
       return { status: response.status, body: await response.json() }
-    }, { sourceId: savedReviewWord.id, entry: { ...reviewWord, id: savedReviewWord.id, vietnamese: "từ kiểm thử", definition: "Synthetic known-word stress mismatch submitted for human review.", syllabication: savedReviewWord.syllabication } })
+    }, { sourceId: savedReviewWord.id, entry: { ...reviewWord, id: savedReviewWord.id, vietnamese: "từ kiểm thử", definition: "Synthetic known-word stress mismatch submitted for human review.", syllabication: savedReviewWord.syllabication, esl: savedReviewWord.eslJson } })
     assert.equal(reviewReplay.status, 201, "replaying Submit to Review is idempotent")
     assert.equal(reviewReplay.body.contribution.id, reviewContributionBody.contribution.id, "the same student source retains its single review contribution")
     assert.equal(await prisma.libraryContributionRevision.count({ where: { contributionId: reviewContributionBody.contribution.id } }), reviewRevisionCount, "replaying unchanged review content creates no revision")

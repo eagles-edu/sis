@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util"
 import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
 import { normalizeDefinitionText } from "./library-origin.mjs"
+import { normalizeStudentNewsVocabularyEsl } from "./student-news-submissions.mjs"
 import { normalizeVocabularySyllabication, validateVocabularyEntry, vocabularyEnglishCapitalizationError, vocabularySyllabicationFormatAndSpellingError } from "./vocabulary-syllabication.mjs"
 
 const MAX_WORDS = 500
@@ -37,6 +38,11 @@ function isCheckedNewsReport(report = {}) {
 
 function normalizeWord(row = {}) {
   const english = text(row.english).normalize("NFC")
+  const eslJson = normalizeStudentNewsVocabularyEsl({
+    ...row,
+    ...(row.eslJson && typeof row.eslJson === "object" && !Array.isArray(row.eslJson) ? row.eslJson : {}),
+    ...(row.esl && typeof row.esl === "object" && !Array.isArray(row.esl) ? row.esl : {}),
+  })
   return {
     partOfSpeech: text(row.partOfSpeech).toLowerCase().slice(0, 40),
     english: english.slice(0, 240),
@@ -44,7 +50,7 @@ function normalizeWord(row = {}) {
     vietnamese: text(row.vietnamese).slice(0, 240),
     syllabication: normalizeVocabularySyllabication(row.syllabication).slice(0, 240),
     definition: normalizeDefinitionText(row.definition),
-    eslJson: row.esl && typeof row.esl === "object" ? row.esl : (row.eslJson && typeof row.eslJson === "object" ? row.eslJson : null),
+    eslJson: Object.keys(eslJson).length ? eslJson : null,
     syllableCount: syllableCount(row.syllabication),
   }
 }
