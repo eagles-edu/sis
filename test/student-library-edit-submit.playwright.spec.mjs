@@ -4,7 +4,7 @@ import fs from "node:fs"
 import test from "node:test"
 import { parse as parseDotenv } from "dotenv"
 import { chromium } from "playwright"
-import { resolveStandardStudentCredentials } from "./helpers/standard-portal-credentials.mjs"
+import { resolveStudentPortalCredentials } from "./helpers/standard-portal-credentials.mjs"
 import "../tools/assert-prisma-environment.mjs"
 import { resolvePortalTestOrigin } from "./helpers/portal-test-origin.mjs"
 import { applyKeepaliveTestEnvironment, readKeepaliveTestEnvironment } from "../tools/keepalive-test-environment.mjs"
@@ -17,7 +17,7 @@ const EXECUTABLE_PATH = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "/usr
 const IS_SUPPORTED_RUN = Boolean(RUNTIME)
 
 function studentCredentials() {
-  return resolveStandardStudentCredentials(ENV_VALUES)
+  return resolveStudentPortalCredentials(ENV_VALUES, "brian001")
 }
 
 const STUDENT = studentCredentials()
@@ -26,7 +26,7 @@ const SKIP_REASON = !IS_SUPPORTED_RUN
   : !fs.existsSync(EXECUTABLE_PATH)
     ? `${EXECUTABLE_PATH} is required`
     : !STUDENT.user || !STUDENT.pass
-      ? `student credentials are required from ${ENV_FILE}`
+      ? `the exact brian001 student credentials are required from ${ENV_FILE}`
       : false
 
 test("authenticated Student Library Edit -> Submit persists the canonical contribution", { skip: SKIP_REASON }, async (t) => {

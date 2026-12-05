@@ -1319,6 +1319,13 @@ body#top.menu-open #menuBackdrop.menu-backdrop {
           <div class="grid-main overview-full">
             <div class="panel hidden" id="studentListPanel" data-surface-role="panel">
               <h2>Students</h2>
+              <div class="actions actions-2">
+                <button id="adminStudentExportXlsxBtn" type="button" class="portal-button portal-button-teal-refresh"
+                  title="Download the visible Students directory rows as an XLSX workbook"
+                  aria-label="Export Students directory to XLSX">
+                  Export XLSX
+                </button>
+              </div>
               <div class="list-box data-surface" data-surface-role="data-surface">
                 <table>
                   <thead>
@@ -5152,7 +5159,7 @@ No family lookup yet.</pre>
           if (adminAppLoaded) return
           adminAppLoaded = true
           const script = document.createElement("script")
-          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-2ed3cd9bd108878f"
+          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-acef2e30236114c5"
           script.defer = true
           if (replaySubmit || replayClick || replayPage) {
             script.addEventListener("load", () => {

@@ -20,24 +20,23 @@ function configuredCredentials(user, pass, expectedUser) {
     : { user: "", pass: "" }
 }
 
-export function resolveStandardStudentCredentials(values = {}) {
-  const direct = configuredCredentials(
-    values.STUDENT_STUDENT_USER,
-    values.STUDENT_STUDENT_PASS,
-    STANDARD_STUDENT_LOGIN,
-  )
+export function resolveStudentPortalCredentials(values = {}, eaglesId = "") {
+  const expectedUser = String(eaglesId || "").trim()
+  if (!expectedUser) return { user: "", pass: "" }
+  const direct = configuredCredentials(values.STUDENT_STUDENT_USER, values.STUDENT_STUDENT_PASS, expectedUser)
   if (direct.user) return direct
-
   const account = parseAccounts(values, "STUDENT_STUDENT_PORTAL_ACCOUNTS_JSON").find(
     (entry) =>
-      entry?.eaglesId === STANDARD_STUDENT_LOGIN &&
+      entry?.eaglesId === expectedUser &&
       typeof entry.password === "string" &&
       entry.password.length > 0 &&
       String(entry.status || "active").toLowerCase() !== "inactive",
   )
-  return account
-    ? { user: STANDARD_STUDENT_LOGIN, pass: account.password }
-    : { user: "", pass: "" }
+  return account ? { user: expectedUser, pass: account.password } : { user: "", pass: "" }
+}
+
+export function resolveStandardStudentCredentials(values = {}) {
+  return resolveStudentPortalCredentials(values, STANDARD_STUDENT_LOGIN)
 }
 
 export function resolveStandardParentCredentials(values = {}) {

@@ -362,6 +362,7 @@ test("Library reports each conditional field failure instead of accepting malfor
 test("direct Library student submission cannot bypass authoritative pronunciation validation", async () => {
   await assert.rejects(
     submitLibraryContribution("synthetic-student-id", "Matrix Tester", {
+      sourceId: "matrix-computer-row",
       entry: {
         partOfSpeech: "noun",
         english: "computer",

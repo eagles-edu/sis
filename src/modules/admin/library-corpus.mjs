@@ -4,7 +4,7 @@ import { buildOriginReference, normalizeDefinitionText, normalizeOriginReference
 import { queueAnnouncementEmail } from "./notification-queue.mjs"
 import { checkVerbFormsTransitivity, getVerbTransitivity } from "./verb-transitivity.mjs"
 import { getVerbForms, getVerbRegularity } from "./verb-regularity.mjs"
-import { normalizeVocabularySyllabication, validateVocabularyEntry, vocabularyEnglishCapitalizationError } from "./vocabulary-syllabication.mjs"
+import { normalizeVocabularySyllabication, validateVocabularyEntry, vocabularyEnglishCapitalizationError, vocabularySyllabicationFormatAndSpellingError } from "./vocabulary-syllabication.mjs"
 import { engagementRetentionCutoff, isEngagementVisible } from "./engagement-retention.mjs"
 import { previewLdoceLibraryEntry } from "./ldoce-provider.mjs"
 import { previewOxfordLibraryEntry } from "./oxford-provider.mjs"
@@ -458,16 +458,22 @@ export async function submitLibraryContribution(studentRefId, contributorName, p
   const capitalizationError = vocabularyEnglishCapitalizationError(entry)
   if (capitalizationError) throw statusError(capitalizationError)
   const studentId = text(studentRefId)
+  const reviewSubmission = Boolean(studentId && payload.reviewSubmission === true)
   let syllabicationWarning = ""
   if (studentId) {
+    const formatError = vocabularySyllabicationFormatAndSpellingError(entry)
+    if (formatError) throw statusError(formatError)
     const pronunciation = await validateVocabularyEntry(entry)
-    if (pronunciation.message) throw statusError(pronunciation.message)
-    syllabicationWarning = pronunciation.warning
+    if (pronunciation.message && !reviewSubmission) throw statusError(pronunciation.message)
+    syllabicationWarning = pronunciation.message || pronunciation.warning
   }
   const client = await prisma()
   const sourceId = clamp(payload.sourceId)
   const existingEntryId = clamp(payload.entryId)
   const contributionId = clamp(payload.contributionId)
+  if (studentId && !sourceId && !existingEntryId && !contributionId) {
+    throw statusError("A saved New Words row or Library entry identity is required for a review submission")
+  }
   const now = new Date()
   const refreshExistingContribution = async (existing) => {
     if (!existing || text(existing.studentRefId) !== studentId) throw statusError("Students may edit only their own Library contribution", 403)
@@ -476,12 +482,32 @@ export async function submitLibraryContribution(studentRefId, contributorName, p
       throw statusError("This Library contribution is no longer editable", 403)
     }
     const pendingBeforeCanonicalization = ["pending_review", LEGACY_PENDING_REVIEW, AWAITING_LEGACY_CANONICAL].includes(text(existing.status))
+    const nextPayload = activePayloadValue(entry, "payloadJson")
+    if (stableJson(activePayloadValue(existing.payloadJson || {}, "payloadJson")) === stableJson(nextPayload)) {
+      return {
+        ok: true,
+        contribution: mapContribution(existing),
+        refreshed: false,
+        ...(syllabicationWarning ? { warning: syllabicationWarning } : {}),
+        message: isAwaitingLegacyCanonical(existing.status)
+          ? "Your contribution is waiting for the legacy canonical review."
+          : "Your Library contribution is already up to date.",
+      }
+    }
+    const preserveLegacyCanonicalState = isAwaitingLegacyCanonical(existing.status)
     const refreshed = await client.$transaction(async (tx) => {
       const updated = await tx.libraryContribution.update({
         where: { id: existing.id },
-        data: { payloadJson: activePayloadValue(entry, "payloadJson"), dueAt: pendingBeforeCanonicalization ? null : existing.dueAt },
+        data: {
+          payloadJson: nextPayload,
+          status: preserveLegacyCanonicalState ? existing.status : "pending_review",
+          reviewedAt: preserveLegacyCanonicalState ? existing.reviewedAt : null,
+          reviewedByName: preserveLegacyCanonicalState ? existing.reviewedByName : null,
+          canonicalizedAt: preserveLegacyCanonicalState ? existing.canonicalizedAt : null,
+          dueAt: pendingBeforeCanonicalization ? null : existing.dueAt,
+        },
       })
-      await writeContributionRevision(tx, updated, isAwaitingLegacyCanonical(existing.status) ? "student_refresh_awaiting_legacy_canonical" : "student_refresh")
+      await writeContributionRevision(tx, updated, preserveLegacyCanonicalState ? "student_refresh_awaiting_legacy_canonical" : "student_refresh_for_review")
       return updated
     })
     return {
@@ -518,8 +544,15 @@ export async function submitLibraryContribution(studentRefId, contributorName, p
   const provisional = studentId
     ? await client.libraryEntry.findFirst({ where: { normalizedKey: pair.normalizedKey, partOfSpeech: pair.partOfSpeech, reviewStatus: LEGACY_PENDING_REVIEW }, select: { id: true } })
     : null
-  const contribution = await client.$transaction(async (tx) => {
+  const stableSourceKey = sourceId || existingEntryId
+  const deterministicContributionId = studentId && stableSourceKey
+    ? `c${crypto.createHash("sha256").update(`${studentId}:student_new_words:${stableSourceKey}`).digest("hex").slice(0, 24)}`
+    : undefined
+  let contribution
+  try {
+    contribution = await client.$transaction(async (tx) => {
     const created = await tx.libraryContribution.create({ data: {
+      ...(deterministicContributionId ? { id: deterministicContributionId } : {}),
       entryId: existingEntryId || provisional?.id || null,
       studentRefId: studentId || null,
       contributorName: clamp(contributorName),
@@ -532,13 +565,27 @@ export async function submitLibraryContribution(studentRefId, contributorName, p
     } })
     await writeContributionRevision(tx, created, provisional ? "submitted_awaiting_legacy_canonical" : "submitted")
     return created
-  })
+    })
+  } catch (error) {
+    if (!deterministicContributionId || error?.code !== "P2002") throw error
+    contribution = await client.libraryContribution.findUnique({ where: { id: deterministicContributionId } })
+    if (!contribution) throw error
+    return refreshExistingContribution(contribution)
+  }
   return {
     ok: true,
     contribution: mapContribution(contribution),
     ...(syllabicationWarning ? { warning: syllabicationWarning } : {}),
     message: provisional ? "Submitted and waiting for the legacy canonical review." : "Submitted to Library for review.",
   }
+}
+
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`
+  }
+  return JSON.stringify(value)
 }
 
 export async function refreshStudentLibraryContributions(studentRefId, contributorName, entries = []) {

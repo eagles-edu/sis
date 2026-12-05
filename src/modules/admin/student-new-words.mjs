@@ -1,6 +1,6 @@
 import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
 import { normalizeDefinitionText } from "./library-origin.mjs"
-import { normalizeVocabularySyllabication, validateVocabularyEntry } from "./vocabulary-syllabication.mjs"
+import { normalizeVocabularySyllabication, validateVocabularyEntry, vocabularyEnglishCapitalizationError, vocabularySyllabicationFormatAndSpellingError } from "./vocabulary-syllabication.mjs"
 
 const MAX_WORDS = 500
 const FIXED_TIME_ZONE_OFFSET_MS = 7 * 60 * 60 * 1000
@@ -133,7 +133,7 @@ export async function listStudentNewWords(studentRefId) {
   return { ok: true, items: rows.map(mapWord) }
 }
 
-export async function saveStudentNewWords(studentRefId, value) {
+export async function saveStudentNewWords(studentRefId, value, { reviewSubmission = false } = {}) {
   const prisma = await getPrisma()
   const source = Array.isArray(value) ? value : []
   const existing = await prisma.studentNewWord.findMany({
@@ -148,6 +148,11 @@ export async function saveStudentNewWords(studentRefId, value) {
       && wordKey(row?.english) === wordKey(savedRow.english)
       && normalizeVocabularySyllabication(row?.syllabication) === normalizeVocabularySyllabication(savedRow.syllabication)
     if (unchangedSavedRow) return { index, message: "", warning: "" }
+    if (reviewSubmission) {
+      const capitalizationError = vocabularyEnglishCapitalizationError(row)
+      const formatError = capitalizationError || vocabularySyllabicationFormatAndSpellingError(row)
+      return { index, message: formatError, warning: "Automated syllabication authority will be checked during Library review." }
+    }
     const result = await validateVocabularyEntry(row)
     return { index, ...result }
   }))

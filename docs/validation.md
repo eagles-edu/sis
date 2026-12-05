@@ -23,8 +23,10 @@ Required behavior:
 - the server always persists the submitted form payload
 - if validation passes, save as normal and continue success flow
 - if validation does not pass, still save the report
-- non-passing reports are marked for revision or re-review
+- non-passing reports are saved with `submissionState=submitted`, placed in the human review queue, and marked as awaiting re-review
 - the response returns field guidance, warnings, and revision tasks
+- automated auto-approval must skip any submission carrying the awaiting-re-review marker, even if a later automated check passes
+- resubmission updates the existing report identity and preserves exact normalized student content and review guidance
 
 This means:
 

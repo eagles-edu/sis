@@ -86,10 +86,26 @@ function assertInvitationRecoveryRateLimit(invitationId) {
     }
   }
 }
-function publicOrigin() {
+export function publicOrigin() {
   const origin = text(process.env.STUDENT_ADMIN_PUBLIC_ORIGIN || process.env.PUBLIC_APP_ORIGIN || process.env.APP_ORIGIN || process.env.EXERCISE_MAILER_ORIGIN)
   if (!origin) throw Object.assign(new Error("A public application origin is required for profile invitations"), { statusCode: 503 })
-  return origin.replace(/\/+$/, "")
+  let parsed
+  try {
+    parsed = new URL(origin)
+  } catch {
+    throw Object.assign(new Error("The public application origin for profile invitations must be one valid HTTP or HTTPS origin"), { statusCode: 503 })
+  }
+  if (!/^https?:$/u.test(parsed.protocol)
+    || !parsed.hostname
+    || parsed.username
+    || parsed.password
+    || parsed.pathname !== "/"
+    || parsed.search
+    || parsed.hash
+    || origin.includes(",")) {
+    throw Object.assign(new Error("The public application origin for profile invitations must be one valid HTTP or HTTPS origin"), { statusCode: 503 })
+  }
+  return parsed.origin
 }
 function invitationUrl(token, origin = publicOrigin()) { return `${origin}/parent/profile-invitations/${encodeURIComponent(token)}` }
 function invitationOpenUrl(token) { return `${publicOrigin()}/api/parent/profile-invitations/${encodeURIComponent(token)}/open.gif` }

@@ -466,7 +466,7 @@ test("student news save/check flow lives in the submissions module with separate
   assert.doesNotMatch(store, /firstSubmittedAt/)
   assert.doesNotMatch(store, /validationIssuesJson:\s*updatedIssues\.issues/)
   assert.match(submissions, /saved:\s*true/)
-  assert.match(submissions, /complianceFailed:\s*!mmrPassed/)
+  assert.match(submissions, /complianceFailed:\s*mode === "submit" \? submitNeedsReview : !mmrPassed/)
   assert.match(submissions, /mmrPassedAt/)
   assert.match(submissions, /dateSatisfiedAt/)
   assert.match(submissions, /reportDateLockedAt/)
@@ -475,7 +475,7 @@ test("student news save/check flow lives in the submissions module with separate
   assert.match(submissions, /warningTasks/)
   assert.match(submissions, /STUDENT_NEWS_REVIEW_STATUS_REVISION_REQUESTED/)
   assert.match(submissions, /STUDENT_NEWS_REVIEW_STATUS_SUBMITTED/)
-  assert.match(submissions, /Minimum requirements have not been met\. Run Check first\./)
+  assert.match(submissions, /Submitted for review\. Review the guidance below\./)
   assert.match(submissions, /Today's report date is satisfied and locked/)
   assert.match(submissions, /validationIssuesJson:\s*updatedIssues\.issues/)
 

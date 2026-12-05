@@ -7,6 +7,7 @@ import vm from "node:vm"
 import {
   createActivationAttemptLimiter,
   ensureParentPortalAccount,
+  publicOrigin,
   resolveParentPortalAccountIdentity,
 } from "../src/modules/admin/parent-profile-invitations.mjs"
 
@@ -54,6 +55,27 @@ test("profile invitation validates its public origin before creating a database 
   assert.ok(transactionIndex >= 0, "profile invitation transaction is required")
   assert.ok(originIndex < transactionIndex, "profile invitation origin must validate before the transaction")
   assert.match(invitations, /url: invitationUrl\(token, invitationOrigin\)/u)
+})
+
+test("profile invitation origin accepts one HTTP origin and rejects concatenated URLs and paths", () => {
+  const keys = ["STUDENT_ADMIN_PUBLIC_ORIGIN", "PUBLIC_APP_ORIGIN", "APP_ORIGIN", "EXERCISE_MAILER_ORIGIN"]
+  const previous = new Map(keys.map((key) => [key, process.env[key]]))
+  try {
+    for (const key of keys) delete process.env[key]
+    process.env.STUDENT_ADMIN_PUBLIC_ORIGIN = "https://test.eagles.edu.vn/"
+    assert.equal(publicOrigin(), "https://test.eagles.edu.vn")
+
+    process.env.STUDENT_ADMIN_PUBLIC_ORIGIN = "http://127.0.0.1:5500,https://ielts.eagles.edu.vn"
+    assert.throws(publicOrigin, { statusCode: 503 })
+
+    process.env.STUDENT_ADMIN_PUBLIC_ORIGIN = "https://test.eagles.edu.vn/parent"
+    assert.throws(publicOrigin, { statusCode: 503 })
+  } finally {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
 })
 
 test("copy-link invitations support email-less parent setup for phone, text, or Zalo sharing", () => {

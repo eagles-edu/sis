@@ -1258,6 +1258,7 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
       },
     }
   }
+  const hasComplianceFailures = Object.keys(compliance.failedFields || {}).length > 0
   const previousIssues = normalizeValidationIssueMap(
     /** @type {Record<string, unknown> | null | undefined} */ (existing?.validationIssuesJson)
   )
@@ -1281,8 +1282,13 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
       ? STUDENT_NEWS_SUBMISSION_STATE_SUBMITTED
       : STUDENT_NEWS_SUBMISSION_STATE_DRAFT
   )
+  const submitNeedsReview = mode === "submit" && (
+    !minimumRequirements.passed
+    || hasComplianceFailures
+    || existingStatus === STUDENT_NEWS_REVIEW_STATUS_REVISION_REQUESTED
+  )
   let reviewNote = stripAwaitingReReviewMarker(mergedReviewNote)
-  if (existingStatus === STUDENT_NEWS_REVIEW_STATUS_REVISION_REQUESTED) {
+  if (submitNeedsReview || existingStatus === STUDENT_NEWS_REVIEW_STATUS_REVISION_REQUESTED) {
     reviewNote = addAwaitingReReviewMarker(reviewNote)
   }
 
@@ -1320,37 +1326,21 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
       submissionState = STUDENT_NEWS_SUBMISSION_STATE_DRAFT
     }
   } else {
-    const hasSatisfiedDate =
-      mmrPassedAt instanceof Date
-      || dateSatisfiedAt instanceof Date
-      || reportDateLockedAt instanceof Date
-      || existingSubmissionState === STUDENT_NEWS_SUBMISSION_STATE_READY
-      || (existingSubmissionState === STUDENT_NEWS_SUBMISSION_STATE_SUBMITTED && firstSubmittedAt instanceof Date)
-    if (!mmrPassed || !hasSatisfiedDate) {
-      throwWithStatusPayload(409, "Minimum requirements have not been met. Run Check first.", {
-        saved: false,
-        item: existing ? await buildStudentNewsClientItem(existing, { validationConfig, vocabularyOverrideLookup }) : null,
-        mmrPassed: false,
-        mmrFailedFields: minimumRequirements.failedFields || {},
-        warningFields: compliance.warningFields || {},
-        requiredTasks: minimumRequirements.requiredTasks || [],
-        warningTasks: compliance.warningTasks || [],
-        submissionState: existingSubmissionState,
-        dateSatisfied: Boolean(dateSatisfiedAt),
-        reportDateLocked: Boolean(reportDateLockedAt),
-      })
+    submittedAt = new Date(nowDate.getTime())
+    if (mmrPassed) {
+      if (!(reportDateLockedAt instanceof Date)) reportDateLockedAt = nowDate
+      if (!(mmrPassedAt instanceof Date)) mmrPassedAt = nowDate
+      if (!(dateSatisfiedAt instanceof Date)) dateSatisfiedAt = nowDate
+      if (!(editableUntil instanceof Date) && computedEditableUntil instanceof Date) editableUntil = computedEditableUntil
+    } else {
+      mmrPassedAt = null
+      dateSatisfiedAt = null
+      reportDateLockedAt = null
     }
-        submittedAt = new Date(nowDate.getTime())
-    if (!(reportDateLockedAt instanceof Date)) reportDateLockedAt = nowDate
-    if (!(mmrPassedAt instanceof Date)) mmrPassedAt = nowDate
-    if (!(dateSatisfiedAt instanceof Date)) dateSatisfiedAt = nowDate
-    if (!(editableUntil instanceof Date) && computedEditableUntil instanceof Date) editableUntil = computedEditableUntil
     if (!(firstSubmittedAt instanceof Date)) firstSubmittedAt = nowDate
     lastSubmittedAt = nowDate
     submissionState = STUDENT_NEWS_SUBMISSION_STATE_SUBMITTED
-    reviewStatus = existingStatus === STUDENT_NEWS_REVIEW_STATUS_REVISION_REQUESTED
-      ? STUDENT_NEWS_REVIEW_STATUS_REVISION_REQUESTED
-      : STUDENT_NEWS_REVIEW_STATUS_SUBMITTED
+    reviewStatus = STUDENT_NEWS_REVIEW_STATUS_SUBMITTED
   }
 
   let enrollmentPeriodId = normalizeText(payload?.enrollmentPeriodId)
@@ -1366,6 +1356,7 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
   }
 
   const reportData = {
+    id: normalizeText(reportId) || undefined,
     reportSequence,
     enrollmentPeriodId: enrollmentPeriodId || null,
     weekNumber: courseWeekNumberForSchoolSetupDate(
@@ -1437,8 +1428,10 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
         || isStudentNewsReviewSchemaUnavailableError(error)
       ) {
         saved = null
-      } else if (code === "P2002" && !existing) {
-        saved = await createStudentNewsReportWithSequence(prisma, id, reportDateDate, reportData)
+      } else if (code === "P2002" && !existing && normalizeText(reportId)) {
+        const concurrent = await prisma.studentNewsReport.findUnique({ where: { id: normalizeText(reportId) } })
+        if (!concurrent || normalizeText(concurrent.studentRefId) !== id) throw error
+        saved = await prisma.studentNewsReport.update({ where: { id: normalizeText(reportId) }, data: reportData })
       } else {
         throw error
       }
@@ -1477,7 +1470,7 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
   })
   const autoApproveConfig = getStudentNewsAutoApprovalConfigSync()
   const autoApproveDueAt =
-    mode === "submit" && reviewStatus === STUDENT_NEWS_REVIEW_STATUS_SUBMITTED
+    mode === "submit" && !submitNeedsReview && reviewStatus === STUDENT_NEWS_REVIEW_STATUS_SUBMITTED
       ? resolveStudentNewsAutoApproveDueAt(saved, autoApproveConfig)
       : null
   const requiredFixCount = Object.keys(minimumRequirements.failedFields || {}).length
@@ -1487,6 +1480,8 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
     ? mmrPassed
       ? "Saved. CHECKS PASSED!"
       : `Draft saved. ${requiredFixCount} required fix${requiredFixCount === 1 ? "" : "es"} remain${requiredFixCount === 1 ? "s" : ""}.`
+    : submitNeedsReview
+      ? "Submitted for review. Review the guidance below."
     : autoApproveConfig.autoApproveEnabled && autoApproveDueAt instanceof Date && !Number.isNaN(autoApproveDueAt.valueOf())
           ? `Submitted. Auto-approval is scheduled after ${autoApproveConfig.autoApproveDelayHours} hours while edits remain open for 30 days.`
           : "Submitted. You may continue improving for 30 days."
@@ -1516,7 +1511,7 @@ async function persistStudentNewsReport(studentRefId, payload = {}, { now = new 
       ...(compliance.details || {}),
       sentenceReports: minimumRequirements.sentenceReports || {},
     },
-    complianceFailed: !mmrPassed,
+    complianceFailed: mode === "submit" ? submitNeedsReview : !mmrPassed,
     failedFields: minimumRequirements.failedFields || {},
     revisionTasks: minimumRequirements.requiredTasks || [],
     autoApproveEnabled: autoApproveConfig.autoApproveEnabled,

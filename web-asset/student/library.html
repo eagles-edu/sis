@@ -198,7 +198,7 @@
         if (saveButton) saveButton.disabled = true;
         if (submitButton) submitButton.disabled = true;
         try {
-          const response = await fetch(studentNewWordsApi, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [...studentNewWords, ...rows] }) });
+          const response = await fetch(studentNewWordsApi, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [...studentNewWords, ...rows], reviewSubmission: submit }) });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || data.message || `New Words save failed (HTTP ${response.status})`);
           const savedItems = Array.isArray(data.items) ? data.items : [];
@@ -206,7 +206,7 @@
           studentNewWords = savedItems;
           if (submit) {
             for (const entry of added) {
-              await fetch(`${libraryApi}/submissions`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId: entry.id || "", entry }) }).then(async (submissionResponse) => { const submission = await submissionResponse.json().catch(() => ({})); if (!submissionResponse.ok) throw new Error(submission.error || submission.message || `Library submission failed (HTTP ${submissionResponse.status})`); });
+              await fetch(`${libraryApi}/submissions`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId: entry.id || "", entry, reviewSubmission: true }) }).then(async (submissionResponse) => { const submission = await submissionResponse.json().catch(() => ({})); if (!submissionResponse.ok) throw new Error(submission.error || submission.message || `Library submission failed (HTTP ${submissionResponse.status})`); });
             }
             studentLibraryNewWordsStatus.textContent = `${added.length} word${added.length === 1 ? "" : "s"} submitted to Library for review.`;
           } else {
@@ -273,8 +273,8 @@
             ? `${libraryApi}/submissions`
             : `${libraryApi}/entries/${encodeURIComponent(entry.id)}/edit`;
           const requestBody = entry.isContribution === true
-            ? { contributionId: entry.contributionId, entry: payload }
-            : payload;
+            ? { contributionId: entry.contributionId, entry: payload, reviewSubmission: true }
+            : { ...payload, reviewSubmission: true };
           const status = document.getElementById("libraryStatus");
           const submitButton = form.querySelector("[data-library-edit-submit]");
           try {

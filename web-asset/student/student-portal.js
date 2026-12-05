@@ -3963,7 +3963,7 @@
         }
         const submitBtn = field("newsWeekSetModalSubmitBtn");
         if (submitBtn instanceof HTMLButtonElement) {
-          submitBtn.disabled = !canEdit || active?.currentMmrPassed !== true;
+          submitBtn.disabled = !canEdit;
           submitBtn.textContent = pendingAction === "submit" ? "Submitting..." : "Submit";
         }
         Object.keys(NEWS_VIEWER_MODAL_FIELD_IDS).forEach((fieldKey) => {
@@ -4708,7 +4708,7 @@
         state.newWordsLoaded = false;
       }
 
-      async function saveNewWords() {
+      async function saveNewWords({ reviewSubmission = false } = {}) {
         const words = sortedNewWords();
         let entryError = "";
         if (!validateVocabularyEntrySurface(field("newWordsRows"), (message) => { entryError = message; })) {
@@ -4733,7 +4733,7 @@
           definition: definitionText(word.definition),
           esl: word.esl && typeof word.esl === "object" ? word.esl : {},
         })).filter((word) => Object.values(word).some(Boolean));
-        const data = await api(STUDENT_NEW_WORDS_PATH, { method: "PUT", body: { items: rows } });
+        const data = await api(STUDENT_NEW_WORDS_PATH, { method: "PUT", body: { items: rows, reviewSubmission } });
         state.newWords = Array.isArray(data?.items) ? data.items : [];
         state.newWordsLoaded = true;
         renderNewWordsRows();
@@ -4742,11 +4742,11 @@
       }
 
       async function submitNewWordsToLibrary() {
-        await saveNewWords();
+        await saveNewWords({ reviewSubmission: true });
         const submitted = [];
         for (const word of state.newWords) {
           if (!t(word.english) || !t(word.partOfSpeech)) continue;
-          await api(`${STUDENT_API_PREFIX}/library/submissions`, { method: "POST", body: { sourceId: t(word.id), entry: word } });
+          await api(`${STUDENT_API_PREFIX}/library/submissions`, { method: "POST", body: { sourceId: t(word.id), entry: word, reviewSubmission: true } });
           submitted.push(word.english);
         }
         setGlobalStatus(submitted.length ? `${submitted.length} New Word${submitted.length === 1 ? "" : "s"} submitted to Library for review.` : "No completed New Words are available to submit.");
@@ -4760,6 +4760,7 @@
       }
 
       function reportPayload() {
+        if (!t(state.newsReportId)) state.newsReportId = globalThis.crypto.randomUUID();
         return {
           reportId: t(state.newsReportId),
           reportSequence: Number(state.newsReportSequence) || null,
@@ -5284,7 +5285,7 @@
         }
         if (!btn) return;
         const windowInfo = state.window || {};
-        const canSubmit = Boolean(t(windowInfo.reportDate)) && state.newsCurrentMmrPassed === true;
+        const canSubmit = Boolean(t(windowInfo.reportDate));
         btn.disabled = !canSubmit || state.newsGrammarCheckBusy;
       }
 
@@ -5640,6 +5641,8 @@
               reopenReportId: options?.reopenReportId,
               viewerItem: options?.viewerItem === true,
             });
+            if (options?.viewerItem === true) setNewsWeekSetModalStatus(t(saved?.message) || "Submitted for review.");
+            setFormStatus(t(saved?.message) || "Submitted for review.", false, false);
             return;
           }
           if (options?.viewerItem === true) {
@@ -5698,11 +5701,6 @@
         }
       }
       async function submitReport() {
-        if (!validateVocabularyEntrySurface(field("newsVocabularyRows"), (message) => {
-          setFormStatus(`Vocabulary needs correction: ${message}`, true);
-        })) {
-          return;
-        }
         await submitNewsPayload(reportPayload());
       }
 
@@ -5745,11 +5743,6 @@
         const active = newsWeekSetViewerCurrentItem();
         if (!active) throw new Error("Select a report in the week set viewer.");
         if (!canEditNewsWeekSetViewerItem(active)) throw new Error("This report is locked.");
-        if (!validateVocabularyEntrySurface(field("newsWeekSetModalVocabularyRows"), (message) => {
-          setNewsWeekSetModalStatus(`Vocabulary needs correction: ${message}`);
-        })) {
-          return;
-        }
         state.newsWeekSetViewerPending = true;
         state.newsWeekSetViewerPendingAction = "submit";
         syncNewsWeekSetViewerControls();

@@ -4,7 +4,7 @@ import fs from "node:fs"
 import test from "node:test"
 import { parse as parseDotenv } from "dotenv"
 import { chromium } from "playwright"
-import { resolveStandardStudentCredentials } from "./helpers/standard-portal-credentials.mjs"
+import { resolveStudentPortalCredentials } from "./helpers/standard-portal-credentials.mjs"
 import "../tools/assert-prisma-environment.mjs"
 import { resolvePortalTestOrigin } from "./helpers/portal-test-origin.mjs"
 import { applyKeepaliveTestEnvironment, readKeepaliveTestEnvironment } from "../tools/keepalive-test-environment.mjs"
@@ -15,7 +15,7 @@ const RUNTIME = readKeepaliveTestEnvironment()
 const ORIGIN = resolvePortalTestOrigin({ overrideName: "STUDENT_NEWS_REVIEW_ORIGIN" })
 const CHROMIUM_PATH = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "/usr/bin/google-chrome-stable"
 const SUPPORTED_ENVIRONMENT = Boolean(RUNTIME)
-const STUDENT = resolveStandardStudentCredentials(ENV_VALUES)
+const STUDENT = resolveStudentPortalCredentials(ENV_VALUES, "brian001")
 const ADMIN = {
   user: String(ENV_VALUES.STUDENT_ADMIN_USER || "").trim(),
   pass: String(ENV_VALUES.STUDENT_ADMIN_PASS || "").trim(),
@@ -25,7 +25,7 @@ const SKIP_REASON = !SUPPORTED_ENVIRONMENT
   : !fs.existsSync(CHROMIUM_PATH)
     ? `${CHROMIUM_PATH} is required`
     : !STUDENT.user || !STUDENT.pass
-      ? `the exact mark001 student credentials are required from ${ENV_FILE}`
+      ? `the exact brian001 student credentials are required from ${ENV_FILE}`
       : !ADMIN.user || !ADMIN.pass
         ? `the exact admin credentials are required from ${ENV_FILE}`
         : false
@@ -350,18 +350,37 @@ test("authenticated News review, revision feedback, repeat submission, failure r
   const successfulRetryResponse = await repeatSubmitResponse
   const successfulRetryBody = await successfulRetryResponse.json()
   assert.equal(successfulRetryResponse.status(), 200, `retry after the failed submission returns HTTP 200: ${JSON.stringify({ error: successfulRetryBody.error, mmrFailedFields: successfulRetryBody.mmrFailedFields })}`)
-  await studentPage.locator("#submitSuccessModal").waitFor({ state: "visible", timeout: 30000 })
+  await studentPage.locator("#newsWeekSetModalStatus").getByText(/submitted for review/i).waitFor({ state: "visible", timeout: 30000 })
   const resubmitted = await prisma.studentNewsReport.findUnique({
     where: { id: reportId },
     select: { id: true, reviewStatus: true, reviewNote: true, lastSubmittedAt: true, firstSubmittedAt: true, submittedAt: true, articleTitle: true },
   })
   assert.equal(resubmitted?.id, reportId, "repeat submission retains the original report row")
-  assert.equal(resubmitted?.reviewStatus, "revision-requested", "resubmission leaves review disposition for admin re-review")
+  assert.equal(resubmitted?.reviewStatus, "submitted", "a saved non-passing resubmission enters the human review queue")
   assert.match(resubmitted?.reviewNote || "", /Please clarify the lead and correct the article title\./u, "resubmission preserves revision feedback")
   assert.ok(resubmitted?.lastSubmittedAt > beforeFailedSubmit?.lastSubmittedAt, "successful retry advances lastSubmittedAt")
   assert.equal(resubmitted?.firstSubmittedAt?.toISOString(), submittedAt.toISOString(), "repeat submission preserves firstSubmittedAt")
   assert.equal(resubmitted?.submittedAt?.toISOString(), resubmitted?.lastSubmittedAt?.toISOString(), "submittedAt reflects the successful repeat submission")
   assert.equal(resubmitted?.articleTitle, `Synthetic news review lifecycle ${stamp}`)
+  assert.match(resubmitted?.reviewNote || "", /\[\[SIS-AWAITING-RE-REVIEW\]\]/u, "non-passing content is fenced from auto-approval")
+  const vocabularyRows = studentPage.locator("#newsWeekSetModalVocabularyRows [data-news-vocabulary-row]")
+  await vocabularyRows.nth(1).locator('[data-vocabulary-field="syllabication"]').fill("COM-put-er")
+  const manualReviewResponsePromise = studentPage.waitForResponse(
+    (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/student/news-reports",
+    { timeout: 30000 },
+  )
+  await studentPage.locator("#newsWeekSetModalSubmitBtn").click()
+  const manualReviewResponse = await manualReviewResponsePromise
+  const manualReviewBody = await manualReviewResponse.json()
+  assert.equal(manualReviewResponse.status(), 200, "an authoritative syllabication mismatch still saves on Submit")
+  assert.equal(manualReviewBody.saved, true)
+  assert.equal(manualReviewBody.complianceFailed, true)
+  await studentPage.locator("#newsWeekSetModalStatus").getByText(/submitted for review/i).waitFor({ state: "visible", timeout: 30000 })
+  const savedVocabulary = await prisma.studentNewsReport.findUnique({ where: { id: reportId }, select: { id: true, vocabularyJson: true, reviewNote: true, reviewStatus: true } })
+  assert.equal(savedVocabulary?.id, reportId, "repeated News submissions keep the same report identity")
+  assert.equal(savedVocabulary?.reviewStatus, "submitted")
+  assert.match(savedVocabulary?.reviewNote || "", /\[\[SIS-AWAITING-RE-REVIEW\]\]/u)
+  assert.equal(savedVocabulary?.vocabularyJson?.[1]?.syllabication, "cóm-put-er", "the server preserves normalized student syllabication for human review")
 
   await adminPage.locator("#newsReviewViewerCloseBtn").click()
   await adminPage.locator("#newsReviewViewerModal").waitFor({ state: "hidden", timeout: 10000 })

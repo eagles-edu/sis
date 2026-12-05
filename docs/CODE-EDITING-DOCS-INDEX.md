@@ -26,7 +26,7 @@ Every portal UI edit must preserve basic rendered layout hygiene before feature-
 | 2 | `docs/sop.md` | Reusable operating procedure | Environment ownership, browser proof, generated assets, parity gates |
 | 3 | `docs/CORE-DESIGN-PARAMETERS.md` | Normalized design contract | Shared colors, geometry, typography, component semantics, known gaps |
 | 4 | `web-asset/shared/portal-theme.css` | Executable theme SSOT | CSS token and shared component implementation |
-| 5 | Surface contracts and tests | Executable behavior contract | Route, markup, API, chip/button, Library, validation, and performance rules |
+| 5 | Surface contracts and tests | Executable behavior contract | Route, markup, API, chip/button, Admin Student Export, Library, validation, and performance rules |
 | 6 | Plans and historical notes | Intent and rationale | Future work, migration context, drift diagnosis; not a license to bypass current code/tests |
 
 The audit is the status gate for priorities 3-6. A document marked `HISTORICAL`

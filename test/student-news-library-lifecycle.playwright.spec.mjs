@@ -4,7 +4,7 @@ import fs from "node:fs"
 import test from "node:test"
 import { parse as parseDotenv } from "dotenv"
 import { chromium } from "playwright"
-import { resolveStandardStudentCredentials } from "./helpers/standard-portal-credentials.mjs"
+import { resolveStudentPortalCredentials } from "./helpers/standard-portal-credentials.mjs"
 import { listStudentNewsReportsForReview } from "../src/modules/admin/student-news-review.mjs"
 import "../tools/assert-prisma-environment.mjs"
 import { resolvePortalTestOrigin } from "./helpers/portal-test-origin.mjs"
@@ -18,7 +18,7 @@ const EXECUTABLE_PATH = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "/usr
 const IS_SUPPORTED_RUN = Boolean(RUNTIME)
 
 function studentCredentials() {
-  return resolveStandardStudentCredentials(ENV_VALUES)
+  return resolveStudentPortalCredentials(ENV_VALUES, "brian001")
 }
 
 const STUDENT = studentCredentials()
@@ -27,7 +27,7 @@ const SKIP_REASON = !IS_SUPPORTED_RUN
   : !fs.existsSync(EXECUTABLE_PATH)
     ? `${EXECUTABLE_PATH} is required`
     : !STUDENT.user || !STUDENT.pass
-      ? `student credentials are required from ${ENV_FILE}`
+      ? `the exact brian001 student credentials are required from ${ENV_FILE}`
       : false
 
 const NEWS_WORDS = [
@@ -80,34 +80,6 @@ async function newsVocabularySyllabicationField(page, english) {
   ), english)
   assert.notEqual(rowIndex, -1, `the News form retains the ${english} vocabulary row`)
   return page.locator("#newsVocabularyRows [data-news-vocabulary-row]").nth(rowIndex).locator('[data-vocabulary-field="syllabication"]')
-}
-
-async function createNewsFixture(prisma, studentRefId, stamp, vocabularyWords = NEWS_WORDS) {
-  const reportDate = new Date()
-  const vocabulary = vocabularyWords.map((word) => ({ ...word, id: `news-library-word-${stamp}-${word.english}` }))
-  return prisma.studentNewsReport.create({
-    data: {
-      id: `news-library-report-${stamp}`,
-      studentRefId,
-      reportDate,
-      reportSequence: 9000,
-      sourceLink: "https://example.com/news/authenticated-library-regression",
-      articleTitle: newsFixtureArticleTitle(stamp),
-      byline: "bbc",
-      articleDateline: "Published March 1, 2026 at 9:00 AM ICT (Indochina Time GMT+7).",
-      leadSynopsis: "Officials said emergency teams evacuated hundreds of families after rising waters flooded multiple districts near the river.",
-      actionActor: "Emergency teams",
-      actionAffected: "Hundreds of families",
-      actionWhere: "Riverside districts in Coast City",
-      actionWhat: "Emergency teams evacuated residents after flood levels surged quickly.",
-      actionWhy: "Floodwaters rose because heavy overnight rain and emergency dam releases increased river levels.",
-      biasAssessment: "The report emphasizes official sources but also includes resident perspectives.",
-      vocabularyJson: vocabulary,
-      submissionState: "draft",
-      reviewStatus: "submitted",
-    },
-    select: { id: true, reportDate: true },
-  })
 }
 
 async function createLibraryLifecycleFixtures(prisma, studentRefId, stamp) {
@@ -289,12 +261,14 @@ test("authenticated student News and New Words saves, Library visibility, week-s
       if (studentRefId) {
         const wordCleanupConditions = [{ englishKey: legacyWordEnglish }, { id: { in: newWordsFixtureIds } }]
         if (savedNewWordEnglish) wordCleanupConditions.push({ englishKey: savedNewWordEnglish })
-        if (reportId) wordCleanupConditions.push({ sourceReportId: reportId })
+        const reportIds = [...new Set([reportId].filter(Boolean))]
+        if (reportIds.length) wordCleanupConditions.push({ sourceReportId: { in: reportIds } })
         await attempt(() => prisma.studentNewWord.deleteMany({
           where: { studentRefId, OR: wordCleanupConditions },
         }))
       }
-      if (reportId) await attempt(() => prisma.studentNewsReport.deleteMany({ where: { id: reportId } }))
+      const reportIds = [...new Set([reportId].filter(Boolean))]
+      if (reportIds.length) await attempt(() => prisma.studentNewsReport.deleteMany({ where: { id: { in: reportIds } } }))
     }
     await attempt(() => prisma.$disconnect())
     if (cleanupErrors.length) throw new AggregateError(cleanupErrors, "Synthetic Student News and Library cleanup failed")
@@ -310,7 +284,6 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     const expectedSeedWords = NEWS_WORDS.filter((word) => !preexistingNewsWordKeys.has(word.english.toLocaleLowerCase("en-US")))
     const pastedWord = NEWS_WORDS.find((word) => word.english !== "computer")
     assert.ok(pastedWord, "the News fixture includes a word for the formatting round trip")
-    const reportWords = [pastedWord, ...NEWS_WORDS.filter((word) => word !== pastedWord)]
     const pastedWordEnglish = pastedWord.english
     const invalidLegacyWord = await prisma.studentNewWord.create({
       data: {
@@ -352,8 +325,6 @@ test("authenticated student News and New Words saves, Library visibility, week-s
       select: { id: true },
     })
     newsContributionIds.push(refreshOrderContribution.id)
-    reportId = `news-library-report-${stamp}`
-    await createNewsFixture(prisma, studentRefId, stamp, reportWords)
     lifecycleFixtures.push(...await createLibraryLifecycleFixtures(prisma, studentRefId, stamp))
 
     browser = await chromium.launch({ executablePath: EXECUTABLE_PATH, headless: true })
@@ -430,6 +401,36 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     await page.locator("#appPanel").waitFor({ state: "visible", timeout: 30000 })
     await page.click("#openNewsPageBtn")
     await page.locator("#newsPageCard").waitFor({ state: "visible", timeout: 30000 })
+    await page.locator("#newNewsFormBtn").click()
+    const newFormConfirm = page.locator("#newNewsFormConfirmModal")
+    if (await newFormConfirm.isVisible().catch(() => false)) {
+      await page.locator("#newNewsFormIgnoreBtn").click()
+      await newFormConfirm.waitFor({ state: "hidden", timeout: 10000 })
+    }
+    const newsFields = {
+      sourceLink: "https://www.bbc.com/news/articles/authenticated-library-lifecycle",
+      articleTitle: newsFixtureArticleTitle(stamp),
+      byline: "bbc",
+      articleDateline: "Published March 1, 2026 at 9:00 AM ICT (Indochina Time GMT+7).",
+      leadSynopsis: "Officials said emergency teams evacuated hundreds of families after rising waters flooded multiple districts near the river.",
+      actionActor: "Emergency teams",
+      actionAffected: "Hundreds of families",
+      actionWhere: "Riverside districts in Coast City",
+      actionWhat: "Emergency teams evacuated residents after flood levels surged quickly.",
+      actionWhy: "Floodwaters rose because heavy overnight rain and emergency dam releases increased river levels.",
+      biasAssessment: "The report emphasizes official sources but also includes resident perspectives.",
+    }
+    for (const [fieldId, value] of Object.entries(newsFields)) await page.locator(`#${fieldId}`).fill(value)
+    const vocabularyRows = page.locator("#newsVocabularyRows [data-news-vocabulary-row]")
+    await page.waitForFunction(() => document.querySelectorAll("#newsVocabularyRows [data-news-vocabulary-row]").length === 5)
+    for (const [index, word] of NEWS_WORDS.entries()) {
+      const row = vocabularyRows.nth(index)
+      await row.locator('[data-vocabulary-field="partOfSpeech"]').selectOption(word.partOfSpeech)
+      await row.locator('[data-vocabulary-field="english"]').fill(word.english)
+      await row.locator('[data-vocabulary-field="vietnamese"]').fill(word.vietnamese)
+      await row.locator('[data-vocabulary-field="syllabication"]').fill(word.syllabication)
+      await row.locator('[data-vocabulary-field="definition"]').fill(word.definition)
+    }
     await page.locator('#newsVocabularyRows [data-vocabulary-field="english"]').nth(0).waitFor({ state: "visible", timeout: 30000 })
     assert.equal(await page.locator('#newsVocabularyRows [data-vocabulary-field="english"]').count(), 5, "the real News fixture has exactly five vocabulary editors")
 
@@ -454,15 +455,27 @@ test("authenticated student News and New Words saves, Library visibility, week-s
       textarea.dispatchEvent(paste)
       if (!/\*\*bold\*\*/u.test(textarea.value)) throw new Error(`structured paste handler did not run: ${textarea.value}`)
     }, pastedWordEnglish)
+    assert.equal(await page.locator("#articleTitle").inputValue(), newsFixtureArticleTitle(stamp), "the News editor is bound to this exact synthetic report before saving")
     const draftResponse = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/student/news-reports/draft", { timeout: 30000 })
     await page.click("#saveDraftBtn")
-    assert.equal((await draftResponse).status(), 200, "News Save returns HTTP 200")
+    const draftResult = await draftResponse
+    assert.equal(draftResult.status(), 200, "News Save returns HTTP 200")
+    const draftBody = await draftResult.json()
+    assert.ok(draftBody.item?.id, "News Save returns the persisted report identity")
+    assert.equal(draftBody.item.articleTitle, newsFixtureArticleTitle(stamp), "News Save preserves the exact synthetic report content")
+    reportId = draftBody.item.id
     await page.waitForFunction(() => /Draft saved/i.test(document.getElementById("formStatus")?.textContent || ""))
     const savedDraft = await prisma.studentNewsReport.findUnique({ where: { id: reportId }, select: { vocabularyJson: true, submissionState: true } })
-    assert.equal(savedDraft?.submissionState, "draft")
+    assert.equal(savedDraft?.submissionState, draftBody.item.submissionState, "draft Save preserves the report's existing submission state")
     assert.equal(savedDraft?.vocabularyJson?.length, 5)
     assert.equal(savedDraft?.vocabularyJson?.find((entry) => entry.english === "computer")?.syllabication, "com-pút-er")
     assert.match(savedDraft?.vocabularyJson?.find((entry) => entry.english === pastedWordEnglish)?.definition || "", /\*\*bold\*\*[\s\S]*- first[\s\S]*\n[ ]{4}- \*nested\*/u)
+    await page.reload({ waitUntil: "domcontentloaded" })
+    await page.locator("#appPanel").waitFor({ state: "visible", timeout: 30000 })
+    await page.locator("#openNewsPageBtn").click()
+    await page.locator("#newsPageCard").waitFor({ state: "visible", timeout: 30000 })
+    await page.waitForFunction((expected) => document.getElementById("articleTitle")?.value === expected, newsFixtureArticleTitle(stamp))
+    assert.equal(await page.locator('#newsVocabularyRows [data-vocabulary-field="english"]').count(), 5, "the saved five-word News draft restores after reload")
     const adminReviewDrafts = await listStudentNewsReportsForReview({ status: "all", studentRefId })
     assert.equal(adminReviewDrafts.items.some((item) => item.id === reportId), false, "a persisted student draft stays out of the admin review list")
     const draftCalendarEvent = page.locator("#calendarGrid .fc-event-news-status").filter({ hasText: "DRAFT" }).first()
@@ -651,6 +664,55 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     })
     assert.equal(reloadedNewWords.status, 200, "the authenticated New Words list remains available after page reload")
     assert.equal(reloadedNewWords.body.items.filter((word) => word.english === savedNewWordEnglish).length, 1, "the saved word is still persisted exactly once after page reload")
+    const reviewSubmissionCandidates = [
+      { english: "important", partOfSpeech: "adjective", syllabication: "IM-por-tant", canonical: "ím-por-tant" },
+      { english: "example", partOfSpeech: "noun", syllabication: "EX-am-ple", canonical: "éx-am-ple" },
+      { english: "tomato", partOfSpeech: "noun", syllabication: "TO-ma-to", canonical: "tó-ma-to" },
+    ]
+    const existingReviewWordKeys = new Set((await prisma.studentNewWord.findMany({
+      where: { studentRefId, englishKey: { in: reviewSubmissionCandidates.map((entry) => entry.english) } },
+      select: { englishKey: true },
+    })).map((entry) => entry.englishKey))
+    const reviewWord = reviewSubmissionCandidates.find((entry) => !existingReviewWordKeys.has(entry.english))
+    assert.ok(reviewWord, "a known-word review fixture is available without editing an existing New Words row")
+    await page.locator("#studentLibraryAddOneBtn").click()
+    const reviewWordRow = page.locator("#studentLibraryNewWordsRows [data-news-vocabulary-row]").last()
+    await reviewWordRow.locator('[data-vocabulary-field="partOfSpeech"]').selectOption(reviewWord.partOfSpeech)
+    await reviewWordRow.locator('[data-vocabulary-field="english"]').fill(reviewWord.english)
+    await reviewWordRow.locator('[data-vocabulary-field="vietnamese"]').fill("từ kiểm thử")
+    await reviewWordRow.locator('[data-vocabulary-field="syllabication"]').fill(reviewWord.syllabication)
+    await reviewWordRow.locator('[data-vocabulary-field="definition"]').fill("Synthetic known-word stress mismatch submitted for human review.")
+    const reviewSaveResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 30000 })
+    const reviewContributionResponse = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/student/library/submissions", { timeout: 30000 })
+    await page.locator("#studentLibrarySubmitWordsBtn").click()
+    assert.equal((await reviewSaveResponse).status(), 200, "Submit to Review saves a structurally valid known-word syllabication mismatch")
+    const reviewContributionResult = await reviewContributionResponse
+    assert.equal(reviewContributionResult.status(), 201, "Submit to Review creates the pending Library contribution")
+    const reviewContributionBody = await reviewContributionResult.json()
+    assert.equal(reviewContributionBody.ok, true)
+    assert.equal(reviewContributionBody.contribution.status, "pending_review")
+    newsContributionIds.push(reviewContributionBody.contribution.id)
+    const savedReviewWord = await prisma.studentNewWord.findFirst({ where: { studentRefId, englishKey: reviewWord.english } })
+    assert.ok(savedReviewWord?.id, "the review word is persisted in New Words")
+    newWordsFixtureIds.push(savedReviewWord.id)
+    assert.equal(savedReviewWord.syllabication, reviewWord.canonical, "the review path preserves the canonical accented stress while remaining editable")
+    const reviewRevisionCount = await prisma.libraryContributionRevision.count({ where: { contributionId: reviewContributionBody.contribution.id } })
+    const reviewReplay = await page.evaluate(async ({ sourceId, entry }) => {
+      const response = await fetch("/api/student/library/submissions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId, entry, reviewSubmission: true }) })
+      return { status: response.status, body: await response.json() }
+    }, { sourceId: savedReviewWord.id, entry: { ...reviewWord, id: savedReviewWord.id, vietnamese: "từ kiểm thử", definition: "Synthetic known-word stress mismatch submitted for human review.", syllabication: savedReviewWord.syllabication } })
+    assert.equal(reviewReplay.status, 201, "replaying Submit to Review is idempotent")
+    assert.equal(reviewReplay.body.contribution.id, reviewContributionBody.contribution.id, "the same student source retains its single review contribution")
+    assert.equal(await prisma.libraryContributionRevision.count({ where: { contributionId: reviewContributionBody.contribution.id } }), reviewRevisionCount, "replaying unchanged review content creates no revision")
+    await page.reload({ waitUntil: "domcontentloaded" })
+    await page.locator("#libraryStatus").waitFor({ state: "visible", timeout: 10000 })
+    const persistedReviewWord = await page.evaluate(async (english) => {
+      const response = await fetch("/api/student/new-words", { credentials: "include" })
+      const body = await response.json()
+      return { status: response.status, items: body.items || [], english }
+    }, reviewWord.english)
+    assert.equal(persistedReviewWord.status, 200, "the submitted review word remains available after page reload")
+    assert.equal(persistedReviewWord.items.filter((word) => word.english === reviewWord.english).length, 1, "the reviewed New Words row survives reload exactly once")
     for (const word of words.filter((entry) => entry.english !== "computer")) {
       await page.locator("#librarySearch").fill(word.english)
       await page.locator('#libraryFilters button[type="submit"]').click()

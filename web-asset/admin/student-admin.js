@@ -5939,6 +5939,59 @@
         setStatus(`${tableLabelForKey(tableKey)} XLSX export downloaded.`);
       }
 
+      async function exportStudentDirectoryToXlsx() {
+        if (!canManageUsers()) throw new Error("Only admin role can export the Students directory.");
+        const searchTerm = normalizeSearchComparable(document.getElementById("searchQ")?.value);
+        const visibleStudents = state.students.filter((student) => !searchTerm || studentSearchText(student).includes(searchTerm));
+        if (!visibleStudents.length) throw new Error("No Students directory rows to export.");
+        const payload = {
+          filename: `students-${localIsoDate() || "export"}.xlsx`,
+          sheetName: "Students",
+          columns: [
+            { key: "eaglesId", label: "Eagles ID" },
+            { key: "fullName", label: "Full Name" },
+            { key: "englishName", label: "English Name" },
+            { key: "level", label: "Level" },
+            { key: "school", label: "School" },
+          ],
+          rows: visibleStudents.map((student) => ({
+            eaglesId: normalizeText(student?.eaglesId),
+            fullName: studentFullName(student),
+            englishName: studentEnglishName(student),
+            level: studentDisplayLevel(student),
+            school: normalizeText(student?.profile?.schoolName),
+          })),
+        };
+        const response = await fetch(resolveApiUrl("/api/admin/exports/xlsx"), {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+          let message = `HTTP ${response.status}`;
+          try {
+            const apiError = await response.json();
+            if (apiError?.error) message = apiError.error;
+          } catch (error) {
+            void error;
+          }
+          const err = new Error(message);
+          err.status = response.status;
+          throw err;
+        }
+        const blob = await response.blob();
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = payload.filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(downloadUrl);
+        setStatus("Students XLSX export downloaded.");
+      }
+
       function printVisibleTableRowsPdf(tableKey = "") {
         assertAdminDataActionsAllowed();
         if (!DATA_TABLE_KEYS.includes(tableKey))
@@ -11040,6 +11093,7 @@
           "gradeArchiveToggleBtn",
           "reportArchiveToggleBtn",
           "attendanceExportXlsxBtn",
+          "adminStudentExportXlsxBtn",
           "assignmentExportXlsxBtn",
           "performanceExportXlsxBtn",
           "gradeExportXlsxBtn",
@@ -23192,6 +23246,7 @@
         };
       })();
       bindById("searchQ", "input", () => liveNameSearch());
+      bindById("adminStudentExportXlsxBtn", "click", () => exportStudentDirectoryToXlsx().catch(handleError));
       bindById("g_studentRefId", "change", (event) => {
         selectGradeStudent(event.currentTarget.value).catch(handleError);
       });
