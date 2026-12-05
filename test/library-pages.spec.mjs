@@ -723,6 +723,7 @@ test("admin Library is a protected physical page under Administration without ch
   assert.match(admin, /href="\/admin\/library\/engagement"/)
   assert.match(admin, /<option value="awaiting_legacy_canonical">Awaiting legacy canonical<\/option>/)
   assert.match(admin, /function showQueueItem\(item\)[\s\S]*?item\.status === "awaiting_legacy_canonical"[\s\S]*?Waiting for legacy canonical review[\s\S]*?Choose Legacy pending[\s\S]*?renderWorkspace\(item\)/)
+  assert.match(admin, /let queueItems = \[\]; let selectedQueueItem = null; let scrollLock = true; let queueLoadSequence = 0;[\s\S]*?async function loadQueue\(\{ selectFirst = true \} = \{\}\)[\s\S]*?if \(requestId !== queueLoadSequence\) return;/)
   assert.match(admin, />Preflight<|>Cutover<|>Assign<|>Email</)
   assert.match(adminPortal, /data-menu-group="library"[\s\S]*href="\/admin\/library"[\s\S]*href="\/admin\/library\/manage"[\s\S]*href="\/admin\/library\/engagement"/)
   assert.match(adminPortal, /data-library-nav="library"[\s\S]*data-library-nav="manage"[\s\S]*data-library-nav="engagement"/)
