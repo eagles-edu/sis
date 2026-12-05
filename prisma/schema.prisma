@@ -1,6 +1,7 @@
 generator client {
   provider = "prisma-client-js"
   engineType = "library"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -670,7 +671,7 @@ model StudentNewWord {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  @@unique([studentRefId, englishKey])
+  @@unique([studentRefId, englishKey], map: "StudentNewWord_active_studentRefId_englishKey_key", where: raw("\"archivedAt\" IS NULL"))
   @@index([studentRefId, sourceReportDate])
   @@index([studentRefId, partOfSpeech])
   @@index([studentRefId, archivedAt])

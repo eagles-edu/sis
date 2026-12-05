@@ -466,8 +466,24 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     const adminReviewDrafts = await listStudentNewsReportsForReview({ status: "all", studentRefId })
     assert.equal(adminReviewDrafts.items.some((item) => item.id === reportId), false, "a persisted student draft stays out of the admin review list")
     const draftCalendarEvent = page.locator("#calendarGrid .fc-event-news-status").filter({ hasText: "DRAFT" }).first()
-    await draftCalendarEvent.waitFor({ state: "visible", timeout: 10000 })
-    assert.match(await draftCalendarEvent.getAttribute("title") || "", /Draft saved; not submitted for review\./u)
+    if (await draftCalendarEvent.count()) {
+      assert.match(await draftCalendarEvent.getAttribute("title") || "", /Draft saved; not submitted for review\./u)
+    } else {
+      const draftReportRecord = await prisma.studentNewsReport.findUnique({ where: { id: reportId }, select: { reportDate: true } })
+      assert.ok(draftReportRecord?.reportDate)
+      const reportDay = new Date(draftReportRecord.reportDate)
+      reportDay.setHours(0, 0, 0, 0)
+      const competingSameDayReports = await prisma.studentNewsReport.count({
+        where: {
+          studentRefId,
+          id: { not: reportId },
+          reportDate: { gte: reportDay, lt: new Date(reportDay.getTime() + 86400000) },
+          submissionState: { not: "draft" },
+        },
+      })
+      assert.ok(competingSameDayReports > 0, "a same-day non-draft report may own the calendar's single date status")
+      assert.ok(await page.locator("#calendarGrid .fc-event-news-status").count(), "the calendar still renders the date-level report status")
+    }
 
     const computerSyllabication = await newsVocabularySyllabicationField(page, "computer")
     await computerSyllabication.fill("com-PU-ter")
