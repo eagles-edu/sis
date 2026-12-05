@@ -632,22 +632,25 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     await newWordRow.locator('[data-vocabulary-field="vietnamese"]').fill("từ kiểm thử")
     await newWordRow.locator('[data-vocabulary-field="syllabication"]').fill(savedNewWordEnglish)
     await newWordRow.locator('[data-vocabulary-field="definition"]').fill("A regression word saved through the Student Library form.")
+    const newWordsSaveRequest = page.waitForRequest((request) => request.method() === "PUT" && new URL(request.url()).pathname === "/api/student/new-words", { timeout: 30000 })
     const newWordsSaveResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 30000 })
     await page.locator("#studentLibrarySaveWordsBtn").click()
-    assert.equal((await newWordsSaveResponse).status(), 200, "Student Library Save Changes persists a new word even when an unchanged legacy row has an internal single-letter stressed vowel")
+    const [newWordsSaveRequestResult, newWordsSaveResponseResult] = await Promise.all([newWordsSaveRequest, newWordsSaveResponse])
+    assert.equal(newWordsSaveResponseResult.status(), 200, "Student Library Save Changes persists a new word even when an unchanged legacy row has an internal single-letter stressed vowel")
+    const originalSavePayload = newWordsSaveRequestResult.postDataJSON()
     await page.waitForFunction(() => /word saved to New Words/i.test(document.getElementById("studentLibraryNewWordsStatus")?.textContent || ""), null, { timeout: 10000 })
     const savedNewWord = await prisma.studentNewWord.findFirst({ where: { studentRefId, englishKey: savedNewWordEnglish } })
     assert.ok(savedNewWord?.id, "the new word is persisted in the student New Words table")
     newWordsFixtureIds.push(savedNewWord.id)
-    const repeatedSave = await page.evaluate(async () => {
-      const currentResponse = await fetch("/api/student/new-words", { credentials: "include" })
-      const current = await currentResponse.json()
-      if (!currentResponse.ok || !Array.isArray(current.items)) throw new Error(`New Words reload failed before replay: HTTP ${currentResponse.status}`)
-      const response = await fetch("/api/student/new-words", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: current.items }) })
+    const repeatedSave = await page.evaluate(async (payload) => {
+      const response = await fetch("/api/student/new-words", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       return { status: response.status, body: await response.json() }
-    })
-    assert.equal(repeatedSave.status, 200, "replaying the exact persisted Student Library payload succeeds")
+    }, originalSavePayload)
+    assert.equal(repeatedSave.status, 200, "replaying the exact original Student Library request succeeds")
     assert.equal(repeatedSave.body.items.filter((word) => word.english === savedNewWordEnglish).length, 1, "the replay response contains the new word exactly once")
+    assert.equal(repeatedSave.body.items.find((word) => word.english === savedNewWordEnglish)?.id, savedNewWord.id, "the original retry retains the saved New Words ID")
+    const replayedNewWord = await prisma.studentNewWord.findUnique({ where: { id: savedNewWord.id }, select: { updatedAt: true } })
+    assert.equal(replayedNewWord?.updatedAt.toISOString(), savedNewWord.updatedAt.toISOString(), "an exact request retry does not rewrite the saved New Words row")
     const persistedRegressionWords = await prisma.studentNewWord.findMany({
       where: { studentRefId, englishKey: { in: [savedNewWordEnglish, legacyWordEnglish] } },
       select: { id: true, englishKey: true, syllabication: true },
@@ -664,6 +667,21 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     })
     assert.equal(reloadedNewWords.status, 200, "the authenticated New Words list remains available after page reload")
     assert.equal(reloadedNewWords.body.items.filter((word) => word.english === savedNewWordEnglish).length, 1, "the saved word is still persisted exactly once after page reload")
+    await page.locator("#studentLibraryAddOneBtn").click()
+    const repeatedFormRow = page.locator("#studentLibraryNewWordsRows [data-news-vocabulary-row]").last()
+    await repeatedFormRow.locator('[data-vocabulary-field="partOfSpeech"]').selectOption("noun")
+    await repeatedFormRow.locator('[data-vocabulary-field="english"]').fill(savedNewWord.english)
+    await repeatedFormRow.locator('[data-vocabulary-field="vietnamese"]').fill(savedNewWord.vietnamese)
+    await repeatedFormRow.locator('[data-vocabulary-field="syllabication"]').fill(savedNewWord.syllabication)
+    await repeatedFormRow.locator('[data-vocabulary-field="definition"]').fill(savedNewWord.definition)
+    const repeatedFormResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 30000 })
+    await page.locator("#studentLibrarySaveWordsBtn").click()
+    assert.equal((await repeatedFormResponse).status(), 200, "saving the same completed Library form again succeeds idempotently")
+    await page.waitForFunction(() => /word saved to New Words/i.test(document.getElementById("studentLibraryNewWordsStatus")?.textContent || ""), null, { timeout: 10000 })
+    const repeatedFormWord = await prisma.studentNewWord.findFirst({ where: { studentRefId, englishKey: savedNewWordEnglish } })
+    assert.equal(repeatedFormWord?.id, savedNewWord.id, "repeating the visible form keeps the original New Words row")
+    assert.equal(repeatedFormWord?.updatedAt.toISOString(), savedNewWord.updatedAt.toISOString(), "repeating the visible form does not rewrite the saved New Words row")
+    assert.equal(await prisma.studentNewWord.count({ where: { studentRefId, englishKey: savedNewWordEnglish } }), 1, "repeating the visible form does not create a duplicate New Words row")
     const reviewSubmissionCandidates = [
       { english: "important", partOfSpeech: "adjective", syllabication: "IM-por-tant", canonical: "ím-por-tant" },
       { english: "example", partOfSpeech: "noun", syllabication: "EX-am-ple", canonical: "éx-am-ple" },

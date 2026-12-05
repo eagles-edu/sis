@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util"
 import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
 import { normalizeDefinitionText } from "./library-origin.mjs"
 import { normalizeVocabularySyllabication, validateVocabularyEntry, vocabularyEnglishCapitalizationError, vocabularySyllabicationFormatAndSpellingError } from "./vocabulary-syllabication.mjs"
@@ -46,6 +47,14 @@ function normalizeWord(row = {}) {
     eslJson: row.esl && typeof row.esl === "object" ? row.esl : (row.eslJson && typeof row.eslJson === "object" ? row.eslJson : null),
     syllableCount: syllableCount(row.syllabication),
   }
+}
+
+function sameNormalizedWordContent(left = {}, right = {}) {
+  const leftWord = normalizeWord(left)
+  const rightWord = normalizeWord(right)
+  leftWord.eslJson ||= {}
+  rightWord.eslJson ||= {}
+  return isDeepStrictEqual(leftWord, rightWord)
 }
 
 function mapWord(row = {}) {
@@ -135,13 +144,19 @@ export async function listStudentNewWords(studentRefId) {
 
 export async function saveStudentNewWords(studentRefId, value, { reviewSubmission = false } = {}) {
   const prisma = await getPrisma()
-  const source = Array.isArray(value) ? value : []
+  const incoming = Array.isArray(value) ? value : []
   const existing = await prisma.studentNewWord.findMany({
     where: { studentRefId, archivedAt: null },
     select: { id: true, englishKey: true, partOfSpeech: true, english: true, vietnamese: true, syllabication: true, definition: true, eslJson: true },
   })
   const existingById = new Map(existing.map((row) => [text(row.id), row]))
   const existingByEnglishKey = new Map(existing.map((row) => [text(row.englishKey), row]))
+  const source = incoming.map((row) => {
+    if (text(row?.id)) return row
+    const existingRow = existingByEnglishKey.get(wordKey(row?.english))
+    if (!existingRow || !sameNormalizedWordContent(row, existingRow)) return row
+    return { ...row, id: existingRow.id, esl: existingRow.eslJson, eslJson: existingRow.eslJson }
+  })
   const validationResults = await Promise.all(source.map(async (row, index) => {
     const savedRow = existingById.get(text(row?.id)) || existingByEnglishKey.get(wordKey(row?.english))
     const unchangedSavedRow = savedRow
@@ -189,7 +204,10 @@ export async function saveStudentNewWords(studentRefId, value, { reviewSubmissio
         const sourceRow = source.find((row) => wordKey(row?.english) === word.englishKey)
         const id = text(sourceRow?.id)
         if (id && existing.some((row) => row.id === id)) {
-          await tx.studentNewWord.update({ where: { id }, data: word })
+          const existingRow = existingById.get(id)
+          if (!existingRow || !sameNormalizedWordContent(word, existingRow)) {
+            await tx.studentNewWord.update({ where: { id }, data: word })
+          }
         } else {
           await tx.studentNewWord.create({ data: { ...word, studentRefId } })
         }
