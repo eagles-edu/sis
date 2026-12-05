@@ -727,6 +727,7 @@ test("admin Library is a protected physical page under Administration without ch
   assert.match(admin, /isManagePage = location\.pathname[\s\S]*?async function loadQueue\(\) \{ if \(isManagePage\) return;/)
   assert.match(admin, /if \(!isManagePage\) \["libraryQueueStatus"\]/)
   assert.match(admin, /Promise\.all\(\[loadStudents\(\), isManagePage \? Promise\.resolve\(\) : loadQueue\(\), loadEngagement\(\)\]\)/)
+  assert.match(admin, /async function loadQueue\(\{ selectFirst = true \} = \{\}\)[\s\S]*?document\.getElementById\("libraryQueueStatus"\)\?\.addEventListener\("input", \(\) => loadQueue\(\)/)
   assert.match(admin, />Preflight<|>Cutover<|>Assign<|>Email</)
   assert.match(adminPortal, /data-menu-group="library"[\s\S]*href="\/admin\/library"[\s\S]*href="\/admin\/library\/manage"[\s\S]*href="\/admin\/library\/engagement"/)
   assert.match(adminPortal, /data-library-nav="library"[\s\S]*data-library-nav="manage"[\s\S]*data-library-nav="engagement"/)

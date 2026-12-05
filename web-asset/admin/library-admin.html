@@ -314,6 +314,7 @@
         if (selectedQueueItem) showQueueItem(selectedQueueItem);
         else document.getElementById("libraryReviewWorkspace").innerHTML = '<div class="library-review-empty" id="libraryReviewEmpty">Select a queue item to open the full flattened review workspace.</div>';
       }
+      document.getElementById("libraryQueueStatus")?.addEventListener("input", () => loadQueue().catch((error) => { document.getElementById("libraryQueueStatusText").textContent = error.message; }));
       loadQueue().catch((error) => { document.getElementById("libraryQueueStatusText").textContent = error.message; });
     })();
   </script>
