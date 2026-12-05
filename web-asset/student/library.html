@@ -95,6 +95,14 @@
           </div>
           <p id="studentLibraryNewWordsStatus" class="small" aria-live="polite"></p>
         </section>
+        <section class="panel" aria-labelledby="studentLibrarySavedNewWordsTitle">
+          <div class="section-head">
+            <h2 id="studentLibrarySavedNewWordsTitle">Saved New Words</h2>
+            <p class="small">Saved drafts stay available after reload. Open a word to check its review state or edit it before submitting.</p>
+          </div>
+          <p id="studentLibrarySavedNewWordsStatus" class="small" aria-live="polite">Loading saved words…</p>
+          <div id="studentLibrarySavedNewWords" class="library-results" aria-live="polite"></div>
+        </section>
         <form id="libraryFilters" class="library-toolbar"><label>Search<input id="librarySearch" type="search"
               placeholder="English, Vietnamese, or definition"></label><label>Part of speech<select
               id="libraryPos">
@@ -152,6 +160,8 @@
       const text = (value) => String(value == null ? "" : value).trim();
       const studentLibraryNewWordsRows = document.getElementById("studentLibraryNewWordsRows");
       const studentLibraryNewWordsStatus = document.getElementById("studentLibraryNewWordsStatus");
+      const studentLibrarySavedNewWords = document.getElementById("studentLibrarySavedNewWords");
+      const studentLibrarySavedNewWordsStatus = document.getElementById("studentLibrarySavedNewWordsStatus");
       function bindStudentLibraryNewWordRow(row) {
         if (!row) return;
         row.addEventListener("change", (event) => {
@@ -161,27 +171,76 @@
         window.SIS_VOCABULARY_ESL?.bindLookupButtons(row);
         window.SIS_VOCABULARY_ESL?.bindDefinitionAutosize(row);
       }
-      function addStudentLibraryNewWords(count = 1) {
+      function addStudentLibraryNewWords(count = 1, initialEntry = null) {
         const amount = Math.max(1, Math.min(5, Number(count) || 1));
         for (let index = 0; index < amount; index += 1) {
           libraryNewWordSequence += 1;
-          studentLibraryNewWordsRows?.insertAdjacentHTML("beforeend", window.SIS_VOCABULARY_ESL.editorRowHtml(`student-library-new-${libraryNewWordSequence}`, { removable: true }));
-          bindStudentLibraryNewWordRow(studentLibraryNewWordsRows?.lastElementChild);
+          const rowEntry = index === 0 ? initialEntry : null;
+          studentLibraryNewWordsRows?.insertAdjacentHTML("beforeend", window.SIS_VOCABULARY_ESL.editorRowHtml(`student-library-new-${libraryNewWordSequence}`, { removable: !rowEntry }));
+          const row = studentLibraryNewWordsRows?.lastElementChild;
+          bindStudentLibraryNewWordRow(row);
+          if (rowEntry && row) {
+            row.dataset.studentLibraryNewWordId = text(rowEntry.id);
+            window.SIS_VOCABULARY_ESL.hydrate(row, { ...rowEntry, ...(rowEntry.esl && typeof rowEntry.esl === "object" ? rowEntry.esl : {}) });
+          }
         }
       }
       function readStudentLibraryNewWordRows() {
-        return [...studentLibraryNewWordsRows?.querySelectorAll("[data-news-vocabulary-row]") || []].map((row) => window.SIS_VOCABULARY_ESL.readEditorEntry(row, {}));
+        return [...studentLibraryNewWordsRows?.querySelectorAll("[data-news-vocabulary-row]") || []].map((row) => {
+          const existing = studentNewWords.find((entry) => text(entry.id) === text(row.dataset.studentLibraryNewWordId)) || {};
+          const fallback = { ...existing, ...(existing.esl && typeof existing.esl === "object" ? existing.esl : {}) };
+          const entry = window.SIS_VOCABULARY_ESL.readEditorEntry(row, fallback);
+          return existing.id ? { ...entry, id: existing.id, sourceReportId: existing.sourceReportId || null } : entry;
+        });
+      }
+      function studentLibraryReviewStateLabel(status) {
+        const labels = {
+          approved: "Approved",
+          awaiting_legacy_canonical: "Waiting for legacy entry review",
+          canonicalized: "In the shared Library",
+          legacy_pending_review: "Waiting for Library review",
+          pending_canonical_replacement: "Approved; canonical replacement pending",
+          pending_review: "Waiting for Library review",
+          rejected: "Changes requested",
+        };
+        return labels[text(status)] || "Saved draft";
+      }
+      function renderStudentLibrarySavedNewWords() {
+        if (!studentLibrarySavedNewWords || !studentLibrarySavedNewWordsStatus) return;
+        const editor = window.SIS_VOCABULARY_ESL;
+        if (!editor) {
+          studentLibrarySavedNewWordsStatus.textContent = "Vocabulary editor is unavailable. Refresh the page to try again.";
+          return;
+        }
+        studentLibrarySavedNewWordsStatus.textContent = `${studentNewWords.length} saved New Word${studentNewWords.length === 1 ? "" : "s"}.`;
+        studentLibrarySavedNewWords.innerHTML = studentNewWords.map((entry) => {
+          const word = { ...entry, ...(entry.esl && typeof entry.esl === "object" ? entry.esl : {}) };
+          const wordId = esc(entry.id);
+          const reviewState = esc(studentLibraryReviewStateLabel(entry.reviewStatus));
+          const extraHtml = `<p class="library-meta" data-student-library-review-state="${wordId}">Review state: ${reviewState}</p><button type="button" class="portal-button portal-button-alt" data-student-library-edit-word="${wordId}" title="Load this saved word into the editor so you can update or submit it for review." aria-label="Edit saved word ${esc(entry.english)}">Edit</button>`;
+          return editor.flatEntryHtml(word, {
+            accordion: true,
+            editLabel: null,
+            entryAttributes: `data-student-library-saved-word="${wordId}"`,
+            extraHtml,
+          });
+        }).join("");
+        if (!studentNewWords.length) studentLibrarySavedNewWords.innerHTML = '<p class="small">No saved New Words yet.</p>';
       }
       function loadStudentNewWords() {
-        if (!studentLibraryNewWordsStatus) return Promise.resolve();
+        if (!studentLibraryNewWordsStatus || !studentLibrarySavedNewWordsStatus) return Promise.resolve();
         if (studentNewWordsLoadPromise) return studentNewWordsLoadPromise;
         studentNewWordsLoadPromise = (async () => {
           const response = await fetch(studentNewWordsApi, { credentials: "include" });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "Unable to load New Words");
           studentNewWords = Array.isArray(data.items) ? data.items : [];
+          renderStudentLibrarySavedNewWords();
         })().catch((error) => {
-          studentLibraryNewWordsStatus.textContent = error.message || "Unable to load New Words";
+          const message = error.message || "Unable to load New Words";
+          studentLibraryNewWordsStatus.textContent = message;
+          studentLibrarySavedNewWordsStatus.textContent = message;
+          throw error;
         }).finally(() => {
           studentNewWordsLoadPromise = null;
         });
@@ -198,7 +257,8 @@
         if (saveButton) saveButton.disabled = true;
         if (submitButton) submitButton.disabled = true;
         try {
-          const response = await fetch(studentNewWordsApi, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [...studentNewWords, ...rows], reviewSubmission: submit }) });
+          const editedIds = new Set(rows.map((entry) => text(entry.id)).filter(Boolean));
+          const response = await fetch(studentNewWordsApi, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [...studentNewWords.filter((entry) => !editedIds.has(text(entry.id))), ...rows], reviewSubmission: submit }) });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || data.message || `New Words save failed (HTTP ${response.status})`);
           const savedItems = Array.isArray(data.items) ? data.items : [];
@@ -208,9 +268,11 @@
             for (const entry of added) {
               await fetch(`${libraryApi}/submissions`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId: entry.id || "", entry, reviewSubmission: true }) }).then(async (submissionResponse) => { const submission = await submissionResponse.json().catch(() => ({})); if (!submissionResponse.ok) throw new Error(submission.error || submission.message || `Library submission failed (HTTP ${submissionResponse.status})`); });
             }
+            await loadStudentNewWords();
             studentLibraryNewWordsStatus.textContent = `${added.length} word${added.length === 1 ? "" : "s"} submitted to Library for review.`;
           } else {
             studentLibraryNewWordsStatus.textContent = `${added.length} word${added.length === 1 ? "" : "s"} saved to New Words.`;
+            renderStudentLibrarySavedNewWords();
           }
           studentLibraryNewWordsRows?.replaceChildren();
           await loadLibrary();
@@ -221,6 +283,27 @@
           if (submitButton) submitButton.disabled = false;
         }
       }
+      studentLibrarySavedNewWords?.addEventListener("click", (event) => {
+        const button = event.target?.closest("[data-student-library-edit-word]");
+        if (!button) return;
+        const entry = studentNewWords.find((word) => text(word.id) === text(button.dataset.studentLibraryEditWord));
+        if (!entry) {
+          studentLibrarySavedNewWordsStatus.textContent = "This saved word is no longer available. Refresh saved words and try again.";
+          return;
+        }
+        const existingRow = [...studentLibraryNewWordsRows?.querySelectorAll("[data-news-vocabulary-row]") || []]
+          .find((row) => text(row.dataset.studentLibraryNewWordId) === text(entry.id));
+        if (existingRow) {
+          existingRow.scrollIntoView({ behavior: "smooth", block: "center" });
+          existingRow.querySelector('[data-vocabulary-field="english"]')?.focus({ preventScroll: true });
+          return;
+        }
+        addStudentLibraryNewWords(1, entry);
+        const row = studentLibraryNewWordsRows?.lastElementChild;
+        row?.scrollIntoView({ behavior: "smooth", block: "center" });
+        row?.querySelector('[data-vocabulary-field="english"]')?.focus({ preventScroll: true });
+        studentLibraryNewWordsStatus.textContent = `${entry.english} loaded for editing.`;
+      });
       async function loadLibrary() {
         const loadSequence = ++libraryLoadSequence;
         const status = document.getElementById("libraryStatus");
@@ -302,7 +385,7 @@
       document.getElementById("studentLibrarySaveWordsBtn")?.addEventListener("click", () => saveStudentLibraryNewWords().catch((error) => { studentLibraryNewWordsStatus.textContent = error.message || "New Words save failed"; }));
       document.getElementById("studentLibrarySubmitWordsBtn")?.addEventListener("click", () => saveStudentLibraryNewWords({ submit: true }).catch((error) => { studentLibraryNewWordsStatus.textContent = error.message || "Library submission failed"; }));
       document.getElementById("libraryFilters")?.addEventListener("submit", (event) => { event.preventDefault(); libraryPage = 1; loadLibrary(); });
-      document.getElementById("libraryFilters")?.addEventListener("input", () => { libraryPage = 1; loadLibrary(); }); document.getElementById("libraryPrevious")?.addEventListener("click", () => { libraryPage = Math.max(1, libraryPage - 1); loadLibrary(); }); document.getElementById("libraryNext")?.addEventListener("click", () => { libraryPage += 1; loadLibrary(); }); window.setTimeout(() => { loadLibrary(); loadStudentNewWords(); }, 500);
+      document.getElementById("libraryFilters")?.addEventListener("input", () => { libraryPage = 1; loadLibrary(); }); document.getElementById("libraryPrevious")?.addEventListener("click", () => { libraryPage = Math.max(1, libraryPage - 1); loadLibrary(); }); document.getElementById("libraryNext")?.addEventListener("click", () => { libraryPage += 1; loadLibrary(); }); window.setTimeout(() => { loadLibrary(); loadStudentNewWords().catch(() => {}); }, 500);
     })();
   </script>
 </body>

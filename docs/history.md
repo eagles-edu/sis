@@ -296,3 +296,10 @@ Hardening decisions captured from this incident:
 - The rendered audit traced a second source of drift: an older queue renderer shared the workbench container and owned the only filter listener. The workbench is now the sole renderer on Manage and registers its own filter listener; the old card renderer remains limited to other Library routes.
 - Lesson: an API state is not operationally usable until the real admin surface can discover it and presents only lifecycle-valid actions. The nightly test suite now runs the News/Library lifecycle specs in the test-owned environment, verifies fixture cleanup twice, and keeps outbound delivery credentials unavailable; a successful run proves the scheduled test gate, not authenticated live behavior. The 2026-12-06 run completed successfully with `news-library-cleanup=verified` and `no-external-message-proof=verified`.
 - Backups: `/home/eagles/dockerz/backups/manual-edits/20261206T-library-awaiting-queue/`.
+
+### 2026-12-06: Student Library saved-word reload and edit recovery
+
+- Authenticated live reproduction showed the New Words API returned the saved row after reload, but the physical Student Library page rendered no saved-word list. The save had succeeded in storage while appearing lost to the student.
+- The Student Library now renders saved New Words with their review state and an Edit action that restores the same row ID. Editing replaces that row in the request payload before server deduplication, so stale and edited copies cannot compete for the same word key. A failed New Words reload now stops the save before the replacement endpoint can delete records omitted from an incomplete list.
+- The nightly authenticated lifecycle spec now checks visible reload restoration, changed-definition persistence on the original row, unchanged replay idempotency, review-state visibility after submission and reload, and that a failed pre-save reload sends no replacement write. A prior successful nightly run predates this fix; current coverage must be rerun before claiming the updated lifecycle gate passed.
+- Backup: `/home/eagles/dockerz/backups/manual-edits/20261206T-student-library-draft-recovery/`.

@@ -199,6 +199,7 @@ test("authenticated student News and New Words saves, Library visibility, week-s
   const requestFailures = []
   let expectedForbiddenConsoleErrors = 0
   let expectedBadRequestConsoleErrors = 0
+  let expectedUnavailableConsoleErrors = 0
   t.after(async () => {
     const cleanupErrors = []
     const attempt = async (operation) => {
@@ -338,6 +339,10 @@ test("authenticated student News and New Words saves, Library visibility, week-s
       }
       if (expectedForbiddenConsoleErrors > 0 && /403 \(Forbidden\)/u.test(message.text())) {
         expectedForbiddenConsoleErrors -= 1
+        return
+      }
+      if (expectedUnavailableConsoleErrors > 0 && /503 \(Service Unavailable\)/u.test(message.text())) {
+        expectedUnavailableConsoleErrors -= 1
         return
       }
       consoleErrors.push(message.text())
@@ -667,21 +672,60 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     })
     assert.equal(reloadedNewWords.status, 200, "the authenticated New Words list remains available after page reload")
     assert.equal(reloadedNewWords.body.items.filter((word) => word.english === savedNewWordEnglish).length, 1, "the saved word is still persisted exactly once after page reload")
-    await page.locator("#studentLibraryAddOneBtn").click()
-    const repeatedFormRow = page.locator("#studentLibraryNewWordsRows [data-news-vocabulary-row]").last()
-    await repeatedFormRow.locator('[data-vocabulary-field="partOfSpeech"]').selectOption("noun")
-    await repeatedFormRow.locator('[data-vocabulary-field="english"]').fill(savedNewWord.english)
-    await repeatedFormRow.locator('[data-vocabulary-field="vietnamese"]').fill(savedNewWord.vietnamese)
-    await repeatedFormRow.locator('[data-vocabulary-field="syllabication"]').fill(savedNewWord.syllabication)
-    await repeatedFormRow.locator('[data-vocabulary-field="definition"]').fill(savedNewWord.definition)
+    const savedDraftCard = page.locator(`[data-student-library-saved-word="${savedNewWord.id}"]`)
+    await savedDraftCard.waitFor({ state: "visible", timeout: 10000 })
+    await savedDraftCard.locator("summary").click()
+    assert.match(await savedDraftCard.innerText(), /Review state: Saved draft/u, "the saved draft and its state are visible after reload")
+    await savedDraftCard.locator(`[data-student-library-edit-word="${savedNewWord.id}"]`).click()
+    const repeatedFormRow = page.locator(`#studentLibraryNewWordsRows [data-student-library-new-word-id="${savedNewWord.id}"]`)
+    await repeatedFormRow.waitFor({ state: "visible", timeout: 10000 })
+    assert.equal(await repeatedFormRow.locator('[data-vocabulary-field="english"]').inputValue(), savedNewWord.english, "Edit restores the saved English word into the form")
+    assert.equal(await repeatedFormRow.locator('[data-vocabulary-field="definition"]').inputValue(), savedNewWord.definition, "Edit restores the saved definition into the form")
+    const editedDefinition = `${savedNewWord.definition} Updated in the visible edit form.`
+    await repeatedFormRow.locator('[data-vocabulary-field="definition"]').fill(editedDefinition)
     const repeatedFormResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 30000 })
     await page.locator("#studentLibrarySaveWordsBtn").click()
-    assert.equal((await repeatedFormResponse).status(), 200, "saving the same completed Library form again succeeds idempotently")
+    assert.equal((await repeatedFormResponse).status(), 200, "saving an edited saved Library word succeeds")
     await page.waitForFunction(() => /word saved to New Words/i.test(document.getElementById("studentLibraryNewWordsStatus")?.textContent || ""), null, { timeout: 10000 })
     const repeatedFormWord = await prisma.studentNewWord.findFirst({ where: { studentRefId, englishKey: savedNewWordEnglish } })
     assert.equal(repeatedFormWord?.id, savedNewWord.id, "repeating the visible form keeps the original New Words row")
-    assert.equal(repeatedFormWord?.updatedAt.toISOString(), savedNewWord.updatedAt.toISOString(), "repeating the visible form does not rewrite the saved New Words row")
+    assert.equal(repeatedFormWord?.definition, editedDefinition, "editing a saved word persists the changed definition on the original row")
     assert.equal(await prisma.studentNewWord.count({ where: { studentRefId, englishKey: savedNewWordEnglish } }), 1, "repeating the visible form does not create a duplicate New Words row")
+    await page.reload({ waitUntil: "domcontentloaded" })
+    const editedDraftCard = page.locator(`[data-student-library-saved-word="${savedNewWord.id}"]`)
+    await editedDraftCard.waitFor({ state: "visible", timeout: 10000 })
+    await editedDraftCard.locator("summary").click()
+    await editedDraftCard.locator(`[data-student-library-edit-word="${savedNewWord.id}"]`).click()
+    const unchangedFormRow = page.locator(`#studentLibraryNewWordsRows [data-student-library-new-word-id="${savedNewWord.id}"]`)
+    await unchangedFormRow.waitFor({ state: "visible", timeout: 10000 })
+    const unchangedUpdatedAt = repeatedFormWord.updatedAt.toISOString()
+    const unchangedSaveResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 30000 })
+    await page.locator("#studentLibrarySaveWordsBtn").click()
+    assert.equal((await unchangedSaveResponse).status(), 200, "replaying the unchanged visible edit succeeds idempotently")
+    const unchangedReplayWord = await prisma.studentNewWord.findUnique({ where: { id: savedNewWord.id }, select: { id: true, updatedAt: true } })
+    assert.equal(unchangedReplayWord?.id, savedNewWord.id, "unchanged replay preserves the New Words row ID")
+    assert.equal(unchangedReplayWord?.updatedAt.toISOString(), unchangedUpdatedAt, "unchanged replay does not rewrite the saved New Words row")
+    const failedReloadFixtureCount = await prisma.studentNewWord.count({ where: { studentRefId, archivedAt: null } })
+    await page.locator("#studentLibraryAddOneBtn").click()
+    const failedReloadRow = page.locator("#studentLibraryNewWordsRows [data-news-vocabulary-row]").last()
+    await failedReloadRow.locator('[data-vocabulary-field="partOfSpeech"]').selectOption("noun")
+    await failedReloadRow.locator('[data-vocabulary-field="english"]').fill(`reloadfailureword-${alphaStamp}`)
+    await failedReloadRow.locator('[data-vocabulary-field="vietnamese"]').fill("từ kiểm thử")
+    await failedReloadRow.locator('[data-vocabulary-field="syllabication"]').fill(`reloadfailureword-${alphaStamp}`)
+    await failedReloadRow.locator('[data-vocabulary-field="definition"]').fill("A new word that must not replace saved drafts when reload fails.")
+    expectedUnavailableConsoleErrors += 1
+    await page.route("**/api/student/new-words", async (route) => {
+      if (route.request().method() === "GET") await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Synthetic New Words reload failure" }) })
+      else await route.continue()
+    })
+    const failedReloadSaveResponse = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/student/new-words", { timeout: 3000 }).catch(() => null)
+    await page.locator("#studentLibrarySaveWordsBtn").click()
+    assert.equal(await failedReloadSaveResponse, null, "a failed draft reload prevents a destructive replacement save")
+    assert.match(await page.locator("#studentLibraryNewWordsStatus").innerText(), /Synthetic New Words reload failure/u)
+    assert.equal(await prisma.studentNewWord.count({ where: { studentRefId, archivedAt: null } }), failedReloadFixtureCount, "the failed reload preserves every saved New Words record")
+    await page.unroute("**/api/student/new-words")
+    await failedReloadRow.locator(".news-vocabulary-row-menu summary").click()
+    await failedReloadRow.locator(".news-vocabulary-remove").click()
     const reviewSubmissionCandidates = [
       { english: "important", partOfSpeech: "adjective", syllabication: "IM-por-tant", canonical: "ím-por-tant" },
       { english: "example", partOfSpeech: "noun", syllabication: "EX-am-ple", canonical: "éx-am-ple" },
@@ -714,6 +758,10 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     assert.ok(savedReviewWord?.id, "the review word is persisted in New Words")
     newWordsFixtureIds.push(savedReviewWord.id)
     assert.equal(savedReviewWord.syllabication, reviewWord.canonical, "the review path preserves the canonical accented stress while remaining editable")
+    const savedReviewCard = page.locator(`[data-student-library-saved-word="${savedReviewWord.id}"]`)
+    await savedReviewCard.waitFor({ state: "visible", timeout: 10000 })
+    await savedReviewCard.locator("summary").click()
+    assert.match(await savedReviewCard.innerText(), /Review state: Waiting for Library review/u, "the saved word shows its current review state")
     const reviewRevisionCount = await prisma.libraryContributionRevision.count({ where: { contributionId: reviewContributionBody.contribution.id } })
     const reviewReplay = await page.evaluate(async ({ sourceId, entry }) => {
       const response = await fetch("/api/student/library/submissions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId, entry, reviewSubmission: true }) })
@@ -731,6 +779,11 @@ test("authenticated student News and New Words saves, Library visibility, week-s
     }, reviewWord.english)
     assert.equal(persistedReviewWord.status, 200, "the submitted review word remains available after page reload")
     assert.equal(persistedReviewWord.items.filter((word) => word.english === reviewWord.english).length, 1, "the reviewed New Words row survives reload exactly once")
+    assert.equal(persistedReviewWord.items.find((word) => word.english === reviewWord.english)?.reviewStatus, "pending_review", "the review state is returned after page reload")
+    const reloadedReviewCard = page.locator(`[data-student-library-saved-word="${savedReviewWord.id}"]`)
+    await reloadedReviewCard.waitFor({ state: "visible", timeout: 10000 })
+    await reloadedReviewCard.locator("summary").click()
+    assert.match(await reloadedReviewCard.innerText(), /Review state: Waiting for Library review/u, "the rendered review state remains visible after reload")
     for (const word of words.filter((entry) => entry.english !== "computer")) {
       await page.locator("#librarySearch").fill(word.english)
       await page.locator('#libraryFilters button[type="submit"]').click()
@@ -790,6 +843,7 @@ test("authenticated student News and New Words saves, Library visibility, week-s
       assert.equal(refreshed?.payloadJson?.vietnamese, `${fixture.label} edited`)
     }
     assert.equal(expectedBadRequestConsoleErrors, 0, "the expected invalid-save response is the only ignored bad-request console message")
+    assert.equal(expectedUnavailableConsoleErrors, 0, "the only ignored unavailable response is the synthetic New Words reload failure")
     assert.deepEqual(consoleErrors, [], `browser console errors: ${consoleErrors.join(" | ")}`)
     assert.deepEqual(requestFailures, [], `browser request failures: ${requestFailures.join(" | ")}`)
     await page.screenshot({ path: "/tmp/student-news-library-lifecycle.png", fullPage: true })

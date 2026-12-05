@@ -139,7 +139,18 @@ export async function listStudentNewWords(studentRefId) {
     where: { studentRefId, archivedAt: null },
     orderBy: [{ sourceReportDate: "asc" }, { english: "asc" }],
   })
-  return { ok: true, items: rows.map(mapWord) }
+  const contributions = rows.length
+    ? await prisma.libraryContribution.findMany({
+      where: { studentRefId, sourceKind: "student_new_words", sourceId: { in: rows.map((row) => row.id) } },
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+      select: { sourceId: true, status: true },
+    })
+    : []
+  const reviewStatusBySourceId = new Map()
+  for (const contribution of contributions) {
+    if (!reviewStatusBySourceId.has(contribution.sourceId)) reviewStatusBySourceId.set(contribution.sourceId, contribution.status)
+  }
+  return { ok: true, items: rows.map((row) => ({ ...mapWord(row), reviewStatus: reviewStatusBySourceId.get(row.id) || "draft" })) }
 }
 
 export async function saveStudentNewWords(studentRefId, value, { reviewSubmission = false } = {}) {
