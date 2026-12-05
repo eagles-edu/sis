@@ -278,13 +278,8 @@ test("teacher cannot execute admin-only write actions", async () => {
   }
 })
 
-test("teacher cannot mutate previously excepted admin endpoints", async () => {
+test("teacher cannot mutate admin-only workflow endpoints", async () => {
   const checks = [
-    {
-      method: "POST",
-      path: "/api/admin/preferences",
-      body: {},
-    },
     {
       method: "POST",
       path: "/api/admin/notifications/email",
@@ -304,17 +299,8 @@ test("teacher cannot mutate previously excepted admin endpoints", async () => {
     },
     {
       method: "POST",
-      path: "/api/admin/students/student-1/attendance",
-      body: { attendanceDate: "2026-03-01", status: "present", className: "Starter" },
-    },
-    {
-      method: "DELETE",
-      path: "/api/admin/students/student-1/attendance/attendance-1",
-    },
-    {
-      method: "POST",
-      path: "/api/admin/students/student-1/grades",
-      body: { assignmentName: "HW1", className: "Starter", dueAt: "2026-03-01" },
+      path: "/api/admin/library/contributions/contribution-1/review",
+      body: { approved: true },
     },
     {
       method: "POST",
@@ -330,6 +316,10 @@ test("teacher cannot mutate previously excepted admin endpoints", async () => {
       method: "POST",
       path: "/api/admin/students/student-1/reports/report-1/workflow",
       body: { action: "submit" },
+    },
+    {
+      method: "DELETE",
+      path: "/api/admin/students/student-1/reports/report-1",
     },
   ]
 

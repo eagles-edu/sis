@@ -2831,12 +2831,19 @@ function isTeacherAdminOnlyRoute(method, pathname) {
   if (method === "POST" && pathname === ADMIN_EXPORT_XLSX_PATH) return true
   if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/notifications/email`) return true
   if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/exercise-results/incoming`) return true
+  if (
+    method === "POST" &&
+    (pathname === `${ADMIN_LIBRARY_API_PATH}/contributions` || ADMIN_LIBRARY_CONTRIBUTIONS_PATH_RE.test(pathname))
+  ) return true
   if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/runtime/sis-config-repair`) return true
   if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/assignment-announcements/volatile`) return true
   if (method === "POST" && pathname.startsWith(`${ADMIN_API_PREFIX}/news-reports`)) return true
   if (pathname.startsWith(`${ADMIN_API_PREFIX}/assignment-templates`) && method !== "GET") return true
-  if (method === "POST" && ADMIN_REPORTS_PATH_RE.test(pathname)) return true
-  if (method === "POST" && ADMIN_REPORTS_WORKFLOW_PATH_RE.test(pathname)) return true
+  if (
+    method === "POST" &&
+    (ADMIN_REPORTS_PATH_RE.test(pathname) || ADMIN_REPORTS_GENERATE_PATH_RE.test(pathname) || ADMIN_REPORTS_WORKFLOW_PATH_RE.test(pathname))
+  ) return true
+  if (method === "DELETE" && ADMIN_REPORTS_DELETE_PATH_RE.test(pathname)) return true
   return false
 }
 
@@ -8638,8 +8645,8 @@ async function handleApiRequest(request, response, pathname, url) {
   }
 
   if (pathname === ADMIN_USERS_PREFIX) {
-    assertStoreEnabled()
     assertCanManageUsers(rolePolicy)
+    assertStoreEnabled()
 
     if (method === "GET") {
       const result = await listAdminUsers({
@@ -8660,8 +8667,8 @@ async function handleApiRequest(request, response, pathname, url) {
 
   const adminUserPathMatch = pathname.match(ADMIN_USER_PATH_RE)
   if (adminUserPathMatch) {
-    assertStoreEnabled()
     assertCanManageUsers(rolePolicy)
+    assertStoreEnabled()
     const userId = decodeURIComponent(adminUserPathMatch[1])
 
     if (method === "PUT") {

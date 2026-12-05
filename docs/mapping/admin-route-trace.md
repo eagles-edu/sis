@@ -7,7 +7,8 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 - Login path(s): `POST /api/admin/auth/login` and legacy alias `POST /api/admin/login`.
 - Session check: `requireAuthenticatedSession`.
 - Role gate: `enforceRoleAccess`.
-- Teacher role is read-only: authenticated `GET` requests are allowed; all other methods return `403 Forbidden`.
+- Teacher accounts retain write access to their permitted SIS workflows. Admin-only routes (user/permission management, service controls, review queues, exports, notifications, parent reports, and other restricted routes) return `403 Forbidden` before checking backing-store availability.
+- `/api/admin/preferences` stores the authenticated staff member's own portal preferences, keyed by that session's username; it does not grant access to user or permission management.
 - Parent session check: `requireAuthenticatedParentSession`.
 - Admin-only capability gate: `assertCanManageUsers` for service-control and user CRUD.
 - Settings capability gate: `assertCanManageSettings` for persisted admin UI settings.
@@ -29,6 +30,13 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/admin/auth/logout` | No | None | `handleLogout` |
 | GET | `/api/admin/auth/me` | Yes | None | `handleMe` |
 
+## Admin Portal Preferences
+
+| Method | Path | Auth Required | Role Gate | Store Gate | Handler |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/api/admin/preferences` | Yes | any session with `canRead`; scoped to the session username | Yes | read the authenticated user's own portal preferences |
+| POST / PUT | `/api/admin/preferences` | Yes | any session with `canWrite`; scoped to the session username | Yes | save the authenticated user's own portal preferences |
+
 ## Core Admin Routes
 
 | Method | Path | Auth Required | Role Gate | Store Gate | Handler |
@@ -42,7 +50,8 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/admin/runtime/service-control` | Yes | `canManageUsers` | No | `restartExerciseMailerServiceControl` |
 | POST | `/api/admin/assignment-announcements/volatile` | Yes | write role | No | `createAssignmentAnnouncementPreview` |
 | GET | `/api/admin/dashboard` | Yes | any readable role | Yes | `getAdminDashboardSummary` (`src/modules/admin/dashboard-summary.mjs`, `currentAssignmentMeta`, `enrollmentOnlyLevels`, + queue snippet for managers) |
-| POST | `/api/admin/library/contributions/{contributionId}/review` | Yes | write role | Yes | `reviewLibraryContribution`; repeated same decisions are idempotent, conflicting decisions return 409 |
+| POST | `/api/admin/library/contributions` | Yes | admin only | Yes | Submit an admin Library contribution for review |
+| POST | `/api/admin/library/contributions/{contributionId}/review` | Yes | admin only | Yes | `reviewLibraryContribution`; repeated same decisions are idempotent, conflicting decisions return 409 |
 | GET | `/api/admin/news-reports` | Yes | any readable role | Yes | `listStudentNewsReportsForReview` (`src/modules/admin/student-news-review.mjs`) |
 | POST | `/api/admin/news-reports/{reportId}` | Yes | `canManageUsers` | Yes | `reviewStudentNewsReport` (`src/modules/admin/student-news-review.mjs`) |
 | GET | `/api/admin/assignment-templates` | Yes | any readable role | Yes | `listAssignmentTemplates` |
@@ -93,12 +102,12 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 
 | GET | `/api/admin/students/{studentRefId}/report-card.pdf` | Yes | any readable role | Yes | `generateStudentReportCardPdf` |
 | POST | `/api/admin/students/{studentRefId}/attendance` | Yes | admin or teacher write role | Yes | `saveAttendanceRecord` in `src/modules/admin/student-records.mjs` |
-| DELETE | `/api/admin/students/{studentRefId}/attendance/{recordId}` | Yes | admin write role | Yes | `deleteAttendanceRecord` in `src/modules/admin/student-records.mjs` |
+| DELETE | `/api/admin/students/{studentRefId}/attendance/{recordId}` | Yes | write role | Yes | `deleteAttendanceRecord` in `src/modules/admin/student-records.mjs` |
 | POST | `/api/admin/students/{studentRefId}/grades` | Yes | write role | Yes | `saveGradeRecord` in `src/modules/admin/student-records.mjs` |
 | DELETE | `/api/admin/students/{studentRefId}/grades/{recordId}` | Yes | write role | Yes | `deleteGradeRecord` in `src/modules/admin/student-records.mjs` |
-| POST | `/api/admin/students/{studentRefId}/reports` | Yes | write role (admin only) | Yes | `saveParentClassReport` |
-| POST | `/api/admin/students/{studentRefId}/reports/generate` | Yes | write role | Yes | `generateParentClassReportFromGrades` |
-| DELETE | `/api/admin/students/{studentRefId}/reports/{reportId}` | Yes | write role | Yes | `deleteParentClassReport` |
+| POST | `/api/admin/students/{studentRefId}/reports` | Yes | admin only | Yes | `saveParentClassReport` |
+| POST | `/api/admin/students/{studentRefId}/reports/generate` | Yes | admin only | Yes | `generateParentClassReportFromGrades` |
+| DELETE | `/api/admin/students/{studentRefId}/reports/{reportId}` | Yes | admin only | Yes | `deleteParentClassReport` |
 
 ## Parent Portal API Routes
 
