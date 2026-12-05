@@ -5,6 +5,7 @@ import path from "node:path"
 import test from "node:test"
 import {
   assertNewsMonitorEnvironment,
+  collectNewsReviewQueueMetrics,
   getLanguageToolCheckState,
   renderNewsWorkflowMetrics,
   resolveNewsMonitorReportDate,
@@ -80,6 +81,28 @@ test("News monitor distinguishes an unattempted LanguageTool check from provider
   assert.deepEqual(getLanguageToolCheckState({ validation: { sentenceReports: {} } }), { checked: false, available: false })
   assert.deepEqual(getLanguageToolCheckState({ validation: { sentenceReports: { leadSynopsis: { languageToolStatus: "completed" } } } }), { checked: true, available: true })
   assert.deepEqual(getLanguageToolCheckState({ validation: { sentenceReports: { leadSynopsis: { languageToolStatus: "unavailable" } } } }), { checked: true, available: false })
+})
+
+test("News review age counts submitted admin reviews and excludes student revision follow-up", async () => {
+  const queries = []
+  const prisma = {
+    studentNewsReport: {
+      async count({ where }) {
+        queries.push(where)
+        return 2
+      },
+      async findFirst({ where }) {
+        queries.push(where)
+        return { submittedAt: new Date("2026-12-03T00:00:00.000Z") }
+      },
+    },
+  }
+  const result = await collectNewsReviewQueueMetrics(prisma, Date.parse("2026-12-04T00:00:00.000Z"))
+  assert.deepEqual(result, { openReviewCount: 2, oldestOpenReviewAgeSeconds: 86400 })
+  assert.deepEqual(queries, [
+    { submissionState: "submitted", reviewStatus: "submitted", submittedAt: { not: null } },
+    { submissionState: "submitted", reviewStatus: "submitted", submittedAt: { not: null } },
+  ])
 })
 
 test("News metric values are atomically generated without leaving a temporary file", (t) => {

@@ -3527,6 +3527,12 @@ Select a homework link to inspect details.</pre>
               <p class="section-label">Grades input</p>
               <div class="row">
                 <input id="g_id" type="hidden">
+                <div class="col-4">
+                  <label for="g_studentRefId">Student</label>
+                  <select id="g_studentRefId" required>
+                    <option value="">Select a student</option>
+                  </select>
+                </div>
                 <div class="col-3">
                   <label for="g_className">Class</label><input id="g_className" type="text">
                 </div>
@@ -5146,7 +5152,7 @@ No family lookup yet.</pre>
           if (adminAppLoaded) return
           adminAppLoaded = true
           const script = document.createElement("script")
-          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-e97848a5538029ab"
+          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-2ed3cd9bd108878f"
           script.defer = true
           if (replaySubmit || replayClick || replayPage) {
             script.addEventListener("load", () => {

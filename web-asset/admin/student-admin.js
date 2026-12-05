@@ -9781,7 +9781,7 @@
           teacher: {
             role: "teacher",
             canRead: true,
-            canWrite: false,
+            canWrite: true,
             canManageUsers: false,
             canManagePermissions: false,
             startPage: "overview",
@@ -9935,7 +9935,6 @@
         }
         if (normalized.teacher) {
           normalized.teacher.canRead = true;
-          normalized.teacher.canWrite = false;
         }
 
         return normalized;
@@ -11200,6 +11199,10 @@
       }
 
       function selectedStudentId() {
+        const gradeStudentId = normalizeText(
+          document.getElementById("g_studentRefId")?.value,
+        );
+        if (gradeStudentId) return gradeStudentId;
         return state.currentStudent && state.currentStudent.id ?
             state.currentStudent.id
           : "";
@@ -19026,12 +19029,44 @@
         if (studentCountEl) studentCountEl.textContent = `${visibleStudents.length} students`;
         state.topSearch.rows = visibleStudents;
         renderTopSearchResults(visibleStudents);
+        renderGradeStudentOptions();
         applyUiSettings();
         if (refreshLinkedControls) {
           refreshAssignmentStudentOptions();
           refreshAllTableSearchFilterControls();
           refreshParentTrackingStudentOptions({ preserveStudentSelection: true });
         }
+      }
+
+      function renderGradeStudentOptions() {
+        const select = document.getElementById("g_studentRefId");
+        if (!(select instanceof HTMLSelectElement)) return;
+        const selectedId = normalizeText(select.value || state.currentStudent?.id);
+        const students = [...state.students];
+        if (
+          state.currentStudent?.id &&
+          !students.some((student) => normalizeText(student.id) === state.currentStudent.id)
+        ) {
+          students.push(state.currentStudent);
+        }
+        students.sort((left, right) =>
+          studentIdentityLabel(left, { preferEnglish: true }).localeCompare(
+            studentIdentityLabel(right, { preferEnglish: true }),
+          ),
+        );
+        select.innerHTML = '<option value="">Select a student</option>';
+        students.forEach((student) => {
+          const id = normalizeText(student?.id);
+          if (!id) return;
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = studentIdentityLabel(student, {
+            preferEnglish: true,
+            includeStudentNumber: true,
+          });
+          option.selected = id === selectedId;
+          select.appendChild(option);
+        });
       }
 
       function profileFieldLabel(field = {}) {
@@ -20766,7 +20801,21 @@
           normalizeLevelName(student?.profile?.currentGrade || ""),
         ]);
         fillStudentForm(student);
+        renderGradeStudentOptions();
         renderStudents();
+      }
+
+      async function selectGradeStudent(studentRefId) {
+        const id = normalizeText(studentRefId);
+        if (!id) {
+          state.currentStudent = null;
+          document.getElementById("g_className").value = "";
+          return;
+        }
+        await loadStudentDetail(id);
+        const level = normalizeText(state.currentStudent?.profile?.currentGrade);
+        if (level) document.getElementById("g_className").value = level;
+        setStatus(`Grade student selected: ${studentIdentityLabel(state.currentStudent, { preferEnglish: true })}.`);
       }
 
       async function saveStudent() {
@@ -22272,8 +22321,9 @@
         setStatus("Grade record saved.");
       }
 
-      async function deleteGrade(recordId) {
-        const id = selectedStudentId();
+      async function deleteGrade(recordId, studentRefId = "") {
+        const id = normalizeText(studentRefId) || selectedStudentId();
+        if (!id) throw new Error("Select a student before deleting this grade.");
         const result = await api(
           `/api/admin/students/${encodeURIComponent(id)}/grades/${encodeURIComponent(recordId)}`,
           {
@@ -22282,6 +22332,9 @@
         );
         setTableRecordArchived("grades", recordId, false);
         state.currentStudent = result.student;
+        const studentSelect = document.getElementById("g_studentRefId");
+        if (studentSelect instanceof HTMLSelectElement) studentSelect.value = id;
+        renderGradeStudentOptions();
         fillStudentForm(state.currentStudent);
         setStatus("Grade record deleted.");
       }
@@ -22334,7 +22387,14 @@
             </details>
           </td>
         `
-          tr.querySelector(`[data-edit="${row.id}"]`).addEventListener("click", () => {
+          tr.querySelector(`[data-edit="${row.id}"]`).addEventListener("click", async () => {
+            if (normalizeText(row.studentRefId)) {
+              const studentSelect = document.getElementById("g_studentRefId");
+              if (studentSelect instanceof HTMLSelectElement) {
+                studentSelect.value = normalizeText(row.studentRefId);
+              }
+              await selectGradeStudent(row.studentRefId);
+            }
             document.getElementById("g_id").value = row.id;
             document.getElementById("g_className").value = row.className || "";
             document.getElementById("g_schoolYear").value =
@@ -22371,7 +22431,7 @@
             },
           );
           tr.querySelector(`[data-del="${row.id}"]`).addEventListener("click", () =>
-            deleteGrade(row.id).catch(handleError),
+            deleteGrade(row.id, row.studentRefId).catch(handleError),
           );
           tbody.appendChild(tr);
         });
@@ -23132,6 +23192,9 @@
         };
       })();
       bindById("searchQ", "input", () => liveNameSearch());
+      bindById("g_studentRefId", "change", (event) => {
+        selectGradeStudent(event.currentTarget.value).catch(handleError);
+      });
       bindById("searchBtn", "click", () => {
         Promise.all([loadStudents(), loadFilters()]).catch(handleError);
       });

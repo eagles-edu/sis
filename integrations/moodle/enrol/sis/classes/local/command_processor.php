@@ -168,7 +168,7 @@ class command_processor {
 
     private function find_level_course(string $level): \stdClass {
         global $DB;
-        $matches = $DB->get_records('course', ['idnumber' => $level]);
+        $matches = $DB->get_records('course', ['idnumber' => cohort_mapping::course_idnumber($level)]);
         if (count($matches) !== 1) {
             throw new \coding_exception(count($matches) ? 'course_idnumber_conflict' : 'course_not_found');
         }
@@ -255,8 +255,11 @@ class command_processor {
         }
         $oldcourse = $fromlevel !== '' && $fromlevel !== $tolevel ? $this->find_level_course($fromlevel) : null;
         $newcourse = $this->find_level_course($tolevel);
-        $oldcohort = $fromlevel !== '' && $fromlevel !== $tolevel ? $this->resolve_cohort($fromlevel, $fromlevel) : null;
-        $newcohort = $this->resolve_cohort($tolevel, $tolevel);
+        $oldidentity = $fromlevel !== '' && $fromlevel !== $tolevel ? cohort_mapping::for_level($fromlevel) : null;
+        $newidentity = cohort_mapping::for_level($tolevel);
+        $oldcohort = $oldidentity ? $this->resolve_cohort($oldidentity['idnumber'], $oldidentity['name']) : null;
+        $legacycohort = $oldidentity && $oldidentity['idnumber'] !== $fromlevel ? $this->resolve_cohort($fromlevel, $fromlevel) : null;
+        $newcohort = $this->resolve_cohort($newidentity['idnumber'], $newidentity['name']);
         if (!$newcohort) {
             throw new \coding_exception('cohort_not_found');
         }
@@ -273,7 +276,15 @@ class command_processor {
             }
         }
         if ($oldcohort) {
-            $this->remove_cohort_member(['eaglesId' => $payload['eaglesId'], 'studentNumber' => $payload['studentNumber'], 'cohortIdnumber' => $fromlevel, 'cohortName' => $fromlevel]);
+            $this->remove_cohort_member([
+                'eaglesId' => $payload['eaglesId'],
+                'studentNumber' => $payload['studentNumber'],
+                'cohortIdnumber' => $oldidentity['idnumber'],
+                'cohortName' => $oldidentity['name'],
+            ]);
+        }
+        if ($legacycohort) {
+            $this->remove_owned_cohort_member($user, $legacycohort);
         }
         enrol_get_plugin('sis')->enrol_user($newinstance, $user->id, $role->id);
         $memberexists = $DB->record_exists('cohort_members', ['cohortid' => $newcohort->id, 'userid' => $user->id]);
@@ -340,16 +351,23 @@ class command_processor {
         if ($idnumber === '' || $name === '') {
             throw new \coding_exception('cohort_identity_required');
         }
-        $cohort = $this->resolve_cohort($idnumber, $name);
+        $identity = cohort_mapping::for_removal($idnumber, $name);
+        $cohort = $this->resolve_cohort($identity['idnumber'], $identity['name']);
         if (!$cohort) {
             return ['moodleUserId' => (int)$user->id];
         }
+        $this->remove_owned_cohort_member($user, $cohort);
+        return ['cohortId' => (int)$cohort->id, 'moodleUserId' => (int)$user->id];
+    }
+
+    private function remove_owned_cohort_member(\stdClass $user, \stdClass $cohort): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/cohort/lib.php');
         $owned = $DB->get_record('enrol_sis_cohort', ['userid' => $user->id, 'cohortid' => $cohort->id]);
         if ($owned) {
             cohort_remove_member($cohort->id, $user->id);
             $DB->delete_records('enrol_sis_cohort', ['id' => $owned->id]);
         }
-        return ['cohortId' => (int)$cohort->id, 'moodleUserId' => (int)$user->id];
     }
 
     private function disable_user(array $payload): array {

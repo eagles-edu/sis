@@ -586,6 +586,7 @@ function getImportValue(row, aliases) {
  *   eaglesId: string,
  *   studentNumber: number | null,
  *   email: string,
+ *   password: string,
  *   profile: Record<string, unknown>,
  * }}
  */
@@ -684,6 +685,7 @@ export function mapImportRowToStudentPayload(row) {
     eaglesId,
     studentNumber,
     email: normalizeText(getImportValue(row, ["email", "studentEmail"])),
+    password: normalizeText(getImportValue(row, ["studentPassword"])),
     profile,
   }
 }

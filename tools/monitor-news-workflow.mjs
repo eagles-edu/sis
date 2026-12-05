@@ -10,7 +10,6 @@ import { renderKeepaliveCheckMetrics } from "../src/infra/observability/keepaliv
 import { assertKeepaliveMonitorDatabase, resolveKeepaliveMonitorEnvironment } from "./keepalive-monitor-environment.mjs"
 
 const METRICS_DIRECTORY = path.join(process.cwd(), "runtime-data/prometheus")
-const OPEN_REVIEW_STATUSES = ["submitted", "revision-requested"]
 const REQUEST_TIMEOUT_MS = 20000
 
 export function assertNewsMonitorEnvironment(environment = process.env) {
@@ -156,10 +155,10 @@ function syntheticReport(reportDate, sourceLink, articleTitle) {
   }
 }
 
-async function collectQueueMetrics(prisma, now) {
+export async function collectNewsReviewQueueMetrics(prisma, now = Date.now()) {
   const where = {
     submissionState: "submitted",
-    reviewStatus: { in: OPEN_REVIEW_STATUSES },
+    reviewStatus: "submitted",
     submittedAt: { not: null },
   }
   const [openReviewCount, oldestOpenReview] = await Promise.all([
@@ -229,7 +228,7 @@ export async function runNewsWorkflowMonitor({
     const student = await prisma.student.findUnique({ where: { eaglesId: studentCredentials.user }, select: { id: true } })
     if (!student?.id || !studentCredentials.pass || !adminUsername || !adminPassword) throw new Error("Configured monitor accounts unavailable")
     studentRefId = student.id
-    const queue = await collectQueueMetrics(prisma, clock())
+    const queue = await collectNewsReviewQueueMetrics(prisma, clock())
     openReviewCount = queue.openReviewCount
     oldestOpenReviewAgeSeconds = queue.oldestOpenReviewAgeSeconds
 

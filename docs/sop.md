@@ -35,6 +35,7 @@ When the user explicitly requests implementation, carry it out through the norma
 - Environment terminology is fixed: **live mirror** and **admin mirror** are synonyms for `https://admin.eagles.edu.vn`; **test mirror** means the test environment; **dev** means the local development runtime. Status reports and test plans must name the environment using these terms.
 - Environment file ownership and execution are explicit: `.env.dev` is dev-only, `.env.test` is test-mirror-only, and `.env` is live/admin-mirror-only. Every Prisma command must set `SIS_ENV_FILE` and `DOTENV_CONFIG_PATH` to the same file and set the matching `NODE_ENV`; `prisma.config.ts` rejects missing, mismatched, unsupported, or cross-environment values instead of loading the default `.env` implicitly.
 - Required change flow is: edit canonical dev source -> run dev tests/runtime checks with `.env.dev` -> rebuild generated assets -> run the authorized mirror sync workflow -> verify mirror health/parity/browser behavior. A dev edit is not a mirror edit, and a mirror sync is not production authorization.
+- If an explicitly authorized correction is applied directly to live/admin, immediately backport that same reviewed correction into canonical dev source, rebuild generated assets, and verify dev with `.env.dev`; then run the full dev-to-test sync and verify the test mirror. Treat the live correction as incomplete until those steps pass. Backport only the correction itself: never copy live environment configuration or data into dev or test.
 - Standard Prisma command forms are:
   - dev: `env SIS_ENV_FILE=.env.dev DOTENV_CONFIG_PATH=.env.dev NODE_ENV=development npm run db:generate` and the same prefix for `npm run db:migrate:deploy`;
   - test mirror: `env SIS_ENV_FILE=.env.test DOTENV_CONFIG_PATH=.env.test NODE_ENV=test ...`;
@@ -67,9 +68,8 @@ When the user explicitly requests implementation, carry it out through the norma
 - This warning becomes actionable if the package is executed by a runtime or Prisma workflow and fails, strict npm engine enforcement is enabled, a Prisma release makes Node 22 mandatory, or the project adopts Node 22 while any SIS host remains on Node 20. Before a Prisma upgrade, test the locked dependency set on supported Node versions with install, Prisma generate, migration deploy, full tests, service restart, and health probes. Upgrade test/dev runtimes to Node 22 only after that validation; otherwise pin the last Prisma release compatible with the supported Node version.
 - Live admin clean sync uses `tools/sync-and-restart-live-runtime.sh` with a restorable bundle under `/home/eagles/dockerz/backups/live-admin/`; keep its whitelist aligned with the test runtime whitelist unless the live host explicitly needs a different file.
 - `moodle.eagles.edu.vn` is a separate direct-serve path; do not apply the test-host reverse-proxy contract to it.
-- Treat mirror edits as temporary hot-fixes unless the user explicitly asks to propagate them.
-- If a mirror edit is unavoidable, record paths, `sha256`, `mtime`, and the reason.
-- Do not sync mirror changes back into canonical source without explicit approval.
+- Treat any direct live/admin correction as a temporary hot-fix until its matching change is in canonical dev and the full dev-to-test sync has passed. Keep unrelated mirror drift separate from that backport.
+- If a direct mirror edit is unavoidable, record paths, `sha256`, `mtime`, and the reason, then reconcile only the authorized correction into canonical dev before syncing dev to test.
 - After approval, merge to canonical first, run targeted tests and parity checks, then sync mirrors.
 - Every status report should state whether drift exists and which copy is newest.
 - Portal school setup contracts are resolved from the reconciled SIS config payload mirrored in the DB and current SIS JSON snapshot. Do not reintroduce legacy UI-settings file fallbacks in the portal loader path.

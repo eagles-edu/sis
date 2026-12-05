@@ -512,6 +512,19 @@ test("admin quarter controls share the attendance quarter safety default", () =>
   assert.match(source, /updateAttendanceQuarterWarning\(\)/)
 })
 
+test("admin grade entry selects the student explicitly and loads their record before save", () => {
+  const html = fs.readFileSync(new URL("../web-asset/admin/student-admin.html", import.meta.url), "utf8")
+  const source = fs.readFileSync(new URL("../web-asset/admin/student-admin.js", import.meta.url), "utf8")
+  assert.match(html, /<label for="g_studentRefId">Student<\/label>\s*<select id="g_studentRefId" required>/u)
+  assert.match(source, /function renderGradeStudentOptions\(\)/u)
+  assert.match(source, /async function selectGradeStudent\(studentRefId\)[\s\S]*?await loadStudentDetail\(id\)/u)
+  assert.match(source, /bindById\("g_studentRefId", "change", \(event\) =>\s*\{\s*selectGradeStudent\(event\.currentTarget\.value\)\.catch\(handleError\);/u)
+  assert.match(source, /const gradeStudentId = normalizeText\([\s\S]*?document\.getElementById\("g_studentRefId"\)\?\.value[\s\S]*?if \(gradeStudentId\) return gradeStudentId/u)
+  assert.match(source, /async function deleteGrade\(recordId, studentRefId = ""\)[\s\S]*?normalizeText\(studentRefId\) \|\| selectedStudentId\(\)/u)
+  assert.match(source, /deleteGrade\(row\.id, row\.studentRefId\)/u)
+  assert.match(source, /await selectGradeStudent\(row\.studentRefId\)/u)
+})
+
 test("admin systems health includes a non-secret Redis health card", () => {
   const source = fs.readFileSync(new URL("../web-asset/admin/student-admin.js", import.meta.url), "utf8")
   const css = fs.readFileSync(new URL("../web-asset/admin/student-admin.css", import.meta.url), "utf8")
@@ -722,7 +735,7 @@ test("student dashboard/news paths guard missing optional Prisma delegates", () 
 
   assert.match(routes, /const newsCalendar = await listStudentNewsCalendar/)
   assert.match(routes, /statusSummary/)
-  assert.match(routes, /role === "teacher" && method !== "GET"/)
+  assert.match(routes, /isTeacherAdminOnlyRoute\(method, pathname \|\| ""\)/)
   assert.doesNotMatch(routes, /canTeacherWriteDataEntryPath/)
   assert.match(routes, /ADMIN_ATTENDANCE_PATH_RE\.test\(pathname\)/)
   assert.match(routes, /ADMIN_GRADES_PATH_RE\.test\(pathname\)/)
@@ -2393,7 +2406,7 @@ test("POST /api/admin/login rejects alias with a different teacher password", as
   assert.match(body.error, /invalid username or password/i)
 })
 
-test("all configured teacher accounts are read-only and cannot write attendance", async () => {
+test("all configured teacher accounts receive teacher write permissions for attendance", async () => {
   for (const account of [
     { username: "teacher", password: "teacher-pass-123" },
     { username: "carole01", password: "carole-pass-123" },
@@ -2413,7 +2426,7 @@ test("all configured teacher accounts are read-only and cannot write attendance"
     assert.equal(permissions.status, 200)
     const permissionBody = await permissions.json()
     assert.equal(permissionBody.roles?.teacher?.canRead, true)
-    assert.equal(permissionBody.roles?.teacher?.canWrite, false)
+    assert.equal(permissionBody.roles?.teacher?.canWrite, true)
     assert.ok(permissionBody.roles?.teacher?.allowedPages?.includes("news-reports"))
 
     const attendance = await fetchLocal(port, "/api/admin/students/abc/attendance", {
@@ -2427,8 +2440,20 @@ test("all configured teacher accounts are read-only and cannot write attendance"
         status: "present",
       }),
     })
-    assert.equal(attendance.status, 403)
-    assert.match((await attendance.json()).error, /Forbidden/i)
+    assert.notEqual(attendance.status, 403)
+
+    const studentWrite = await fetchLocal(port, "/api/admin/students", {
+      method: "POST",
+      headers: { Cookie: cookie, "content-type": "application/json" },
+      body: JSON.stringify({ eaglesId: "TEACHER_PERMISSION_GUARD" }),
+    })
+    assert.notEqual(studentWrite.status, 403)
+
+    const attendanceDelete = await fetchLocal(port, "/api/admin/students/abc/attendance/record", {
+      method: "DELETE",
+      headers: { Cookie: cookie },
+    })
+    assert.notEqual(attendanceDelete.status, 403)
   }
 })
 
@@ -2442,7 +2467,7 @@ test("GET /api/admin/auth/me works for teacher session", async () => {
   assert.equal(body.user?.role, "teacher")
 })
 
-test("teacher role cannot mutate admin-protected resources", async () => {
+test("teacher role can create student records", async () => {
   const res = await fetchLocal(port, "/api/admin/students", {
     method: "POST",
     headers: {
@@ -2454,9 +2479,7 @@ test("teacher role cannot mutate admin-protected resources", async () => {
       profile: { fullName: "Teacher Denied Case" },
     }),
   })
-  assert.equal(res.status, 403)
-  const body = await res.json()
-  assert.match(body.error, /Forbidden/i)
+  assert.notEqual(res.status, 403)
 })
 
 test("teacher role cannot export xlsx", async () => {
@@ -2556,7 +2579,7 @@ test("teacher cannot submit a parent report for admin review", async () => {
   assert.match((await res.json()).error, /Forbidden/i)
 })
 
-test("teacher cannot save attendance", async () => {
+test("teacher can save attendance", async () => {
   const res = await fetchLocal(port, "/api/admin/students/abc/attendance", {
     method: "POST",
     headers: {
@@ -2571,11 +2594,10 @@ test("teacher cannot save attendance", async () => {
       status: "present",
     }),
   })
-  assert.equal(res.status, 403)
-  assert.match((await res.json()).error, /Forbidden/i)
+  assert.notEqual(res.status, 403)
 })
 
-test("teacher cannot save grades", async () => {
+test("teacher can save grades", async () => {
   const res = await fetchLocal(port, "/api/admin/students/abc/grades", {
     method: "POST",
     headers: {
@@ -2593,8 +2615,7 @@ test("teacher cannot save grades", async () => {
       homeworkOnTime: true,
     }),
   })
-  assert.equal(res.status, 403)
-  assert.match((await res.json()).error, /Forbidden/i)
+  assert.notEqual(res.status, 403)
 })
 
 test("teacher cannot mutate incoming exercise-result queue", async () => {

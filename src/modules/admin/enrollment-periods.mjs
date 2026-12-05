@@ -882,7 +882,9 @@ export async function changeStudentEnrollment(
       await queueMoodleEnrollmentChange(tx, {
         student,
         action: "promote",
-        fromLevel: student.profile?.currentGrade || currentPeriod.level,
+        fromLevel: normalizeEnrollmentStatus(currentPeriod.status) === ENROLLMENT_STATUS_UNENROLLED
+          ? ""
+          : student.profile?.currentGrade || currentPeriod.level,
         toLevel: nextLevel,
       })
 

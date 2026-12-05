@@ -103,6 +103,18 @@ test("mapImportRowToStudentPayload keeps explicit fullName when provided", () =>
   assert.equal(mapped.profile.englishName, "Peter")
 })
 
+test("mapImportRowToStudentPayload maps one-time studentPassword outside the persisted profile", () => {
+  const mapped = mapImportRowToStudentPayload({
+    eaglesId: "student004a",
+    studentNumber: "105",
+    studentPassword: "OneTime!Password123",
+  })
+
+  assert.equal(mapped.password, "OneTime!Password123")
+  assert.equal(Object.hasOwn(mapped.profile, "studentPassword"), false)
+  assert.equal(Object.hasOwn(mapped.profile, "password"), false)
+})
+
 test("mapImportRowToStudentPayload aligns workbook profile fields to persisted profile keys", () => {
   const fields = readProfileFormRows()
   const arrayProfileKeys = new Set([

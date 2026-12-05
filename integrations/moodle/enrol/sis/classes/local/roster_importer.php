@@ -132,7 +132,8 @@ class roster_importer {
                     'user', 'LOWER(email) = LOWER(?) AND username <> ? AND deleted = 0', [$row['email'], $row['eaglesId']])) {
                 throw new \moodle_exception('rosterimportinvalid', 'enrol_sis');
             }
-            $this->validate_cohort($contextid, $row['level'], $row['level']);
+            $identity = cohort_mapping::for_level($row['level']);
+            $this->validate_cohort($contextid, $identity['idnumber'], $identity['name']);
             $this->validate_cohort($contextid, 'eagles-club', 'Eagles Club');
             $link = $DB->get_record('enrol_sis_link', ['eaglesid' => $row['eaglesId']]);
             if ($link && $user && (int)$link->userid !== (int)$user->id) {

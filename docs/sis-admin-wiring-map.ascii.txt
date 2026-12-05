@@ -514,7 +514,7 @@ Auth-required:
 
 Role gates (enforceRoleAccess + assertCanManageUsers):
   - admin: read/write/manage users/permissions/service controls
-  - teacher: read-only API; GET is allowed and every other method is forbidden
+  - teacher: can write permitted SIS workflows; sensitive user, permission, operations, queue, export, notification, parent-report, and template-management routes remain admin-only
 
 Session mechanism:
   - cookie session store (redis preferred, memory fallback)

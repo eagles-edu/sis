@@ -324,7 +324,8 @@ function writeWorkbookFromRows(filePath, sheetName, rows, headers) {
 function writeBlankTemplate(filePath, schemaHeaders) {
   ensureDirectoryForFile(filePath)
   const workbook = xlsx.utils.book_new()
-  const worksheet = xlsx.utils.aoa_to_sheet([schemaHeaders])
+  const headers = schemaHeaders.includes("studentPassword") ? schemaHeaders : [...schemaHeaders, "studentPassword"]
+  const worksheet = xlsx.utils.aoa_to_sheet([headers])
   xlsx.utils.book_append_sheet(workbook, worksheet, "Students_Template")
   xlsx.writeFile(workbook, filePath)
 }

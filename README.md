@@ -161,7 +161,7 @@ Install the dev-owned database health snapshot timer with `npm run dev:install-d
 Role model:
 
 - `admin`: full access
-- `teacher`: read-only access to permitted admin data surfaces; all mutating methods are forbidden
+- `teacher`: write access to permitted SIS workflows; user/permission management and explicitly admin-only operations remain restricted
 - `parent` and `student`: read-only in admin policy context, dedicated access in their own portals
 
 ## Key operational commands

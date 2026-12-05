@@ -51,6 +51,8 @@ A bare `npm run db:*`, a mismatched `SIS_ENV_FILE`/`DOTENV_CONFIG_PATH`, or a cr
 4. Only then consider a live/admin sync explicitly authorized.
 5. Database migrations follow the same environment gate and are never inferred from a code verification command.
 
+If an explicitly authorized correction is made directly in live/admin, immediately carry the same reviewed correction into this canonical dev source, rebuild any generated payloads, and verify it in dev. Then run the full dev-to-test sync and verify the test mirror. A live-only correction is not complete until that dev backport and test verification are done. Keep environment-owned configuration and data isolated; copy only the correction, not the live environment wholesale.
+
 ### School Model
 
 - Weekend English classes. Do not import public-school assumptions into date, quarter, holiday, or scheduling logic unless the task explicitly asks for them.
@@ -245,7 +247,7 @@ Admin API auth is **cookie-session based**, not bearer-token based.
 - **Session validation and refresh** happen in request flow via `touchSession`.
 - **Role gate:**
   - `admin` → full access
-  - `teacher` → read-only; `GET` is allowed, mutating methods are forbidden
+  - `teacher` → teacher write permissions for SIS workflows; user and permission management, service controls, review queues, exports, notifications, parent reports, assignment-template management, and other explicitly admin-only routes remain restricted
 
 ---
 

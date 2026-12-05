@@ -9,6 +9,7 @@ const RUNTIME = readKeepaliveTestEnvironment()
 test("enrollment changes are idempotent, non-overlapping, recoverable, and reactivate cleanly", { skip: !RUNTIME }, async (t) => {
   const previousEnvironment = Object.fromEntries([
     "MOODLE_SIS_PROVISIONING_ENABLED",
+    "MOODLE_SIS_PROVISIONING_SECRET",
     "STUDENT_ADMIN_STORE_ENABLED",
   ].map((key) => [key, process.env[key]]))
   applyKeepaliveTestEnvironment(RUNTIME, {
@@ -16,7 +17,8 @@ test("enrollment changes are idempotent, non-overlapping, recoverable, and react
     DOTENV_CONFIG_PATH: RUNTIME.envFile,
     NODE_ENV: RUNTIME.nodeEnv,
     STUDENT_ADMIN_STORE_ENABLED: "true",
-    MOODLE_SIS_PROVISIONING_ENABLED: "false",
+    MOODLE_SIS_PROVISIONING_ENABLED: "true",
+    MOODLE_SIS_PROVISIONING_SECRET: "synthetic-enrollment-lifecycle-key",
   })
   const { getSharedPrismaClient } = await import("../src/infra/db/prisma-client.mjs")
   const { startExerciseMailer } = await import("../server/exercise-mailer.mjs")
@@ -66,12 +68,14 @@ test("enrollment changes are idempotent, non-overlapping, recoverable, and react
         await attempt(() => prisma.moodleProvisioningCommand.deleteMany({ where: { id: { in: commandIds } } }))
       }
       await attempt(() => prisma.studentEnrollmentPeriod.deleteMany({ where: { studentRefId } }))
+      await attempt(() => prisma.moodleUserLink.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.studentProfile.deleteMany({ where: { studentRefId } }))
       await attempt(() => prisma.student.deleteMany({ where: { id: studentRefId } }))
     }
     const remainingCounts = await Promise.all([
       prisma.student.count({ where: { eaglesId } }),
       studentRefId ? prisma.studentEnrollmentPeriod.count({ where: { studentRefId } }) : 0,
+      studentRefId ? prisma.moodleUserLink.count({ where: { studentRefId } }) : 0,
       studentRefId ? prisma.studentProfile.count({ where: { studentRefId } }) : 0,
       studentRefId ? prisma.moodleProvisioningCommand.count({ where: { studentRefId } }) : 0,
     ]).catch((error) => {
@@ -87,7 +91,7 @@ test("enrollment changes are idempotent, non-overlapping, recoverable, and react
       if (value === undefined) delete process.env[key]
       else process.env[key] = value
     }
-    assert.deepEqual(remainingCounts, [0, 0, 0, 0], "all synthetic enrollment records and queued commands must be removed")
+    assert.deepEqual(remainingCounts, [0, 0, 0, 0, 0], "all synthetic enrollment records, Moodle links, and queued commands must be removed")
     assert.equal(emailTransportCalls, 0, "enrollment changes must not send email")
     if (cleanupErrors.length) throw new AggregateError(cleanupErrors, "Synthetic enrollment cleanup failed")
   })
@@ -118,6 +122,13 @@ test("enrollment changes are idempotent, non-overlapping, recoverable, and react
     status: "active",
     startedAt: baseDate,
   }, select: { id: true } })
+  await prisma.moodleUserLink.create({ data: {
+    studentRefId,
+    eaglesId,
+    studentNumber,
+    moodleUserId: studentNumber,
+    status: "active",
+  } })
 
   server = await startExerciseMailer({
     transporter: {
@@ -213,6 +224,14 @@ test("enrollment changes are idempotent, non-overlapping, recoverable, and react
   assert.equal(reactivatedBody.currentEnrollment?.promotedFromPeriodId, unenrolledBody.currentEnrollment.id)
   assert.equal((await prisma.studentProfile.findUnique({ where: { studentRefId }, select: { currentGrade: true } })).currentGrade, "A1 Movers")
   assert.equal(await prisma.studentEnrollmentPeriod.count({ where: { studentRefId } }), 5)
+  const reactivationCommand = await prisma.moodleProvisioningCommand.findFirst({
+    where: { studentRefId, action: "promote_student" },
+    orderBy: { sequence: "desc" },
+    select: { payloadJson: true, status: true },
+  })
+  assert.equal(reactivationCommand?.status, "pending")
+  assert.equal(reactivationCommand?.payloadJson?.fromLevel, "", "same-level re-enrollment must queue fresh Moodle enrollment")
+  assert.equal(reactivationCommand?.payloadJson?.toLevel, "A1 Movers")
   const activeRoster = await jsonRequest(`/api/admin/enrollment/students?q=${encodeURIComponent(eaglesId)}`, "GET", undefined, adminCookie)
   assert.equal(activeRoster.status, 200)
   assert.equal((await activeRoster.json()).items[0]?.currentEnrollment?.status, "active")

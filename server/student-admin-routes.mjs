@@ -1208,7 +1208,7 @@ function createDefaultRolePermissions() {
     teacher: {
       role: "teacher",
       canRead: true,
-      canWrite: false,
+      canWrite: true,
       canManageUsers: false,
       canManagePermissions: false,
       startPage: "overview",
@@ -1276,8 +1276,6 @@ function normalizeRolePermissionsPayload(payload = {}) {
     normalized.admin.startPage = normalized.admin.allowedPages[0] || ADMIN_PAGE_DEFAULT_SLUG
   }
   if (!normalized.teacher.canRead) normalized.teacher.canRead = true
-  normalized.teacher.canWrite = false
-
   return normalized
 }
 
@@ -2828,7 +2826,21 @@ async function requireAuthenticatedStudentSession(request, response, options = {
   return session
 }
 
-function enforceRoleAccess(session, method) {
+function isTeacherAdminOnlyRoute(method, pathname) {
+  if (method === "GET" && pathname === `${ADMIN_API_PREFIX}/runtime/service-control`) return true
+  if (method === "POST" && pathname === ADMIN_EXPORT_XLSX_PATH) return true
+  if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/notifications/email`) return true
+  if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/exercise-results/incoming`) return true
+  if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/runtime/sis-config-repair`) return true
+  if (method === "POST" && pathname === `${ADMIN_API_PREFIX}/assignment-announcements/volatile`) return true
+  if (method === "POST" && pathname.startsWith(`${ADMIN_API_PREFIX}/news-reports`)) return true
+  if (pathname.startsWith(`${ADMIN_API_PREFIX}/assignment-templates`) && method !== "GET") return true
+  if (method === "POST" && ADMIN_REPORTS_PATH_RE.test(pathname)) return true
+  if (method === "POST" && ADMIN_REPORTS_WORKFLOW_PATH_RE.test(pathname)) return true
+  return false
+}
+
+function enforceRoleAccess(session, method, pathname) {
   const policy = getRolePolicy(session?.role)
   if (!policy.canRead) {
     const error = new Error("Forbidden")
@@ -2836,7 +2848,7 @@ function enforceRoleAccess(session, method) {
     throw error
   }
   const role = normalizeRoleName(session?.role)
-  if (role === "teacher" && method !== "GET") {
+  if (role === "teacher" && isTeacherAdminOnlyRoute(method, pathname || "")) {
     const error = new Error("Forbidden")
     error.statusCode = 403
     throw error
@@ -6838,7 +6850,7 @@ async function handleApiRequest(request, response, pathname, url) {
   // route reads the synchronous snapshot used by school setup and dashboard
   // payloads. Development still keeps file precedence after this repair.
   await ensureSisConfigLoaded()
-  const rolePolicy = enforceRoleAccess(session, method)
+  const rolePolicy = enforceRoleAccess(session, method, pathname)
   const dictionaryBuilderOwnerKey = readSessionIdFromRequest(request)
   if (
     (method === "POST" && pathname === ADMIN_STUDENTS_PREFIX) ||
