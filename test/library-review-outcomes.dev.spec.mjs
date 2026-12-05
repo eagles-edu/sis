@@ -94,6 +94,10 @@ test("Library review persists rejection, duplicate canonicalization, and legacy 
   assert.deepEqual(new Set(duplicateQueueItem?.duplicateGroup.map((item) => item.id)), new Set([fixtureIds.duplicateA, fixtureIds.duplicateB]))
   const legacyQueueItem = queue.items.find((item) => item.duplicateGroupKey === `${legacyEnglish}|noun`)
   assert.equal(legacyQueueItem?.legacyGroup, true, "the review queue identifies a legacy canonicalization group")
+  const awaitingQueue = await listLibraryReviewQueue({ status: "awaiting_legacy_canonical" })
+  const awaitingQueueItem = awaitingQueue.items.find((item) => item.id === fixtureIds.awaiting)
+  assert.equal(awaitingQueueItem?.status, "awaiting_legacy_canonical", "the waiting legacy replacement is filterable in the admin queue")
+  assert.equal(awaitingQueueItem?.payloadJson.english, legacyEnglish, "the waiting queue item retains its submitted word payload")
 
   const rejected = await reviewLibraryContribution(fixtureIds.reject, { name: "KA-045 reviewer", role: "admin" }, { approved: false })
   assert.deepEqual(rejected, { ok: true, status: "rejected" })
