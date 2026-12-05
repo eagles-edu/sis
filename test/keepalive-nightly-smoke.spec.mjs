@@ -14,6 +14,7 @@ import {
   applyKeepaliveTestEnvironment,
   buildKeepaliveTestContext,
 } from "../tools/keepalive-test-environment.mjs"
+import { cleanupStaleNewsLibraryFixtures } from "../tools/cleanup-stale-news-library-fixtures.mjs"
 
 const TEST_ENVIRONMENT = {
   NODE_ENV: "test",
@@ -163,10 +164,12 @@ test("nightly smoke exports bounded status and retains the last successful time 
     success: false,
     lastSuccessTimestamp: 100,
     failureCode: "suite_failed",
+    newsLibraryCleanupVerified: true,
   })
   assert.match(contents, /outbound email credentials were removed, SMTP\/Brevo endpoints were pinned to loopback/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_success\{environment="test"\} 0/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_no_external_message_proof\{environment="test"\} 0/u)
+  assert.match(contents, /sis_keepalive_nightly_smoke_news_library_cleanup_success\{environment="test"\} 1/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_last_check_timestamp_seconds\{environment="test"\} 200\.000000/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_last_success_timestamp_seconds\{environment="test"\} 100\.000000/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_failure_info\{environment="test",code="suite_failed"\} 1/u)
@@ -176,6 +179,18 @@ test("nightly smoke exports bounded status and retains the last successful time 
   assert.match(renderNightlySmokeMetrics({ checkedAt: 1, durationSeconds: 0, success: false, lastSuccessTimestamp: 0, failureCode: "suite_failed", failedFile: "student-admin.spec.mjs" }), /sis_keepalive_nightly_smoke_failed_file_info\{environment="test",file="student-admin\.spec\.mjs"\} 1/u)
   assert.match(renderNightlySmokeMetrics({ checkedAt: 1, durationSeconds: 0, success: true, lastSuccessTimestamp: 1, failureCode: "none", noExternalMessagesVerified: true }), /sis_keepalive_nightly_smoke_no_external_message_proof\{environment="test"\} 1/u)
   assert.throws(() => renderNightlySmokeMetrics({ checkedAt: 1, durationSeconds: 0, success: false, lastSuccessTimestamp: 0, failureCode: "unbounded-provider-response" }), /bounded vocabulary/u)
+  assert.match(
+    renderNightlySmokeMetrics({ checkedAt: 1, durationSeconds: 0, success: false, lastSuccessTimestamp: 0, failureCode: "news_library_cleanup_failed" }),
+    /sis_keepalive_nightly_smoke_failure_info\{environment="test",code="news_library_cleanup_failed"\} 1/u,
+  )
+})
+
+test("stale News and Library fixture cleanup refuses every non-test database", async () => {
+  const prisma = { $queryRawUnsafe: async () => [{ name: "sis" }] }
+  await assert.rejects(
+    cleanupStaleNewsLibraryFixtures({ prisma, studentRefId: "synthetic-student" }),
+    /restricted to sis-test/u,
+  )
 })
 
 test("nightly smoke metrics replace their prior snapshot atomically", (t) => {
@@ -196,4 +211,20 @@ test("nightly systemd service pins the test environment and does not block requi
   assert.match(service, /^User=eagles$/mu)
   assert.match(service, /^Group=eagles$/mu)
   assert.doesNotMatch(service, /^IPAddressDeny=/mu)
+})
+
+test("the scheduled all-spec nightly suite brackets News and Library coverage with stale-fixture cleanup", () => {
+  const runner = fs.readFileSync(path.resolve("tools/run-keepalive-nightly-smoke.mjs"), "utf8")
+  const suite = fs.readFileSync(path.resolve("tools/test-suite.mjs"), "utf8")
+  const timer = fs.readFileSync(path.resolve("ops/monitoring/systemd/sis-keepalive-nightly-smoke-test.timer"), "utf8")
+  const preflightCleanup = runner.indexOf("const preflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)")
+  const suiteRun = runner.indexOf("suiteResult = await runSuite(environment)")
+  const postflightCleanup = runner.indexOf("const postflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)")
+  assert.ok(preflightCleanup >= 0 && suiteRun > preflightCleanup && postflightCleanup > suiteRun)
+  assert.match(runner, /cleanupStaleNewsLibraryFixtures/)
+  assert.match(runner, /sis_keepalive_nightly_smoke_news_library_cleanup_success/)
+  assert.match(suite, /fileName\.endsWith\("\.spec\.mjs"\)/)
+  assert.match(suite, /if \(mode === "core"\)[\s\S]*if \(mode === "playwright"\)[\s\S]*return allFiles/)
+  assert.match(timer, /^OnCalendar=\*-\*-\* 04:00:00$/mu)
+  assert.match(timer, /^Persistent=true$/mu)
 })

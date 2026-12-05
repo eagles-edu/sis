@@ -7,6 +7,7 @@ import {
   resolveStandardParentCredentials,
   resolveStandardStudentCredentials,
 } from "../test/helpers/standard-portal-credentials.mjs"
+import { cleanupStaleNewsLibraryFixtures } from "./cleanup-stale-news-library-fixtures.mjs"
 
 const ROOT = process.cwd()
 const METRICS_FILE = path.join(ROOT, "runtime-data/prometheus/keepalive-nightly-smoke-test.prom")
@@ -125,9 +126,9 @@ function previousLastSuccess(metricsFile) {
   return match ? Number(match[1]) : 0
 }
 
-export function renderNightlySmokeMetrics({ checkedAt, durationSeconds, success, lastSuccessTimestamp, failureCode, failedFile = "", noExternalMessagesVerified = false }) {
+export function renderNightlySmokeMetrics({ checkedAt, durationSeconds, success, lastSuccessTimestamp, failureCode, failedFile = "", noExternalMessagesVerified = false, newsLibraryCleanupVerified = false }) {
   const normalizedFailureCode = success ? "none" : String(failureCode || "suite_failed")
-  if (!new Set(["none", "suite_failed", "dependency_unavailable", "configuration_invalid", "message_state_changed", "timeout"]).has(normalizedFailureCode)) {
+  if (!new Set(["none", "suite_failed", "dependency_unavailable", "configuration_invalid", "message_state_changed", "news_library_cleanup_failed", "timeout"]).has(normalizedFailureCode)) {
     throw new TypeError("Nightly smoke failure code is not in the bounded vocabulary")
   }
   const failedFileName = String(failedFile || "")
@@ -143,6 +144,9 @@ export function renderNightlySmokeMetrics({ checkedAt, durationSeconds, success,
     "# HELP sis_keepalive_nightly_smoke_no_external_message_proof Whether outbound email credentials were removed, SMTP/Brevo endpoints were pinned to loopback, and message-delivery state remained unchanged.",
     "# TYPE sis_keepalive_nightly_smoke_no_external_message_proof gauge",
     `sis_keepalive_nightly_smoke_no_external_message_proof{${labels}} ${noExternalMessagesVerified ? 1 : 0}`,
+    "# HELP sis_keepalive_nightly_smoke_news_library_cleanup_success Whether stale synthetic News and Library fixtures were safely swept before and after the nightly suite.",
+    "# TYPE sis_keepalive_nightly_smoke_news_library_cleanup_success gauge",
+    `sis_keepalive_nightly_smoke_news_library_cleanup_success{${labels}} ${newsLibraryCleanupVerified ? 1 : 0}`,
     "# HELP sis_keepalive_nightly_smoke_last_check_timestamp_seconds Unix timestamp of the latest full test-mirror smoke suite.",
     "# TYPE sis_keepalive_nightly_smoke_last_check_timestamp_seconds gauge",
     `sis_keepalive_nightly_smoke_last_check_timestamp_seconds{${labels}} ${metricNumber(checkedAt)}`,
@@ -208,6 +212,30 @@ async function assertTestDatabase() {
   }
 }
 
+async function cleanupNewsLibraryFixturesWithRetry(environment) {
+  let lastError = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    let prisma = null
+    try {
+      const envFile = String(environment.SIS_ENV_FILE || "").trim()
+      const fileValues = parseDotenv(fs.readFileSync(envFile, "utf8"))
+      const studentCredentials = resolveStandardStudentCredentials({ ...fileValues, ...environment })
+      if (!studentCredentials.user) throw new Error("Nightly test student is not configured")
+      const { getSharedPrismaClient } = await import("../src/infra/db/prisma-client.mjs")
+      prisma = await getSharedPrismaClient()
+      const student = await prisma.student.findUnique({ where: { eaglesId: studentCredentials.user }, select: { id: true } })
+      if (!student?.id) throw new Error("Nightly test student is not linked to the test database")
+      const removed = await cleanupStaleNewsLibraryFixtures({ prisma, studentRefId: student.id })
+      return { success: true, removed }
+    } catch (error) {
+      lastError = error
+    } finally {
+      if (prisma) await prisma.$disconnect().catch(() => {})
+    }
+  }
+  return { success: false, removed: { reports: 0, newWords: 0, contributions: 0, entries: 0, helpRequests: 0, vocabularyOverrides: 0 }, error: lastError }
+}
+
 function runSuite(environment = process.env) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [path.join(ROOT, "tools/test-suite.mjs"), "all", "--summary"], {
@@ -245,11 +273,15 @@ function runSuite(environment = process.env) {
     const timeout = setTimeout(() => {
       try {
         process.kill(-child.pid, "SIGTERM")
-      } catch {}
+      } catch (error) {
+        if (error?.code !== "ESRCH") process.stderr.write("Nightly suite could not receive SIGTERM\n")
+      }
       const killTimer = setTimeout(() => {
         try {
           process.kill(-child.pid, "SIGKILL")
-        } catch {}
+        } catch (error) {
+          if (error?.code !== "ESRCH") process.stderr.write("Nightly suite could not receive SIGKILL\n")
+        }
       }, 5000)
       killTimer.unref()
       finish({ success: false, failureCode: "timeout" })
@@ -268,16 +300,29 @@ export async function runNightlySmoke({ environment = process.env, metricsFile =
   const startedAt = performance.now()
   const checkedAt = now() / 1000
   let result
+  let newsLibraryCleanupVerified = false
   try {
     assertAuthenticatedSmokePrerequisites(environment)
     const deliveryStateBefore = await assertTestDatabase()
-    result = await runSuite(environment)
+    const preflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)
+    let suiteResult = { success: false, failureCode: "news_library_cleanup_failed", failedFile: "" }
+    if (preflightCleanup.success) {
+      try {
+        suiteResult = await runSuite(environment)
+      } catch {
+        suiteResult = { success: false, failureCode: "suite_failed", failedFile: "" }
+      }
+    }
+    const postflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)
+    newsLibraryCleanupVerified = preflightCleanup.success && postflightCleanup.success
     const deliveryStateAfter = await assertTestDatabase()
     const noExternalMessagesVerified = deliveryStateBefore === deliveryStateAfter
-    if (!noExternalMessagesVerified) {
-      result = { ...result, success: false, failureCode: "message_state_changed", noExternalMessagesVerified }
+    if (!newsLibraryCleanupVerified) {
+      result = { ...suiteResult, success: false, failureCode: "news_library_cleanup_failed", noExternalMessagesVerified }
+    } else if (!noExternalMessagesVerified) {
+      result = { ...suiteResult, success: false, failureCode: "message_state_changed", noExternalMessagesVerified }
     } else {
-      result = { ...result, noExternalMessagesVerified }
+      result = { ...suiteResult, noExternalMessagesVerified }
     }
   } catch (error) {
     const failureCode = error?.failureCode === "configuration_invalid" ? "configuration_invalid" : "dependency_unavailable"
@@ -293,8 +338,9 @@ export async function runNightlySmoke({ environment = process.env, metricsFile =
     failureCode: result.failureCode,
     failedFile: result.failedFile,
     noExternalMessagesVerified: result.noExternalMessagesVerified,
+    newsLibraryCleanupVerified,
   }))
-  process.stdout.write(`test-mirror nightly smoke ${result.success ? "passed" : `failed (${result.failureCode}${result.failedFile ? ` at ${result.failedFile}` : ""})`}; no-external-message-proof=${result.noExternalMessagesVerified ? "verified" : "failed"} in ${durationSeconds.toFixed(1)}s\n`)
+  process.stdout.write(`test-mirror nightly smoke ${result.success ? "passed" : `failed (${result.failureCode}${result.failedFile ? ` at ${result.failedFile}` : ""})`}; news-library-cleanup=${newsLibraryCleanupVerified ? "verified" : "failed"}; no-external-message-proof=${result.noExternalMessagesVerified ? "verified" : "failed"} in ${durationSeconds.toFixed(1)}s\n`)
   return result.success
 }
 

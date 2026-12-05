@@ -38,6 +38,13 @@ const VOCABULARY = [
   { partOfSpeech: "adjective", english: "life-size", vietnamese: "kích thước thật", syllabication: "life-size", definition: "Having the same size as the real subject.", esl: { grammarClassification: { grammarSubtype: "attributive" } } },
   { partOfSpeech: "adverb", english: "step-by-step", vietnamese: "từng bước", syllabication: "step-by-step", definition: "Progressing one stage at a time.", esl: { grammarClassification: { grammarSubtype: "manner" } } },
 ]
+const OVERRIDE_CANDIDATES = Object.freeze([
+  { english: "demolition", vietnamese: "sự phá hủy", wrong: "de-MO-li-tion", normalizedWrong: "de-mó-li-tion", approved: "dem-o-LI-tion", normalizedApproved: "dem-o-lí-tion", definition: "The act of destroying a structure." },
+  { english: "family", vietnamese: "gia đình", wrong: "fa-MIL-y", normalizedWrong: "fa-míl-y", approved: "FAM-i-ly", normalizedApproved: "fám-i-ly", definition: "A group of people related to one another." },
+  { english: "garden", vietnamese: "khu vườn", wrong: "gar-DEN", normalizedWrong: "gar-dén", approved: "GAR-den", normalizedApproved: "gár-den", definition: "A plot of ground where plants are grown." },
+  { english: "market", vietnamese: "chợ", wrong: "mar-KET", normalizedWrong: "mar-két", approved: "MAR-ket", normalizedApproved: "már-ket", definition: "A place where goods are bought and sold." },
+  { english: "window", vietnamese: "cửa sổ", wrong: "win-DOW", normalizedWrong: "win-dów", approved: "WIN-dow", normalizedApproved: "wín-dow", definition: "An opening in a wall fitted with glass." },
+])
 const STUDENT_NEWS_CHECK_RESPONSE_TIMEOUT_MS = 90000
 
 function localDateKey(date = new Date()) {
@@ -52,7 +59,7 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   const reportId = `news-check-repeat-${stamp}`
   let helpSubmissionKey = ""
   const reportDateKey = localDateKey()
-  const reportDate = new Date(`${reportDateKey}T00:00:00+07:00`)
+  const reportDate = new Date(`${reportDateKey}T23:59:00+07:00`)
   let browser
   let context
   let page
@@ -60,7 +67,7 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   let adminPage
   let helpRequestId = ""
   const cleanupErrors = []
-  let overrideCreated = false
+  let overrideCandidate = null
   const attempt = async (operation) => {
     try { await operation() } catch (error) { cleanupErrors.push(error) }
   }
@@ -73,7 +80,11 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
     if (browser) await attempt(() => browser.close())
     await attempt(() => prisma.studentNewsReport.deleteMany({ where: { id: reportId } }))
     await attempt(() => prisma.studentNewsVocabularyHelpRequest.deleteMany({ where: { submissionKey: helpSubmissionKey } }))
-    if (overrideCreated) await attempt(() => prisma.studentNewsVocabularyOverride.deleteMany({ where: { englishKey: "demolition" } }))
+    if (overrideCandidate && helpRequestId) {
+      await attempt(() => prisma.studentNewsVocabularyOverride.deleteMany({
+        where: { englishKey: overrideCandidate.english, sourceRequestId: helpRequestId },
+      }))
+    }
     const remaining = await prisma.studentNewsReport.findUnique({ where: { id: reportId }, select: { id: true } }).catch((error) => {
       cleanupErrors.push(error)
       return null
@@ -85,12 +96,19 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
 
   const student = await prisma.student.findUnique({ where: { eaglesId: STUDENT.user }, select: { id: true } })
   assert.ok(student?.id, "configured mark001 account is linked to a Student row")
-  assert.equal(await prisma.studentNewsVocabularyOverride.findUnique({ where: { englishKey: "demolition" } }), null, "synthetic override test does not overwrite an existing school override")
+  const existingOverrides = await prisma.studentNewsVocabularyOverride.findMany({
+    where: { englishKey: { in: OVERRIDE_CANDIDATES.map((candidate) => candidate.english) } },
+    select: { englishKey: true },
+  })
+  const existingOverrideKeys = new Set(existingOverrides.map((row) => row.englishKey))
+  overrideCandidate = OVERRIDE_CANDIDATES.find((candidate) => !existingOverrideKeys.has(candidate.english)) || null
+  assert.ok(overrideCandidate, "the synthetic override test uses an unused reserved word and preserves existing school overrides")
+  helpSubmissionKey = `student-news-check-repeat-nightly-${stamp}`
   const existingReports = await prisma.studentNewsReport.findMany({
     where: { studentRefId: student.id, reportDate },
     select: { reportSequence: true },
   })
-  const reportSequence = Math.max(9000, ...existingReports.map((row) => Number(row.reportSequence) || 0)) + 1
+  const reportSequence = Math.max(9000, ...existingReports.map((row) => Number(row.reportSequence) || 0)) + 10000
   await prisma.studentNewsReport.create({
     data: {
       id: reportId,
@@ -129,7 +147,15 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   await page.locator("#openNewsPageBtn").click()
   await page.locator("#newsPageCard").waitFor({ state: "visible", timeout: 30000 })
   await page.locator('#newsVocabularyRows [data-vocabulary-field="english"]').first().waitFor({ state: "visible", timeout: 30000 })
-  await page.waitForFunction((title) => document.querySelector("#articleTitle")?.value === title && document.querySelector('#newsVocabularyRows [data-vocabulary-field="english"]')?.value === "air-strike" && document.querySelector("#reportDate")?.value, `Synthetic repeated Check ${stamp}`, { timeout: 30000 })
+  await page.waitForFunction((title) => document.querySelector("#articleTitle")?.value === title && document.querySelector('#newsVocabularyRows [data-vocabulary-field="english"]')?.value === "air-strike" && document.querySelector("#reportDate")?.value, `Synthetic repeated Check ${stamp}`, { timeout: 30000 }).catch(async (error) => {
+    const formState = await page.evaluate(() => ({
+      articleTitle: document.querySelector("#articleTitle")?.value || "",
+      firstVocabularyWord: document.querySelector('#newsVocabularyRows [data-vocabulary-field="english"]')?.value || "",
+      reportDate: document.querySelector("#reportDate")?.value || "",
+      currentUrl: location.pathname,
+    }))
+    throw new Error(`${error.message}; synthetic News form did not load the reserved report: ${JSON.stringify(formState)}`, { cause: error })
+  })
 
   const studentApiRequests = []
   const studentApiResponses = []
@@ -172,7 +198,7 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
           message: "Some vocabulary entries could not be verified right now.",
           rowWarnings: [{
             index: 0,
-            english: "demolition",
+            english: overrideCandidate.english,
             message: "Syllabication could not be verified right now. Research it using the provided dictionary links.",
             fields: ["syllabication"],
           }],
@@ -194,6 +220,12 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
     }
   })
 
+  await page.route("**/api/student/news-reports/vocabulary-help", async (route) => {
+    const payload = route.request().postDataJSON() || {}
+    payload.submissionKey = helpSubmissionKey
+    await route.continue({ postData: JSON.stringify(payload) })
+  })
+
   const vocabularyRows = page.locator("#newsVocabularyRows [data-news-vocabulary-row]")
   let finalPassingCheckState = null
   for (const row of await vocabularyRows.all()) {
@@ -206,10 +238,10 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   for (const [index, word] of VOCABULARY.entries()) {
     const row = vocabularyRows.nth(index)
     await row.locator('[data-vocabulary-field="partOfSpeech"]').selectOption(word.partOfSpeech)
-    await row.locator('[data-vocabulary-field="english"]').fill(index === 0 ? "demolition" : word.english)
-    await row.locator('[data-vocabulary-field="vietnamese"]').fill(index === 0 ? "sự phá hủy" : word.vietnamese)
-    await row.locator('[data-vocabulary-field="syllabication"]').fill(index === 0 ? "de-MO-li-tion" : word.syllabication)
-    await row.locator('[data-vocabulary-field="definition"]').fill(index === 0 ? "The act of destroying a structure." : word.definition)
+    await row.locator('[data-vocabulary-field="english"]').fill(index === 0 ? overrideCandidate.english : word.english)
+    await row.locator('[data-vocabulary-field="vietnamese"]').fill(index === 0 ? overrideCandidate.vietnamese : word.vietnamese)
+    await row.locator('[data-vocabulary-field="syllabication"]').fill(index === 0 ? overrideCandidate.wrong : word.syllabication)
+    await row.locator('[data-vocabulary-field="definition"]').fill(index === 0 ? overrideCandidate.definition : word.definition)
   }
   const rejectedCheckResponse = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/student/news-reports/check" && response.status() === 200, { timeout: STUDENT_NEWS_CHECK_RESPONSE_TIMEOUT_MS }).catch(async (error) => {
     const uiState = await page.evaluate(() => ({
@@ -273,7 +305,7 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   }
   await page.setViewportSize({ width: 1440, height: 1100 })
   const vocabularyFeedback = await page.locator("#newsComplianceRequiredBody").innerText()
-  assert.match(vocabularyFeedback, /Entry 1 \("demolition"\): Syllabication or primary stress is incorrect\./u)
+  assert.match(vocabularyFeedback, new RegExp(`Entry 1 \\("${overrideCandidate.english}"\\): Syllabication or primary stress is incorrect\\.`))
   assert.match(vocabularyFeedback, new RegExp(`Score ${VOCABULARY.length}\\.00`))
   assert.match(vocabularyFeedback, /Step 1: Complete every vocabulary row with part of speech, English, Vietnamese, syllabication, and definition\./u)
   assert.match(vocabularyFeedback, /Step 2: Use the provided dictionary links to verify syllable boundaries and primary stress; temporary dictionary outages are reported as warnings\./u)
@@ -288,13 +320,13 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   await page.locator("#newsComplianceHelpSubmit").click()
   const submittedHelpResponse = await helpResponse
   assert.equal(submittedHelpResponse.status(), 201)
-  helpSubmissionKey = submittedHelpResponse.request().postDataJSON().submissionKey
+  assert.equal(submittedHelpResponse.request().postDataJSON().submissionKey, helpSubmissionKey)
   const helpRequest = await prisma.studentNewsVocabularyHelpRequest.findUnique({ where: { submissionKey: helpSubmissionKey } })
   assert.ok(helpRequest?.id, "the submitted synthetic help request is persisted")
   helpRequestId = helpRequest.id
   assert.equal(helpRequest?.studentRefId, student.id)
-  assert.equal(helpRequest?.word, "demolition")
-  assert.equal(helpRequest?.syllabication, "de-mó-li-tion")
+  assert.equal(helpRequest?.word, overrideCandidate.english)
+  assert.equal(helpRequest?.syllabication, overrideCandidate.normalizedWrong)
   await page.waitForFunction(() => document.querySelector("#newsComplianceHelpStatus")?.textContent.includes("Submitted to the staff review queue"), { timeout: 10000 })
   assert.doesNotMatch(await page.locator("#newsComplianceModal").innerText(), /mark001/u)
 
@@ -351,26 +383,25 @@ test("authenticated Student News Check retries a transient 401, then Save -> Che
   await adminPage.setViewportSize({ width: 1440, height: 1000 })
   const queuedHelpRequest = await prisma.studentNewsVocabularyHelpRequest.findUnique({ where: { submissionKey: helpSubmissionKey } })
   assert.ok(queuedHelpRequest?.id)
-  await overrideInput.fill("dem-o-LI-tion")
-  assert.equal(await overrideInput.inputValue(), "dem-o-LI-tion")
+  await overrideInput.fill(overrideCandidate.approved)
+  assert.equal(await overrideInput.inputValue(), overrideCandidate.approved)
   const overrideResponse = adminPage.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === `/api/admin/news-vocabulary-help/${queuedHelpRequest.id}/approve-override`, { timeout: 30000 })
   await helpQueuePanel.locator(`[data-vocabulary-override-approve="${queuedHelpRequest.id}"]`).click()
   const approvedResponse = await overrideResponse
   assert.equal(approvedResponse.status(), 200)
-  assert.equal(approvedResponse.request().postDataJSON().syllabication, "dem-o-LI-tion")
-  overrideCreated = true
-  const approvedOverride = await prisma.studentNewsVocabularyOverride.findUnique({ where: { englishKey: "demolition" } })
-  assert.equal(approvedOverride?.syllabication, "dem-o-lí-tion")
+  assert.equal(approvedResponse.request().postDataJSON().syllabication, overrideCandidate.approved)
+  const approvedOverride = await prisma.studentNewsVocabularyOverride.findUnique({ where: { englishKey: overrideCandidate.english } })
+  assert.equal(approvedOverride?.syllabication, overrideCandidate.normalizedApproved)
   assert.equal((await prisma.studentNewsVocabularyHelpRequest.findUnique({ where: { id: queuedHelpRequest.id } }))?.status, "resolved")
   await page.locator("#newsComplianceModalCloseActionBtn").click()
 
   for (const [index, word] of VOCABULARY.entries()) {
     const row = vocabularyRows.nth(index)
     await row.locator('[data-vocabulary-field="partOfSpeech"]').selectOption(word.partOfSpeech)
-    await row.locator('[data-vocabulary-field="english"]').fill(index === 0 ? "demolition" : word.english)
+    await row.locator('[data-vocabulary-field="english"]').fill(index === 0 ? overrideCandidate.english : word.english)
     await row.locator('[data-vocabulary-field="vietnamese"]').fill(word.vietnamese)
-    await row.locator('[data-vocabulary-field="syllabication"]').fill(index === 0 ? "dem-o-LI-tion" : word.syllabication)
-    await row.locator('[data-vocabulary-field="definition"]').fill(index === 0 ? "The act of destroying a structure." : word.definition)
+    await row.locator('[data-vocabulary-field="syllabication"]').fill(index === 0 ? overrideCandidate.approved : word.syllabication)
+    await row.locator('[data-vocabulary-field="definition"]').fill(index === 0 ? overrideCandidate.definition : word.definition)
   }
 
   const restoredFormState = await page.evaluate(() => ({
