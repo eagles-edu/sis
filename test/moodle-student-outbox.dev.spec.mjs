@@ -29,9 +29,9 @@ test("Moodle provisioning and roster import default to fail-closed dry run", () 
 
 test("Moodle provisioning assigns existing cohorts and never creates cohort records", () => {
   assert.doesNotMatch(COMMAND_PROCESSOR, /cohort_add_cohort\s*\(/u)
-  assert.match(COMMAND_PROCESSOR, /\$newcohort\s*=\s*\$this->resolve_cohort\(\$tolevel,\s*\$tolevel\);\s*if\s*\(!\$newcohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
+  assert.match(COMMAND_PROCESSOR, /\$newidentity\s*=\s*cohort_mapping::for_level\(\$tolevel\);\s*\$oldcohort\s*=[\s\S]*?\$newcohort\s*=\s*\$this->resolve_cohort\(\$newidentity\['idnumber'\],\s*\$newidentity\['name'\]\);\s*if\s*\(!\$newcohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
   assert.match(COMMAND_PROCESSOR, /\$cohort\s*=\s*\$this->resolve_cohort\(\$idnumber,\s*\$name\);\s*if\s*\(!\$cohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
-  assert.match(MOODLE_ROSTER_IMPORTER, /\$this->validate_cohort\(\$contextid,\s*\$row\['level'\],\s*\$row\['level'\]\);[\s\S]*?\$this->validate_cohort\(\$contextid,\s*'eagles-club',\s*'Eagles Club'\);/u)
+  assert.match(MOODLE_ROSTER_IMPORTER, /\$identity\s*=\s*cohort_mapping::for_level\(\$row\['level'\]\);\s*\$this->validate_cohort\(\$contextid,\s*\$identity\['idnumber'\],\s*\$identity\['name'\]\);\s*\$this->validate_cohort\(\$contextid,\s*'eagles-club',\s*'Eagles Club'\);/u)
   assert.match(MOODLE_ROSTER_IMPORTER, /if\s*\(!\$cohorts\)\s*\{\s*throw new \\moodle_exception\('rostermissingcohort',\s*'enrol_sis'/u)
   assert.match(MOODLE_ENROLMENT_LANGUAGE, /\$string\['rostermissingcohort'\]\s*=\s*'[^']*No roster accounts were changed\.'/u)
 })
