@@ -1003,3 +1003,26 @@ groups:
         annotations:
           summary: "Configured site dependency coverage is incomplete"
           description: "Expected 8 SIS live/admin checks, 8 SIS test-mirror checks, and 6 LTD Redis-role checks; one or more are missing."
+
+  - name: sis-live-portal-traffic
+    interval: 30s
+    rules:
+      - alert: SISLivePortalTrafficMetricsMissing
+        expr: absent(sis_live_portal_http_metrics_last_refresh_timestamp_seconds)
+        for: 2m
+        labels:
+          severity: warning
+          environment: live
+        annotations:
+          summary: "Live SIS portal traffic and visitor metrics are missing"
+          description: "The local live access-log aggregates are not being published to Prometheus."
+
+      - alert: SISLivePortalTrafficMetricsStale
+        expr: time() - sis_live_portal_http_metrics_last_refresh_timestamp_seconds > 180
+        for: 1m
+        labels:
+          severity: warning
+          environment: live
+        annotations:
+          summary: "Live SIS portal traffic and visitor metrics are stale"
+          description: "The latest local request, visitor, and visit aggregates are older than three minutes."

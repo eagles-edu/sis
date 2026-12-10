@@ -1,0 +1,252 @@
+{
+  "uid": "sis-live-edge",
+  "title": "SIS Live · Nginx and OpenLiteSpeed",
+  "tags": [
+    "sis",
+    "live"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "description": "Nginx and OpenLiteSpeed service, configuration, external Admin page, and request signals for the live host. Panel indices are local to this dashboard; hover over the information icon for each measurement boundary and frequency.",
+  "links": [
+    {
+      "title": "SIS Live Overview",
+      "type": "link",
+      "icon": "home",
+      "url": "/d/sis-live-overview/sis-live-c2b7-overview",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "01 · Shared host: Nginx and OpenLiteSpeed services",
+      "description": "Index: 1 (Web Edge). Portal: shared host; these services can serve more than one site. Subsystem: web-server process state. Origin: Node Exporter reads systemd unit states. Termination: nginx.service and lshttpd.service are active. Frequency: Prometheus scrapes every 30 seconds. This does not confirm a request completed successfully.",
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "node_systemd_unit_state{name=~\"nginx.service|lshttpd.service\",state=\"active\"}",
+          "legendFormat": "{{name}} service state",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "02 · Admin portal: public page responds",
+      "description": "Index: 2 (Web Edge). Portal: Admin. Subsystem: public HTTPS entry. Origin: external Blackbox probe. Termination: HTTP 200 from https://admin.eagles.edu.vn/admin. Frequency: every 60 seconds. 1 means the public page answered as expected; 0 means the probe failed.",
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-website-http\",site=\"admin\"}",
+          "legendFormat": "Admin /admin HTTPS probe",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "03 · Shared host: Nginx configuration check",
+      "description": "Index: 3 (Web Edge). Portal: shared host. Subsystem: active Nginx configuration validity. Origin: the host dependency monitor runs Nginx configuration validation. Termination: the active Nginx configuration passes validation. Frequency: checked every 60 seconds; scraped every 30 seconds.",
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "site_dependency_nginx_config_valid{scope=\"shared_host\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "04 · Admin virtual host: OpenLiteSpeed requests per second",
+      "description": "Index: 4 (Web Edge). Portal: Admin virtual host only. Subsystem: OpenLiteSpeed per-vhost request rate. Origin: the LiteSpeed Prometheus Exporter reads the current /tmp/lshttpd/.rtreport core. Termination: request rate for admin.eagles.edu.vn. Frequency: exporter scraped every 30 seconds. Retained report snapshots and other virtual hosts are excluded.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "litespeed_requests_per_second_per_vhost{vhost=\"admin.eagles.edu.vn\",core=\"/tmp/lshttpd/.rtreport\"}",
+          "legendFormat": "Admin virtual-host requests/second",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "05 · Admin portal: external response time",
+      "description": "Index: 5 (Web Edge). Portal: Admin. Subsystem: public page response time. Origin: external HTTPS Blackbox probe. Termination: complete response from https://admin.eagles.edu.vn/admin. Frequency: every 60 seconds. This is end-to-end response time; it is not an Admin, Parent, or Student internal request timer.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{job=\"blackbox-website-http\",site=\"admin\"}",
+          "legendFormat": "Admin /admin response time (seconds)",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "06 · Live portals and Unattributed routes: HTTP responses",
+      "description": "Index: 6 (Web Edge). Portal: Admin, Parent, Student, and Unattributed routes shown as separate series. Subsystem: live Nginx request outcomes. Origin: request paths in the live Admin virtual-host access log. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; each value covers the last 5 minutes. Generic API paths are Unattributed unless their URL explicitly names a portal.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal,status_class) (sis_live_portal_http_requests_5m)",
+          "legendFormat": "{{portal}} · {{status_class}} responses",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "07 · Admin virtual host: OpenLiteSpeed cumulative requests",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "litespeed_total_requests_per_vhost{vhost=\"admin.eagles.edu.vn\",core=\"/tmp/lshttpd/.rtreport\"}",
+          "legendFormat": "Admin virtual-host total requests",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        }
+      },
+      "description": "Index: 7 (Web Edge). Portal: Admin virtual host only. Subsystem: cumulative per-vhost requests. Origin: the LiteSpeed Prometheus Exporter reads the current /tmp/lshttpd/.rtreport core. Termination: total requests reported for admin.eagles.edu.vn by that core. Frequency: exporter scraped every 30 seconds. The count can restart with the report core; it is not a five-minute count."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "08 · Live portal and unattributed HTTP errors",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal) (sis_live_portal_requests_5m{status_class=~\"4xx|5xx\"})",
+          "refId": "A",
+          "instant": true,
+          "legendFormat": "{{portal}} 4xx/5xx errors / 5 min"
+        }
+      ],
+      "description": "Index: 8 (Web Edge). Portal: Admin, Parent, Student, and Unattributed routes shown separately. Subsystem: client and server HTTP errors. Origin: request paths in the live Admin virtual-host access log. Termination: 4xx and 5xx response counts by portal label. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Generic API paths are Unattributed unless their URL explicitly names a portal."
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "09 · OpenLiteSpeed exporter: scrape status",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "litespeed_up",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 9 (Web Edge). Portal: monitoring service, not a portal. Subsystem: LiteSpeed exporter health. Origin: Prometheus scrapes the private exporter endpoint. Termination: litespeed_up reports whether the exporter could read LiteSpeed statistics. Frequency: every 30 seconds. This is exporter health, not the OpenLiteSpeed service state."
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "10 · OpenLiteSpeed exporter: scrape failures in 5 minutes",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "increase(litespeed_exporter_scrape_failures_total[5m]) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "Index: 10 (Web Edge). Portal: monitoring service, not a portal. Subsystem: LiteSpeed exporter collection errors. Origin: exporter failure counter. Termination: number of exporter failures over the last 5 minutes. Frequency: scraped every 30 seconds."
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

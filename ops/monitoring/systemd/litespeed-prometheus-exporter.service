@@ -1,0 +1,32 @@
+[Unit]
+Description=OpenLiteSpeed Prometheus Exporter (Docker bridge only)
+After=network-online.target lshttpd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+RuntimeDirectory=lsws-prometheus-exporter
+RuntimeDirectoryMode=0750
+ExecStart=/usr/local/lsws-prometheus-exporter/lsws-prometheus-exporter --metrics-service-addr=172.17.0.1:9936 --rtreport=/tmp/lshttpd/.rtreport --litespeed-pid-file=/tmp/lshttpd/lshttpd.pid --pid-directory=/run/lsws-prometheus-exporter --logtostderr
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+BindReadOnlyPaths=/tmp/lshttpd
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+ReadWritePaths=/run/lsws-prometheus-exporter
+
+[Install]
+WantedBy=multi-user.target

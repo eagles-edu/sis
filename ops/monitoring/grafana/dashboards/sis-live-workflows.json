@@ -1,0 +1,208 @@
+{
+  "uid": "sis-live-workflows",
+  "title": "SIS Live · News, Library and API Checks",
+  "tags": [
+    "sis",
+    "live"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "description": "Live Student News, Library New Words, exercise submission, and SIS-to-Moodle signals. HTTP response counts do not prove that a report or word was saved. Panel indices are local to this dashboard; hover over the information icon for source, scope, and frequency.",
+  "links": [
+    {
+      "title": "SIS Live Overview",
+      "type": "link",
+      "icon": "home",
+      "url": "/d/sis-live-overview/sis-live-c2b7-overview",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "01 · Student News: API requests by HTTP result",
+      "description": "Index: 1 (Workflows and Endpoints). Portal: explicit Admin, Parent, Student, or Unattributed request paths remain separate. Subsystem: Student News report and check routes. Origin: live Admin virtual-host access log; the aggregate preserves the portal label and does not retain raw paths. Termination: HTTP status class for each request. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. 2xx means the HTTP request succeeded, not that a report was approved or saved.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal, status_class) (sis_live_portal_endpoint_requests_5m{endpoint_group=\"student_news\"})",
+          "legendFormat": "{{portal}} · {{status_class}} Student News requests / 5 min",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "02 · Admin Library: Dictionary Builder provider check",
+      "description": "Index: 2 (Workflows and Endpoints). Portal: Admin. Subsystem: Library Dictionary Builder provider availability, used by New Words tooling. Origin: live read-only provider preview from the vendor-health monitor. Termination: whether each configured source is available in that preview. Frequency: every 15 minutes. This does not count Student Library New Words saves.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sis_live_library_dictionary_builder_check_success{environment=\"live\"}",
+          "legendFormat": "{{instance}} · Dictionary Builder sources available",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "03 · SIS to Moodle: health endpoint",
+      "description": "Index: 3 (Workflows and Endpoints). Portal: server-side SIS–Moodle integration; not one of the three portal pages. Subsystem: configured Moodle health endpoint. Origin: live vendor-health monitor HTTP check. Termination: configured endpoint availability. Frequency: every 15 minutes. This is endpoint health, not Moodle user provisioning success.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sis_external_service_available{environment=\"live\",service=\"moodle_endpoint\"}",
+          "legendFormat": "Moodle health endpoint status",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "04 · SIS to Moodle: health-check response time",
+      "description": "Index: 4 (Workflows and Endpoints). Portal: server-side SIS–Moodle integration. Subsystem: Moodle health endpoint latency. Origin: live vendor-health monitor HTTP check. Termination: time until the configured endpoint responds. Frequency: every 15 minutes. It does not time individual user-provisioning requests.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "sis_external_service_check_duration_seconds{environment=\"live\",service=\"moodle_endpoint\"}",
+          "legendFormat": "Moodle health check time (seconds)",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "05 · Exercise submission API: expected GET response",
+      "description": "Index: 5 (Workflows and Endpoints). Portal: Unattributed endpoint; callers may include Student Portal or Moodle. Subsystem: exercise submission endpoint method guard. Origin: external HTTPS GET probe to the live endpoint. Termination: expected HTTP 405 response. Frequency: every 60 seconds. This check does not attribute requests to a portal.",
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-website-api\",site=\"admin\",check=\"sis-api\"}",
+          "legendFormat": "Exercise submission GET probe",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "06 · Grammar-related URLs: HTTP requests, not check results",
+      "description": "Index: 6 (Workflows and Endpoints). Portal: Student News grammar feature, but portal attribution is not included in this metric. Subsystem: grammar-related URL requests. Origin: live Admin virtual-host access log; this fixed group matches URLs containing grammar or language-tool. Termination: HTTP response class. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. It does not count LanguageTool calls or individual grammar results; the Student News check route is grouped with Student News.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal, status_class) (sis_live_portal_endpoint_requests_5m{endpoint_group=\"grammar_check\"})",
+          "legendFormat": "{{portal}} · {{status_class}} grammar-related URL requests / 5 min",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "07 · Admin Library: Dictionary Builder check time",
+      "description": "Index: 7 (Workflows and Endpoints). Portal: Admin. Subsystem: live read-only Library Dictionary Builder provider preview. Origin: vendor-health monitor. Termination: elapsed time to complete the preview check. Frequency: every 15 minutes. This is not the duration of a Student Library New Words save.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "sis_live_library_dictionary_builder_check_duration_seconds{environment=\"live\"}",
+          "legendFormat": "Dictionary Builder preview time (seconds)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "08 · Exercise and Moodle user routes: HTTP requests",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal, endpoint_group, status_class) (sis_live_portal_endpoint_requests_5m{endpoint_group=~\"exercise_submission|moodle_user\"})",
+          "legendFormat": "{{portal}} · {{endpoint_group}} · {{status_class}} responses / 5 min",
+          "refId": "A"
+        }
+      ],
+      "description": "Index: 8 (Workflows and Endpoints). Portal: caller portal is not recorded in this endpoint-group metric. Subsystem: exercise submission and Moodle user/provisioning routes. Origin: live Admin virtual-host access log, grouped by fixed URL function and response class. Termination: HTTP status class for each request. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. These are route responses, not completed submissions or provisioning outcomes."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "09 · Student Library New Words: endpoint HTTP results",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal, status_class) (sis_live_portal_endpoint_requests_5m{endpoint_group=\"library_new_words\"})",
+          "legendFormat": "{{portal}} · {{status_class}} New Words requests / 5 min",
+          "refId": "A"
+        }
+      ],
+      "description": "Index: 9 (Workflows and Endpoints). Portal: Student Library New Words feature; portal attribution is not carried in the endpoint-group metric. Subsystem: New Words and Library routes. Origin: live Admin virtual-host access log; the group matches URLs containing new-words or /library. Termination: HTTP status class. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. 2xx means the HTTP request succeeded, not that a word was saved."
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

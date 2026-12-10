@@ -1,0 +1,426 @@
+{
+  "uid": "sis-live-portals",
+  "title": "SIS Live · Admin, Parent and Student Portals",
+  "tags": [
+    "sis",
+    "live"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "description": "Live Admin, Parent, and Student portal metrics stay in separate portal series. Only explicit portal routes are attributed; generic API routes are marked Unattributed. Visitor estimates use access-log browser/network signatures scoped separately per portal.",
+  "links": [
+    {
+      "title": "SIS Live Overview",
+      "type": "link",
+      "icon": "home",
+      "url": "/d/sis-live-overview/sis-live-c2b7-overview",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "01 · Admin portal: requests by HTTP result",
+      "description": "Index: 1 (Portal Analytics). Portal: Admin. Subsystem: HTTP requests and response classes. Origin: live Admin virtual-host access log, /, /admin, and /sis-admin routes only. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Other and generic API paths remain Unattributed.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (status_class) (sis_live_portal_requests_5m{portal=\"admin\"})",
+          "legendFormat": "{{status_class}} responses / 5 min",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "02 · Parent portal: requests by HTTP result",
+      "description": "Index: 2 (Portal Analytics). Portal: Parent. Subsystem: HTTP requests and response classes. Origin: live access-log requests whose path begins /parent or /api/parent. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Other and generic API paths remain Unattributed.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (status_class) (sis_live_portal_requests_5m{portal=\"parent\"})",
+          "legendFormat": "{{status_class}} responses / 5 min",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "03 · Student portal: requests by HTTP result",
+      "description": "Index: 3 (Portal Analytics). Portal: Student. Subsystem: HTTP requests and response classes. Origin: live access-log requests whose path begins /student or /api/student. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Other and generic API paths remain Unattributed.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (status_class) (sis_live_portal_requests_5m{portal=\"student\"})",
+          "legendFormat": "{{status_class}} responses / 5 min",
+          "refId": "A",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "04 · Admin portal: authentication guard",
+      "description": "Index: 4 (Portal Analytics). Portal: Admin. Subsystem: session-authentication route guard. Origin: external HTTPS GET to /api/admin/auth/session without a session cookie. Termination: expected HTTP 401 response. Frequency: every 60 seconds. 1 means the unauthenticated request was rejected as expected; it does not test a signed-in account.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 7
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-admin-auth-api\",site=\"admin\",check=\"auth-guard\"}",
+          "legendFormat": "Admin authentication guard",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "05 · Exercise submission API: expected GET response",
+      "description": "Index: 5 (Portal Analytics). Portal: Unattributed endpoint. Subsystem: exercise-submission HTTP method guard. Origin: external HTTPS GET to the live endpoint. Termination: expected HTTP 405 response. Frequency: every 60 seconds. This endpoint can be called by different clients, so it is not assigned to a portal.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 7
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-website-api\",site=\"admin\",check=\"sis-api\"}",
+          "legendFormat": "Exercise submission GET probe",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "06 · Approximate unique visitors (24 hours)",
+      "description": "Index: 6 (Portal Analytics). Portal: Admin, Parent, and Student, counted separately. Subsystem: approximate visitor totals. Origin: live access-log page requests on each portal path; a short-lived in-memory signature combines client network address and browser user-agent, with the portal included so signatures cannot join portals. Termination: distinct signatures in the rolling 24-hour log window. Frequency: recalculated every 60 seconds. This estimates browser/network combinations, not verified people; users behind the same address and browser may combine, while address or browser changes may split one visitor. Raw addresses and user-agent strings are not written to Prometheus.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 7
+      },
+      "targets": [
+        {
+          "expr": "sis_live_portal_unique_visitors_24h",
+          "legendFormat": "{{portal}} portal",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "07 · Admin portal: external page response time",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{job=\"blackbox-website-http\",site=\"admin\"}",
+          "legendFormat": "Admin /admin response time (seconds)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "description": "Index: 7 (Portal Analytics). Portal: Admin public entry. Subsystem: externally observed page response time and availability. Origin: local blackbox probe to the live Admin page. Termination: completed HTTPS response. Frequency: every 60 seconds. This is not per-user visit duration."
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "08 · Visits by portal and local start hour",
+      "description": "Index: 8 (Portal Analytics). Portal: Admin, Parent, and Student shown as separate series. Subsystem: time-of-day visit pattern. Origin: first explicit portal page request in each inferred visit, using the access-log timezone (Asia/Ho_Chi_Minh). Termination: visits grouped by local start hour; a new visit starts after 30 minutes without a page request. Frequency: rolling 24 hours, refreshed every 60 seconds.",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sis_live_portal_visits_by_start_hour_24h",
+          "legendFormat": "{{portal}} · {{hour}}:00",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "always",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "09 · Visitors by browser and portal",
+      "description": "Index: 9 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: browser-family distribution. Origin: browser family parsed from user-agent strings in explicit portal page requests. Termination: approximate distinct browser/network signatures in the rolling 24-hour window. Frequency: refreshed every 60 seconds. User-agent strings are not exported.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal, browser) (sis_live_portal_unique_visitors_by_browser_24h)",
+          "legendFormat": "{{portal}} · {{browser}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "always",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "10 · Visitors by device and portal",
+      "description": "Index: 10 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: device-class distribution. Origin: desktop/mobile/tablet classification from user-agent strings on explicit portal page requests. Termination: approximate distinct browser/network signatures in the rolling 24-hour window. Frequency: refreshed every 60 seconds. Device class is inferred, not verified hardware identity.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 26
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal, device) (sis_live_portal_unique_visitors_by_device_24h)",
+          "legendFormat": "{{portal}} · {{device}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "always",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "11 · Observed visit span: median",
+      "description": "Index: 11 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: median observed span between page requests. Origin: explicit portal page-request timestamps grouped into visits after a 30-minute inactivity gap. Termination: first-to-last page request span; a single-page visit has no measurable dwell time and is excluded. Frequency: rolling 24 hours, refreshed every 60 seconds. This is a request-span estimate, not time spent with a page visible.",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 35
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (portal, le) (sis_live_portal_visit_duration_24h_bucket))",
+          "legendFormat": "{{portal}} median observed span",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "12 · Single-request visits without measurable duration",
+      "description": "Index: 12 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: visits with only one page request. Origin: explicit portal page requests grouped by a 30-minute inactivity gap. Termination: one-request visit; access logs cannot reveal how long that page stayed open. Frequency: rolling 24 hours, refreshed every 60 seconds.",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 35
+      },
+      "targets": [
+        {
+          "expr": "sis_live_portal_single_request_visits_24h",
+          "legendFormat": "{{portal}} single-request visits",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "13 · Live access-log coverage",
+      "description": "Index: 13 (Portal Analytics). Portal: live Admin virtual-host log source. Subsystem: retained-log time coverage for the 24-hour visitor estimates. Origin: oldest timestamp found in the current and rotated live access logs. Termination: seconds available, capped at 24 hours. Frequency: recalculated every 60 seconds. Values below 86,400 seconds mean 24-hour visitor and visit totals may be incomplete.",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "targets": [
+        {
+          "expr": "sis_live_portal_analytics_log_coverage_seconds",
+          "legendFormat": "seconds of retained coverage",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 86400
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

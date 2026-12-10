@@ -64,7 +64,7 @@ Persistent Docker volumes:
 | blackbox-exporter | `http://127.0.0.1:9115` | Public HTTP(S) probe metrics |
 | Security Overview | `http://127.0.0.1:3030/d/host-security-overview` | Local CrowdSec/Fail2ban status and active banned-address table |
 
-All endpoints are bound to loopback. They are not public web services and should remain behind SSH access or an authenticated internal reverse proxy.
+Grafana, Prometheus, Alertmanager, cAdvisor, node-exporter, process-exporter, and blackbox-exporter are bound to loopback. The LiteSpeed exporter is the only host-side exception: it binds only to the Docker bridge address `172.17.0.1:9936` so Prometheus can scrape it, with no published or public listener. Keep the monitoring UI and APIs behind SSH access or an authenticated internal reverse proxy.
 
 ## Host Security Overview
 
@@ -82,6 +82,24 @@ systemctl start eagles-security-metrics.service
 curl -fsS http://127.0.0.1:9100/metrics | grep '^eagles_security_'
 curl -fsS http://127.0.0.1:3030/api/health
 ```
+
+## Live SIS Dashboard Set
+
+The local Grafana **SIS** folder provisions a live-only SIS dashboard set from `ops/monitoring/grafana/dashboards/sis-live-*.json`. The compact **SIS Live · Overview** links to **Web Edge**, **Portal Analytics**, **Workflows and Endpoints**, and the existing **Live Subsystem Report**. The live overview includes the live Admin nightly browser smoke check and excludes test-mirror nightly results.
+
+The set reuses the existing Blackbox, Node Exporter, cAdvisor, Alertmanager, dependency monitor, and live read-only smoke metrics; no Grafana plugin, Redis exporter, or PostgreSQL exporter is needed for the current checks. A root-owned one-minute `sis-live-portal-traffic.timer` reads only the live Admin virtual-host access logs. Explicit `/admin` or `/sis-admin`, `/parent` or `/api/parent`, and `/student` or `/api/student` paths remain in separate portal series; `/` is the Admin portal redirect. Generic API and other unrecognized paths are labeled `unattributed`; the collector does not guess ownership from a referrer. Endpoint-group metrics also retain the portal label, so workflow counts stay separate. The collector publishes rolling five-minute request counts and approximate rolling 24-hour visitor and visit aggregates. Visitor signatures combine the trusted client address and browser user-agent in process memory, include the portal in the signature, and are never written to Prometheus; raw IP addresses, concrete URLs, query strings, user-agent strings, and account identities are not exported. Counts estimate distinct browser/network signatures, not verified people: people behind the same address using the same browser may be combined, while address or browser changes may split one person. Browser and device classes are user-agent estimates. Visits start from explicit portal page requests with a 30-minute inactivity split; duration is only the first-to-last page-request span, and single-request visits have no measurable dwell time. The Portal Analytics dashboard shows live-log coverage so incomplete 24-hour windows are visible. Current measurements also include external availability and latency, systemd service state, shared-host CPU/memory, authenticated PostgreSQL and Redis health, live authenticated student-write counts/latency when writes occur, and the live Admin nightly smoke check. Alert notification counters are distinct from end-to-end receipt proof.
+
+OpenLiteSpeed uses the official v0.2.1 exporter as a system service bound only to the host Docker bridge address `172.17.0.1:9936`, reachable from the local Prometheus container through `host.docker.internal`; it has no published/public port. The Prometheus diagnostics target is enabled. The edge dashboard filters OpenLiteSpeed per-vhost request rate and cumulative totals to `admin.eagles.edu.vn` and the current `/tmp/lshttpd/.rtreport` core, excluding retained report snapshots. The exporter does not expose per-vhost HTTP status-error counts, so the dashboard pairs its traffic with aggregate Nginx request/error counts and labels exporter health separately. Shared OpenLiteSpeed throughput and connection metrics are excluded because they cannot be attributed to live SIS. Coverage gaps remain visible: the current live Nginx virtual-host log format does not include request timing, so portal-specific latency is not measured; HTTP request status counts do not prove business-level News workflow completion. The traffic collector provides separate, portal-labeled request/error counts for fixed News, grammar, Library New Words, exercise-submission, and Moodle user endpoint groups without retaining the route path. Generic endpoints remain Unattributed. The workflow dashboard uses existing live Library Dictionary Builder and Moodle endpoint feeds. These panels do not prove student workflow success or notification receipt.
+
+### Grafana quick sheet
+
+- **Open:** Grafana is at `http://127.0.0.1:3030`; remote access uses the SSH tunnel above and the local monitoring account. Open **SIS Live · Overview** first. Its links open the Web Edge, Portal Analytics, Workflows and Endpoints, and Live Subsystem Report dashboards. Test-mirror dashboards remain separate.
+- **Time and refresh:** the Live dashboards default to 24 hours and refresh every 30 seconds. Use the top-right time picker to switch to **Last 5 minutes** for current request activity or back to **Last 24 hours** for visitor summaries. Use the refresh control to refresh now or pause while inspecting.
+- **Zoom/reset:** drag over a time-series chart to zoom into a period. To reset the view, choose the desired range again in the top-right picker. Click a hidden legend label to show that series again.
+- **Save layout:** dashboards are provisioned from `ops/monitoring/grafana/dashboards/` and file changes reload every 30 seconds. The provisioned source files are authoritative; the local Grafana user interface does not save layout changes back into those files. Edit the dashboard JSON in the repository for lasting panel moves, sizes, titles, or queries. Refresh the page to return to the provisioned layout. See [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/).
+- **Read panels:** hover over values and read each panel's information tooltip. The **Index** is the panel number within that dashboard; **Portal** names the SIS portal or separate Unattributed bucket; **Subsystem** names the part being measured; **Origin** says where the signal starts; **Termination** says what result is counted; **Frequency** says how often it is collected or refreshed. Admin, Parent, and Student series remain separate. **Unattributed** means a generic route cannot be assigned to one portal from its path; the collector does not guess.
+- **Visitor limits:** visitor totals are approximate client-address/browser signatures, not verified people. Users behind the same address and browser may combine; address or browser changes may split one person. One-request visits have no measurable duration. Check **Live access-log coverage** before relying on a full 24-hour count.
+- **Alerts and plugins:** a dashboard status does not prove a person received an alert; inspect the notification route and delivery evidence independently. No additional Grafana plugin is needed; these dashboards use built-in Stat, Time series, and Bar chart panels.
 
 ## Domain Layer Dashboards
 
@@ -812,7 +830,7 @@ tools/monitoring-diagnostics.sh redis off
 tools/monitoring-diagnostics.sh litespeed off
 ```
 
-`litespeed on` requires the official LiteSpeed Prometheus Exporter already listening privately on `127.0.0.1:9936`; the helper fails closed when it is absent. The Redis exporter is also loopback-only and takes its address from `SIS_REDIS_EXPORTER_ADDR` if Redis is not on the default local address.
+`litespeed on` requires the official LiteSpeed Prometheus Exporter already listening on its private collector address; the live SIS installation binds it to Docker bridge host address `172.17.0.1:9936`, and the helper fails closed when it is absent. The Redis exporter is also loopback-only and takes its address from `SIS_REDIS_EXPORTER_ADDR` if Redis is not on the default local address.
 
 Restart only the monitoring stack:
 

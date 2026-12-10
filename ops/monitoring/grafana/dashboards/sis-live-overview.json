@@ -1,0 +1,524 @@
+{
+  "uid": "sis-live-overview",
+  "title": "SIS Live · Overview",
+  "tags": [
+    "sis",
+    "live",
+    "overview"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Nginx and OpenLiteSpeed",
+      "type": "link",
+      "icon": "external link",
+      "url": "/d/sis-live-edge/sis-live-c2b7-web-edge",
+      "keepTime": true
+    },
+    {
+      "title": "Admin, Parent and Student portals",
+      "type": "link",
+      "icon": "external link",
+      "url": "/d/sis-live-portals/sis-live-c2b7-portal-analytics",
+      "keepTime": true
+    },
+    {
+      "title": "News, Library and SIS endpoints",
+      "type": "link",
+      "icon": "external link",
+      "url": "/d/sis-live-workflows/sis-live-c2b7-workflows-and-endpoints",
+      "keepTime": true
+    },
+    {
+      "title": "Nightly live subsystem report",
+      "type": "link",
+      "icon": "graph-bar",
+      "url": "/d/sis-live-nightly-report/sis-live-c2b7-nightly-subsystem-report",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "01 · Admin portal: public page",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-website-http\",site=\"admin\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 1 (Overview). Portal: Admin. Subsystem: public web entry. Origin: external HTTPS availability probe. Termination: HTTP 200 from https://admin.eagles.edu.vn/admin. Frequency: every 60 seconds. Meaning: 1 means the page answered as expected; 0 means the probe failed."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "02 · Exercise submission API: expected GET response",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-website-api\",site=\"admin\",check=\"sis-api\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 2 (Overview). Portal: Unattributed endpoint; callers can originate from more than one portal or external integration. Subsystem: exercise submission method guard. Origin: external HTTPS GET probe to /api/exercise-submission. Termination: expected HTTP 405 response. Frequency: every 60 seconds. This health probe does not assign traffic to a portal."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "03 · Live SIS Node.js API: service running",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"}",
+          "refId": "A",
+          "instant": true,
+          "legendFormat": "Node.js API service"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 3 (Overview). Portal: shared by Admin, Parent, and Student. Subsystem: live SIS API process. Origin: Node Exporter reads the host systemd service state. Termination: exercise-mailer.service is active. Frequency: Prometheus scrapes every 30 seconds. This is process state, not an application transaction check."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "04 · Live SIS database: PostgreSQL query",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "site_dependency_status{environment=\"live\",domain=\"admin.eagles.edu.vn\",dependency=\"sis-postgres\",check=\"authenticated-select-1\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "FAIL",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 4 (Overview). Portal: shared SIS database. Subsystem: PostgreSQL connection health. Origin: the live dependency monitor uses the live-owned database credentials. Termination: authenticated SELECT 1 completes against sis-postgres. Frequency: checked every 60 seconds; Prometheus scrapes every 30 seconds. This does not report database capacity or query performance."
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "05 · Live SIS Redis roles: app, sessions, cache",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(site_dependency_status{environment=\"live\",domain=\"admin.eagles.edu.vn\",dependency=~\"sis-(app|sessions|cache)\",check=\"authenticated-ping\"})",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "3": {
+                  "text": "3 / 3",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 5 (Overview). Portal: shared by Admin, Parent, and Student. Subsystem: Redis app, session, and cache connections. Origin: the live dependency monitor authenticates and pings each configured role. Termination: the three Redis PING checks respond. Frequency: checked every 60 seconds; Prometheus scrapes every 30 seconds."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "06 · Live Admin nightly browser check",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sis_live_admin_smoke_success{environment=\"live\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "FAIL",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "PASS",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 6 (Overview). Portal: Admin. Subsystem: read-only Admin entry smoke check. Origin: the nightly browser monitor opens the public /admin page without signing in. Termination: the login page and its expected controls render. Frequency: once nightly; the result is scraped every 30 seconds. This does not exercise authenticated workflows."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "07 · Admin portal: public availability and response time",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"blackbox-website-http\",site=\"admin\"}",
+          "legendFormat": "Admin page availability",
+          "refId": "A"
+        },
+        {
+          "expr": "probe_duration_seconds{job=\"blackbox-website-http\",site=\"admin\"}",
+          "legendFormat": "Admin page response time (seconds)",
+          "refId": "B"
+        }
+      ],
+      "description": "Index: 7 (Overview). Portal: Admin. Subsystem: external public-page check. Origin: external HTTPS probe. Termination: response from https://admin.eagles.edu.vn/admin. Frequency: every 60 seconds. Availability is 1 or 0; response time includes the network, TLS, web edge, and page response, not only Node.js processing."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "08 · Admin API: authenticated student-record writes",
+      "description": "Index: 8 (Overview). Portal: Admin. Subsystem: authenticated student profile, enrollment, and attendance writes. Origin: the SIS API records completed requests after the cookie-session and Admin write-role checks. Termination: each write response and its HTTP status. Frequency: event-driven counters, scraped every 30 seconds; graph uses a 5-minute rate. Empty data means no matching writes were observed in the selected range.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(sis_admin_student_write_requests_total{environment=\"production\"}[5m]))",
+          "legendFormat": "Authenticated writes/second",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(sis_admin_student_write_requests_total{environment=\"production\",status!~\"2..\"}[5m]))",
+          "legendFormat": "Non-2xx writes/second",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "09 · Admin API: student-record write time",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(sis_admin_student_write_request_duration_seconds_sum{environment=\"production\"}[10m])) / sum(rate(sis_admin_student_write_request_duration_seconds_count{environment=\"production\"}[10m]))",
+          "legendFormat": "Mean write time (seconds)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No live authenticated writes in range"
+        }
+      },
+      "description": "Index: 9 (Overview). Portal: Admin. Subsystem: authenticated student profile and attendance write duration. Origin: SIS API request timing after session and role checks. Termination: the write response. Frequency: event-driven measurements, scraped every 30 seconds; mean calculated over 10 minutes. No value means no measured writes, not zero-second latency."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "10 · Shared host: CPU use and available memory",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 11
+      },
+      "targets": [
+        {
+          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))",
+          "legendFormat": "Host CPU busy (%)",
+          "refId": "A"
+        },
+        {
+          "expr": "100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes",
+          "legendFormat": "Host memory available (%)",
+          "refId": "B"
+        }
+      ],
+      "description": "Index: 10 (Overview). Portal: shared host; not specific to Admin, Parent, or Student. Subsystem: host resources. Origin: Node Exporter reads Linux CPU and memory counters. Termination: host-wide CPU busy and memory available percentages. Frequency: every 30 seconds. These values are not per-SIS-container measurements."
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "11 · Alertmanager: successful sends in 24 hours",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(alertmanager_notifications_total[24h]))",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "Index: 11 (Overview). Portal: all alerts routed by the local monitoring stack. Subsystem: Alertmanager notification attempts. Origin: Alertmanager counters scraped by Prometheus. Termination: notification sends that returned success to the configured receiver integration. Frequency: scraped every 30 seconds; total covers the last 24 hours. It cannot confirm that a person received or read a notification."
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "12 · Alertmanager: failed sends in 24 hours",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(alertmanager_notifications_failed_total[24h])) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 12 (Overview). Portal: all alerts routed by the local monitoring stack. Subsystem: Alertmanager notification failures. Origin: Alertmanager failure counter scraped by Prometheus. Termination: send attempts reported as failed by the receiver integration. Frequency: scraped every 30 seconds; total covers the last 24 hours. It cannot confirm recipient receipt."
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "13 · Live SIS and shared host: firing alerts",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "(sum(ALERTS{alertstate=\"firing\",alertname=~\"ExternalPublicWebsite.*|PublicWebsite.*\",domain=\"admin.eagles.edu.vn\"}) or vector(0)) + (sum(ALERTS{alertstate=\"firing\",alertname=~\"SiteSIS.*|AdminAuthentication.*\",domain=\"admin.eagles.edu.vn\"}) or vector(0)) + (sum(ALERTS{alertstate=\"firing\",alertname=~\"SiteDependency.*\",environment=\"live\",domain=\"admin.eagles.edu.vn\"}) or vector(0)) + (sum(ALERTS{alertstate=\"firing\",alertname=~\"LiveAdminSmoke.*|SISLivePortalTraffic.*\",environment=\"live\"}) or vector(0)) + (sum(ALERTS{alertstate=\"firing\",alertname=~\"NginxConfigurationInvalid|NodeExporterUnavailable|NginxServiceDown|OpenLiteSpeedServiceDown|SISLiveApiServiceDown|HostCpuHigh|HostMemoryLow\"}) or vector(0))",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 13 (Overview). Portal: live Admin and shared SIS services. Subsystem: public Admin availability, live SIS dependencies and smoke checks, shared web/API services, and host pressure. Origin: Prometheus alert rules. Termination: current firing alert series. Frequency: alert rules evaluate every 30 seconds. Open the alerting page for alert names and details."
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "14 · Alertmanager: monitoring connection",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"alertmanager\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Index: 14 (Overview). Portal: local monitoring stack. Subsystem: Prometheus scrape of Alertmanager. Origin: Prometheus checks the Alertmanager metrics endpoint. Termination: the endpoint is scrapeable. Frequency: every 30 seconds. This shows monitor connectivity, not notification receipt."
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "15 · Admin, Parent, and Student portals: request and error rate",
+      "description": "Index: 15 (Overview). Portal: live Admin, Parent, and Student traffic shown in separate series, with Unattributed paths kept separate. Subsystem: aggregate HTTP request and error rate. Origin: local live access-log collector; only explicit /admin or /sis-admin, /parent or /api/parent, and /student or /api/student paths are assigned to a portal. Termination: logged HTTP responses grouped by status class. Frequency: collector runs every 60 seconds; the chart shows rolling 5-minute rates. Counts are requests, not people. Generic API endpoints are Unattributed and are not assigned from referrer or guessed portal ownership.",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "targets": [
+        {
+          "expr": "sum by (portal) (sis_live_portal_http_requests_5m) / 300",
+          "legendFormat": "{{portal}} requests/second",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (portal) (sis_live_portal_http_requests_5m{status_class=~\"4xx|5xx\"}) / 300",
+          "legendFormat": "{{portal}} 4xx/5xx responses/second",
+          "refId": "B"
+        }
+      ]
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "Live SIS status for the Admin portal and shared SIS services. Panel indices are local to this dashboard; hover over the information icon for source, scope, and frequency."
+}
