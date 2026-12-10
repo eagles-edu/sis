@@ -8,7 +8,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": {
     "from": "now-24h",
@@ -384,7 +384,39 @@
           "instant": true
         }
       ],
-      "description": "Index: 11 (Overview). Portal: all alerts routed by the local monitoring stack. Subsystem: Alertmanager notification attempts. Origin: Alertmanager counters scraped by Prometheus. Termination: notification sends that returned success to the configured receiver integration. Frequency: scraped every 30 seconds; total covers the last 24 hours. It cannot confirm that a person received or read a notification."
+      "description": "Index: 11 (Overview). Portal: all alerts routed by the local monitoring stack. Subsystem: successful Alertmanager notification attempts. Origin: Alertmanager counters scraped by Prometheus. Termination: notifications whose configured receiver integration returned success. Frequency: scraped every 30 seconds; total covers the last 24 hours. The count is volume, not a failure threshold or proof that a person received the notification.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value"
+      }
     },
     {
       "id": 12,
@@ -405,6 +437,9 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [
             {
               "type": "value",
@@ -415,10 +450,39 @@
                 }
               }
             }
-          ]
-        }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
       },
-      "description": "Index: 12 (Overview). Portal: all alerts routed by the local monitoring stack. Subsystem: Alertmanager notification failures. Origin: Alertmanager failure counter scraped by Prometheus. Termination: send attempts reported as failed by the receiver integration. Frequency: scraped every 30 seconds; total covers the last 24 hours. It cannot confirm recipient receipt."
+      "description": "Index: 12 (Overview). Portal: all alerts routed by the local monitoring stack. Subsystem: failed Alertmanager notification attempts. Origin: Alertmanager failure counters scraped by Prometheus. Termination: green at zero failures; red when one or more sends fail. Frequency: scraped every 30 seconds; total covers the last 24 hours. A zero failure count does not confirm recipient receipt.",
+      "options": {
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value"
+      }
     },
     {
       "id": 13,
