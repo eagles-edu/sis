@@ -5,7 +5,7 @@
     "sis",
     "live"
   ],
-  "timezone": "browser",
+  "timezone": "Asia/Ho_Chi_Minh",
   "schemaVersion": 39,
   "version": 2,
   "refresh": "30s",
@@ -190,45 +190,483 @@
     },
     {
       "id": 8,
-      "type": "barchart",
-      "title": "08 · Visits by portal and local start hour",
-      "description": "Index: 8 (Portal Analytics). Portal: Admin, Parent, and Student shown as separate series. Subsystem: time-of-day visit pattern. Origin: first explicit portal page request in each inferred visit, using the access-log timezone (Asia/Ho_Chi_Minh). Termination: visits grouped by local start hour; a new visit starts after 30 minutes without a page request. Frequency: rolling 24 hours, refreshed every 60 seconds.",
+      "type": "xychart",
+      "title": "08 · Admin portal: successful logins by local start hour",
+      "description": "Index: 8 (Portal Analytics). Portal: Admin portal. Subsystem: successful portal authentication. Origin: POST login request to this portal’s own login endpoint, from the live Admin virtual-host access log. Termination: one login only when the response is 2xx; failed authentication is excluded. X-axis: local start hour 00–23 in Asia/Ho_Chi_Minh. Y-axis: successful login count. Frequency: refreshed every 60 seconds. Day of week filters the sample dates. Mean is average logins per eligible complete day; Range is maximum minus minimum; Mode is the most frequent hourly count, with the lower count used when tied; All 21 days plots each available complete date separately. A date qualifies only when access-log records occur within 15 minutes of both local midnight boundaries; see login history coverage for the number available out of 21.",
       "gridPos": {
-        "h": 8,
-        "w": 24,
+        "h": 18,
+        "w": 8,
         "x": 0,
         "y": 18
       },
       "targets": [
         {
-          "expr": "sis_live_portal_visits_by_start_hour_24h",
-          "legendFormat": "{{portal}} · {{hour}}:00",
+          "expr": "sum by (hour, date) (sis_live_portal_logins_by_local_start_hour_21d{portal=\"admin\",weekday=\"$weekday\",statistic=\"$statistic\"})",
+          "legendFormat": "{{date}}|{{hour}}",
           "refId": "A",
-          "instant": true
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "seriesToRows",
+          "options": {}
+        },
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Metric",
+            "format": "regexp",
+            "regexp": "(?<date>[^|]+)\\|(?<hour>[0-9]{2})",
+            "replaceAll": false
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "hour",
+                "destinationType": "number"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "hour": {
+                "operation": "groupby"
+              },
+              "date": {
+                "operation": "groupby"
+              },
+              "Value": {
+                "aggregations": [
+                  "last"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "date",
+            "rowField": "hour",
+            "valueField": "Value (last)"
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "decimals": 1,
+          "custom": {
+            "axisLabel": "Successful logins (n)",
+            "axisPlacement": "auto",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "show": "lines",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "pointStrokeWidth": 1,
+            "fillOpacity": 0,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hour\\date"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Local hour (Ho Chi Minh)"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0,
-        "showValue": "always",
-        "stacking": "none",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
+        "mapping": "auto",
+        "series": [
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            }
+          }
+        ],
         "legend": {
           "showLegend": true,
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
         }
-      }
+      },
+      "pluginVersion": "12.1.1"
+    },
+    {
+      "id": 14,
+      "type": "xychart",
+      "title": "08 · Parent portal: successful logins by local start hour",
+      "description": "Index: 8 (Portal Analytics). Portal: Parent portal. Subsystem: successful portal authentication. Origin: POST login request to this portal’s own login endpoint, from the live Admin virtual-host access log. Termination: one login only when the response is 2xx; failed authentication is excluded. X-axis: local start hour 00–23 in Asia/Ho_Chi_Minh. Y-axis: successful login count. Frequency: refreshed every 60 seconds. Day of week filters the sample dates. Mean is average logins per eligible complete day; Range is maximum minus minimum; Mode is the most frequent hourly count, with the lower count used when tied; All 21 days plots each available complete date separately. A date qualifies only when access-log records occur within 15 minutes of both local midnight boundaries; see login history coverage for the number available out of 21.",
+      "gridPos": {
+        "h": 18,
+        "w": 8,
+        "x": 8,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum by (hour, date) (sis_live_portal_logins_by_local_start_hour_21d{portal=\"parent\",weekday=\"$weekday\",statistic=\"$statistic\"})",
+          "legendFormat": "{{date}}|{{hour}}",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "seriesToRows",
+          "options": {}
+        },
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Metric",
+            "format": "regexp",
+            "regexp": "(?<date>[^|]+)\\|(?<hour>[0-9]{2})",
+            "replaceAll": false
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "hour",
+                "destinationType": "number"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "hour": {
+                "operation": "groupby"
+              },
+              "date": {
+                "operation": "groupby"
+              },
+              "Value": {
+                "aggregations": [
+                  "last"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "date",
+            "rowField": "hour",
+            "valueField": "Value (last)"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 1,
+          "custom": {
+            "axisLabel": "Successful logins (n)",
+            "axisPlacement": "auto",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "show": "lines",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "pointStrokeWidth": 1,
+            "fillOpacity": 0,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hour\\date"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Local hour (Ho Chi Minh)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "auto",
+        "series": [
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1"
+    },
+    {
+      "id": 15,
+      "type": "xychart",
+      "title": "08 · Student portal: successful logins by local start hour",
+      "description": "Index: 8 (Portal Analytics). Portal: Student portal. Subsystem: successful portal authentication. Origin: POST login request to this portal’s own login endpoint, from the live Admin virtual-host access log. Termination: one login only when the response is 2xx; failed authentication is excluded. X-axis: local start hour 00–23 in Asia/Ho_Chi_Minh. Y-axis: successful login count. Frequency: refreshed every 60 seconds. Day of week filters the sample dates. Mean is average logins per eligible complete day; Range is maximum minus minimum; Mode is the most frequent hourly count, with the lower count used when tied; All 21 days plots each available complete date separately. A date qualifies only when access-log records occur within 15 minutes of both local midnight boundaries; see login history coverage for the number available out of 21.",
+      "gridPos": {
+        "h": 18,
+        "w": 8,
+        "x": 16,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum by (hour, date) (sis_live_portal_logins_by_local_start_hour_21d{portal=\"student\",weekday=\"$weekday\",statistic=\"$statistic\"})",
+          "legendFormat": "{{date}}|{{hour}}",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "seriesToRows",
+          "options": {}
+        },
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Metric",
+            "format": "regexp",
+            "regexp": "(?<date>[^|]+)\\|(?<hour>[0-9]{2})",
+            "replaceAll": false
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "hour",
+                "destinationType": "number"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "hour": {
+                "operation": "groupby"
+              },
+              "date": {
+                "operation": "groupby"
+              },
+              "Value": {
+                "aggregations": [
+                  "last"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "date",
+            "rowField": "hour",
+            "valueField": "Value (last)"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 1,
+          "custom": {
+            "axisLabel": "Successful logins (n)",
+            "axisPlacement": "auto",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "show": "lines",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "pointStrokeWidth": 1,
+            "fillOpacity": 0,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hour\\date"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Local hour (Ho Chi Minh)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "auto",
+        "series": [
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1"
     },
     {
       "id": 9,
@@ -239,7 +677,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 26
+        "y": 36
       },
       "targets": [
         {
@@ -281,7 +719,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 26
+        "y": 36
       },
       "targets": [
         {
@@ -323,7 +761,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 35
+        "y": 45
       },
       "targets": [
         {
@@ -349,7 +787,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 35
+        "y": 45
       },
       "targets": [
         {
@@ -375,7 +813,7 @@
         "h": 4,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 51
       },
       "targets": [
         {
@@ -418,9 +856,148 @@
         },
         "textMode": "auto"
       }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "14 · Complete dates available for $weekday",
+      "description": "Index: 14 (Portal Analytics). Portal: Admin, Parent, and Student are counted separately; all three share the live virtual-host log coverage. Subsystem: successful-login hourly history. Origin: access-log records within 15 minutes of both local midnight boundaries. Termination: count of full local calendar dates available for the selected day of week. All includes the 21-day window; an individual weekday has up to three dates. Frequency: refreshed every 60 seconds. Current and future dates qualify when log records span the boundary windows; incomplete days are not included in the mean, range, mode, or daily lines.",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 55
+      },
+      "targets": [
+        {
+          "expr": "min(sis_live_portal_login_complete_samples_21d{weekday=\"$weekday\"})",
+          "legendFormat": "Complete days available",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 21,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
     }
   ],
   "annotations": {
     "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "weekday",
+        "label": "Day of week",
+        "type": "custom",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "query": "All,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "All"
+          },
+          {
+            "selected": false,
+            "text": "Monday",
+            "value": "Monday"
+          },
+          {
+            "selected": false,
+            "text": "Tuesday",
+            "value": "Tuesday"
+          },
+          {
+            "selected": false,
+            "text": "Wednesday",
+            "value": "Wednesday"
+          },
+          {
+            "selected": false,
+            "text": "Thursday",
+            "value": "Thursday"
+          },
+          {
+            "selected": false,
+            "text": "Friday",
+            "value": "Friday"
+          },
+          {
+            "selected": false,
+            "text": "Saturday",
+            "value": "Saturday"
+          },
+          {
+            "selected": false,
+            "text": "Sunday",
+            "value": "Sunday"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "All"
+        }
+      },
+      {
+        "name": "statistic",
+        "label": "Summary",
+        "type": "custom",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "query": "Mean : mean,Range : range,Mode : mode,All 21 days : day",
+        "options": [
+          {
+            "selected": true,
+            "text": "Mean",
+            "value": "mean"
+          },
+          {
+            "selected": false,
+            "text": "Range",
+            "value": "range"
+          },
+          {
+            "selected": false,
+            "text": "Mode",
+            "value": "mode"
+          },
+          {
+            "selected": false,
+            "text": "All 21 days",
+            "value": "day"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Mean",
+          "value": "mean"
+        }
+      }
+    ]
   }
 }
