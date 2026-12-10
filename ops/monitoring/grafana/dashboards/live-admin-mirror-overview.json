@@ -270,7 +270,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Live: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. Dependencies run every 60s; vendor checks every 15m. Customer workflow writes stay held."
+        "content": "Live: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. A separate read-only admin edge smoke runs nightly at 04:30 ICT. Customer workflow writes stay held."
       }
     },
     {
@@ -1251,7 +1251,7 @@
     {
       "id": 23,
       "type": "stat",
-      "title": "Nightly no-send proof",
+      "title": "Nightly read-only admin smoke",
       "gridPos": {
         "h": 4,
         "w": 6,
@@ -1260,25 +1260,21 @@
       },
       "targets": [
         {
-          "expr": "sis_keepalive_nightly_smoke_success{environment=\"live\"}",
+          "expr": "sis_live_admin_smoke_success{environment=\"live\"}",
           "refId": "A"
         },
         {
-          "expr": "sis_keepalive_nightly_smoke_no_external_message_proof{environment=\"live\"}",
-          "refId": "B"
-        },
-        {
-          "expr": "sis_keepalive_nightly_smoke_last_check_timestamp_seconds{environment=\"live\"}",
+          "expr": "sis_live_admin_smoke_last_check_timestamp_seconds{environment=\"live\"}",
           "refId": "C"
         },
         {
-          "expr": "time() - sis_keepalive_nightly_smoke_last_check_timestamp_seconds{environment=\"live\"}",
+          "expr": "time() - sis_live_admin_smoke_last_check_timestamp_seconds{environment=\"live\"}",
           "refId": "D"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "No live nightly suite is scheduled"
+          "noValue": "No live admin smoke result has been published"
         },
         "overrides": []
       }

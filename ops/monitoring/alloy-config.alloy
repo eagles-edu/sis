@@ -49,17 +49,16 @@ prometheus.scrape "local_prometheus_federation" {
 	}]
 
 	metrics_path    = "/federate"
-	params          = { "match[]" = ["{__name__!=\"\"}"] }
+	params          = {"match[]" = ["{__name__!=\"\"}"]}
 	scrape_interval = "30s"
 	scrape_timeout  = "10s"
 	honor_labels    = true
-	forward_to      = [prometheus.relabel.grafana_cloud.receiver]
+	forward_to      = [prometheus.relabel.grafana_cloud_limited.receiver]
 }
 
-prometheus.relabel "grafana_cloud" {
-	forward_to = [prometheus.remote_write.grafana_cloud_clean.receiver]
+prometheus.relabel "grafana_cloud_limited" {
+	forward_to = [prometheus.remote_write.grafana_cloud_limited.receiver]
 
-	// Cloud-only reductions; local Prometheus retains the complete series set.
 	rule {
 		action        = "drop"
 		source_labels = ["__name__"]
@@ -71,20 +70,16 @@ prometheus.relabel "grafana_cloud" {
 		source_labels = ["source"]
 		regex         = "eagles-sis"
 	}
-
-	// Preserve the federated job and instance labels. Adding a new source label
-	// would create a second active Cloud series set during this migration.
 }
 
-// The previous writer's persistent WAL contains the pre-filter label set.
-// Keep that WAL intact but use a fresh component identity so it cannot replay
-// the old series into Grafana Cloud during the cardinality transition.
-prometheus.remote_write "grafana_cloud_clean" {
+// Use a fresh WAL identity so the temporary unfiltered queue is not replayed
+// into Grafana Cloud after the under-10,000-series filters are restored.
+prometheus.remote_write "grafana_cloud_limited" {
 	endpoint {
 		url = "https://prometheus-prod-37-prod-ap-southeast-1.grafana.net/api/prom/push"
 
 		basic_auth {
-			username = "1586279"
+			username = "3803450"
 			password = sys.env("GRAFANA_CLOUD_REMOTE_WRITE_TOKEN")
 		}
 

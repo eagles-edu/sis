@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule the live admin read-only edge smoke suite nightly
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+AccuracySec=1m
+Persistent=true
+Unit=sis-keepalive-nightly-smoke-live.service
+
+[Install]
+WantedBy=timers.target

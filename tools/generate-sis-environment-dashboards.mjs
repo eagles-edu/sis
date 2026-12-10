@@ -13,7 +13,7 @@ const environments = [
     probe: 'probe_success{job="blackbox-website-http",site="admin"}',
     service: 'node_systemd_unit_state{name="exercise-mailer.service",state="active"}',
     process: "sis_live_.*",
-    notice: "Live: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. Dependencies run every 60s; vendor checks every 15m. Customer workflow writes stay held.",
+    notice: "Live: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. A separate read-only admin edge smoke runs nightly at 04:30 ICT. Customer workflow writes stay held.",
   },
   {
     environment: "test",
@@ -573,12 +573,12 @@ function buildDashboard(config) {
       { matcher: { id: "byName", options: "MEGS endpoint configured" }, properties: [{ id: "mappings", value: [{ type: "value", options: { "0": { text: "NOT CONFIGURED", color: "gray" }, "1": { text: "CONFIGURED", color: "green" } } }] }] },
       { matcher: { id: "byName", options: "MEGS endpoint health / not configured" }, properties: [{ id: "mappings", value: [{ type: "value", options: { "-1": { text: "NOT CONFIGURED", color: "gray" }, "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }] },
     ] } }),
-    panel(23, "Nightly no-send proof", "stat", 0, 87, 6, 4, [
-      target(`sis_keepalive_nightly_smoke_success{environment="${env}"}`, "A"),
-      target(`sis_keepalive_nightly_smoke_no_external_message_proof{environment="${env}"}`, "B"),
-      target(`sis_keepalive_nightly_smoke_last_check_timestamp_seconds{environment="${env}"}`, "C"),
-      target(`time() - sis_keepalive_nightly_smoke_last_check_timestamp_seconds{environment="${env}"}`, "D"),
-    ], "short", { fieldConfig: { defaults: { noValue: env === "live" ? "No live nightly suite is scheduled" : "No nightly result has been published" }, overrides: [] } }),
+    panel(23, env === "live" ? "Nightly read-only admin smoke" : "Nightly no-send proof", "stat", 0, 87, 6, 4, [
+      target(env === "live" ? 'sis_live_admin_smoke_success{environment="live"}' : `sis_keepalive_nightly_smoke_success{environment="${env}"}`, "A"),
+      ...(env === "live" ? [] : [target(`sis_keepalive_nightly_smoke_no_external_message_proof{environment="${env}"}`, "B")]),
+      target(env === "live" ? 'sis_live_admin_smoke_last_check_timestamp_seconds{environment="live"}' : `sis_keepalive_nightly_smoke_last_check_timestamp_seconds{environment="${env}"}`, "C"),
+      target(env === "live" ? 'time() - sis_live_admin_smoke_last_check_timestamp_seconds{environment="live"}' : `time() - sis_keepalive_nightly_smoke_last_check_timestamp_seconds{environment="${env}"}`, "D"),
+    ], "short", { fieldConfig: { defaults: { noValue: env === "live" ? "No live admin smoke result has been published" : "No nightly result has been published" }, overrides: [] } }),
     panel(25, "PostgreSQL vs Redis CPU", "timeseries", 0, 79, 12, 8, [
       target('site_dependency_container_cpu_percent{container="postgres"}', "A", "PostgreSQL"),
       target('site_dependency_container_cpu_percent{container="redis"}', "B", "Redis"),

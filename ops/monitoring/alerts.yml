@@ -321,6 +321,27 @@ groups:
         annotations:
           summary: Dev assignment reminder dispatches have failed in the last 24 hours
 
+  - name: sis-live-admin-smoke
+    rules:
+      - alert: LiveAdminSmokeFailed
+        expr: sis_live_admin_smoke_success{environment="live"} == 0
+        for: 1m
+        labels:
+          environment: live
+          severity: warning
+        annotations:
+          summary: The live admin read-only edge smoke suite failed
+          description: "Read sis_live_admin_smoke_failure_info for the bounded failure category; check whether OneShield returned an edge block or bot challenge."
+
+      - alert: LiveAdminSmokeStale
+        expr: absent(sis_live_admin_smoke_last_check_timestamp_seconds{environment="live"}) or time() - sis_live_admin_smoke_last_check_timestamp_seconds{environment="live"} > 93600
+        for: 1m
+        labels:
+          environment: live
+          severity: warning
+        annotations:
+          summary: The live admin read-only edge smoke has not reported within 26 hours
+
   - name: sis-student-records-and-engagement-test
     rules:
       - alert: TestKeepaliveCheckFailed

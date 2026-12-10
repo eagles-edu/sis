@@ -39,7 +39,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Green = passed; red = failed; amber = stale, missing, or not configured. Bars show each day's latest result, with today on the right. Prometheus retains 28 days; older history was not kept and will fill over time.\n\nLive: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. Dependencies run every 60s; vendor checks every 15m. Customer workflow writes stay held."
+        "content": "Green = passed; red = failed; amber = stale, missing, or not configured. Bars show each day's latest result, with today on the right. Prometheus retains 28 days; older history was not kept and will fill over time.\n\nLive: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. A separate read-only admin edge smoke runs nightly at 04:30 ICT. Customer workflow writes stay held."
       }
     },
     {

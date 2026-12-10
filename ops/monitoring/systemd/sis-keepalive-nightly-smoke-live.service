@@ -1,0 +1,30 @@
+[Unit]
+Description=Run the live admin read-only edge smoke suite
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=eagles
+Group=eagles
+WorkingDirectory=/home/eagles/dockerz/sis
+Environment=SIS_ENV_FILE=.env
+Environment=DOTENV_CONFIG_PATH=.env
+Environment=NODE_ENV=production
+Environment=SIS_LIVE_SMOKE_ENABLED=1
+Environment=PATH=/home/eagles/.nvm/versions/node/v22.22.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/eagles/.nvm/versions/node/v22.22.1/bin/node tools/run-live-admin-smoke.mjs
+TimeoutStartSec=90s
+TimeoutStopSec=15s
+Nice=10
+IOSchedulingClass=idle
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/home/eagles/dockerz/sis/runtime-data/prometheus
