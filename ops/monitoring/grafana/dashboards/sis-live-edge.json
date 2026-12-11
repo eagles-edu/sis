@@ -27,7 +27,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "01 · Shared host: Nginx and OpenLiteSpeed services",
+      "title": "01 · Web services",
       "description": "Index: 1 (Web Edge). Portal: shared host; these services can serve more than one site. Subsystem: web-server process state. Origin: Node Exporter reads systemd unit states. Termination: nginx.service and lshttpd.service are active. Frequency: Prometheus scrapes every 30 seconds. This does not confirm a request completed successfully.",
       "gridPos": {
         "h": 4,
@@ -47,7 +47,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "02 · Admin portal: public page responds",
+      "title": "02 · Admin page",
       "description": "Index: 2 (Web Edge). Portal: Admin. Subsystem: public HTTPS entry. Origin: external Blackbox probe. Termination: HTTP 200 from https://admin.eagles.edu.vn/admin. Frequency: every 60 seconds. 1 means the public page answered as expected; 0 means the probe failed.",
       "gridPos": {
         "h": 4,
@@ -67,7 +67,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "03 · Shared host: Nginx configuration check",
+      "title": "03 · Nginx config",
       "description": "Index: 3 (Web Edge). Portal: shared host. Subsystem: active Nginx configuration validity. Origin: the host dependency monitor runs Nginx configuration validation. Termination: the active Nginx configuration passes validation. Frequency: checked every 60 seconds; scraped every 30 seconds.",
       "gridPos": {
         "h": 4,
@@ -87,7 +87,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "04 · Admin virtual host: OpenLiteSpeed requests per second",
+      "title": "04 · Admin vhost req/s",
       "description": "Index: 4 (Web Edge). Portal: Admin virtual host only. Subsystem: OpenLiteSpeed per-vhost request rate. Origin: the LiteSpeed Prometheus Exporter reads the current /tmp/lshttpd/.rtreport core. Termination: request rate for admin.eagles.edu.vn. Frequency: exporter scraped every 30 seconds. Retained report snapshots and other virtual hosts are excluded.",
       "gridPos": {
         "h": 7,
@@ -107,7 +107,7 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "05 · Admin portal: external response time",
+      "title": "05 · Admin response time",
       "description": "Index: 5 (Web Edge). Portal: Admin. Subsystem: public page response time. Origin: external HTTPS Blackbox probe. Termination: complete response from https://admin.eagles.edu.vn/admin. Frequency: every 60 seconds. This is end-to-end response time; it is not an Admin, Parent, or Student internal request timer.",
       "gridPos": {
         "h": 7,
@@ -127,7 +127,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "06 · Live portals and Unattributed routes: HTTP responses",
+      "title": "06 · Portal HTTP results",
       "description": "Index: 6 (Web Edge). Portal: Admin, Parent, Student, and Unattributed routes shown as separate series. Subsystem: live Nginx request outcomes. Origin: request paths in the live Admin virtual-host access log. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; each value covers the last 5 minutes. Generic API paths are Unattributed unless their URL explicitly names a portal.",
       "gridPos": {
         "h": 7,
@@ -147,7 +147,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "07 · Admin virtual host: OpenLiteSpeed cumulative requests",
+      "title": "07 · Admin vhost requests",
       "gridPos": {
         "h": 7,
         "w": 12,
@@ -171,7 +171,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "08 · Live portal and unattributed HTTP errors",
+      "title": "08 · Portal HTTP errors",
       "gridPos": {
         "h": 7,
         "w": 12,
@@ -191,7 +191,7 @@
     {
       "id": 9,
       "type": "stat",
-      "title": "09 · OpenLiteSpeed exporter: scrape status",
+      "title": "09 · OLS exporter",
       "gridPos": {
         "h": 4,
         "w": 8,
@@ -229,7 +229,7 @@
     {
       "id": 10,
       "type": "stat",
-      "title": "10 · OpenLiteSpeed exporter: scrape failures in 5 minutes",
+      "title": "10 · OLS scrape failures · 5m",
       "gridPos": {
         "h": 4,
         "w": 8,

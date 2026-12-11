@@ -45,7 +45,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Public admin page",
+      "title": "Admin page",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -189,7 +189,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Public admin page · daily result trend",
+      "title": "Admin page · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -324,7 +324,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "SIS API route",
+      "title": "SIS API",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -468,7 +468,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "SIS API route · daily result trend",
+      "title": "SIS API · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -603,7 +603,7 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "Admin auth guard",
+      "title": "Auth guard",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -747,7 +747,7 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Admin auth guard · daily result trend",
+      "title": "Auth guard · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -882,7 +882,7 @@
     {
       "id": 11,
       "type": "stat",
-      "title": "SIS API service",
+      "title": "SIS runtime",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -1026,7 +1026,7 @@
     {
       "id": 13,
       "type": "timeseries",
-      "title": "SIS API service · daily result trend",
+      "title": "SIS runtime · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -1161,7 +1161,7 @@
     {
       "id": 14,
       "type": "stat",
-      "title": "PostgreSQL container",
+      "title": "Postgres container",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -1305,7 +1305,7 @@
     {
       "id": 16,
       "type": "timeseries",
-      "title": "PostgreSQL container · daily result trend",
+      "title": "Postgres container · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -1440,7 +1440,7 @@
     {
       "id": 17,
       "type": "stat",
-      "title": "PostgreSQL authenticated query",
+      "title": "Postgres query",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -1584,7 +1584,7 @@
     {
       "id": 19,
       "type": "timeseries",
-      "title": "PostgreSQL authenticated query · daily result trend",
+      "title": "Postgres query · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -1719,7 +1719,7 @@
     {
       "id": 20,
       "type": "stat",
-      "title": "Redis app role",
+      "title": "Redis app",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -1863,7 +1863,7 @@
     {
       "id": 22,
       "type": "timeseries",
-      "title": "Redis app role · daily result trend",
+      "title": "Redis app · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -1998,7 +1998,7 @@
     {
       "id": 23,
       "type": "stat",
-      "title": "Redis sessions role",
+      "title": "Redis sessions",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -2142,7 +2142,7 @@
     {
       "id": 25,
       "type": "timeseries",
-      "title": "Redis sessions role · daily result trend",
+      "title": "Redis sessions · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -2277,7 +2277,7 @@
     {
       "id": 26,
       "type": "stat",
-      "title": "Redis cache role",
+      "title": "Redis cache",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -2421,7 +2421,7 @@
     {
       "id": 28,
       "type": "timeseries",
-      "title": "Redis cache role · daily result trend",
+      "title": "Redis cache · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -2556,7 +2556,7 @@
     {
       "id": 29,
       "type": "stat",
-      "title": "Grade feed read-only query",
+      "title": "Grade feed",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -2700,7 +2700,7 @@
     {
       "id": 31,
       "type": "timeseries",
-      "title": "Grade feed read-only query · daily result trend",
+      "title": "Grade feed · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -2835,7 +2835,7 @@
     {
       "id": 32,
       "type": "stat",
-      "title": "CMU pronunciation dictionary",
+      "title": "CMUdict",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -2979,7 +2979,7 @@
     {
       "id": 34,
       "type": "timeseries",
-      "title": "CMU pronunciation dictionary · daily result trend",
+      "title": "CMUdict · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -3258,7 +3258,7 @@
     {
       "id": 37,
       "type": "timeseries",
-      "title": "Merriam-Webster Collegiate · daily result trend",
+      "title": "MW Collegiate · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -3537,7 +3537,7 @@
     {
       "id": 40,
       "type": "timeseries",
-      "title": "Merriam-Webster Learner's · daily result trend",
+      "title": "MW Learner's · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -3816,7 +3816,7 @@
     {
       "id": 43,
       "type": "timeseries",
-      "title": "LanguageTool 1 · daily result trend",
+      "title": "LanguageTool 1 · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -4095,7 +4095,7 @@
     {
       "id": 46,
       "type": "timeseries",
-      "title": "LanguageTool 2 · daily result trend",
+      "title": "LanguageTool 2 · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -4230,7 +4230,7 @@
     {
       "id": 47,
       "type": "stat",
-      "title": "Email transport",
+      "title": "Email",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -4374,7 +4374,7 @@
     {
       "id": 49,
       "type": "timeseries",
-      "title": "Email transport · daily result trend",
+      "title": "Email · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -4509,7 +4509,7 @@
     {
       "id": 50,
       "type": "stat",
-      "title": "Google Forms grade endpoint key",
+      "title": "Google Forms key",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -4653,7 +4653,7 @@
     {
       "id": 52,
       "type": "timeseries",
-      "title": "Google Forms grade endpoint key · daily result trend",
+      "title": "Google Forms key · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -4788,7 +4788,7 @@
     {
       "id": 53,
       "type": "stat",
-      "title": "Moodle health endpoint",
+      "title": "Moodle health",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -4932,7 +4932,7 @@
     {
       "id": 55,
       "type": "timeseries",
-      "title": "Moodle health endpoint · daily result trend",
+      "title": "Moodle health · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -5067,7 +5067,7 @@
     {
       "id": 56,
       "type": "stat",
-      "title": "MEGS health endpoint",
+      "title": "MEGS health",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -5211,7 +5211,7 @@
     {
       "id": 58,
       "type": "timeseries",
-      "title": "MEGS health endpoint · daily result trend",
+      "title": "MEGS · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -5490,7 +5490,7 @@
     {
       "id": 61,
       "type": "timeseries",
-      "title": "Vendor monitor · daily result trend",
+      "title": "Vendor monitor · daily",
       "gridPos": {
         "h": 6,
         "w": 12,

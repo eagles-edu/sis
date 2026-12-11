@@ -27,7 +27,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "01 · Student News: API requests by HTTP result",
+      "title": "01 · Student News HTTP results",
       "description": "Index: 1 (Workflows and Endpoints). Portal: explicit Admin, Parent, Student, or Unattributed request paths remain separate. Subsystem: Student News report and check routes. Origin: live Admin virtual-host access log; the aggregate preserves the portal label and does not retain raw paths. Termination: HTTP status class for each request. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. 2xx means the HTTP request succeeded, not that a report was approved or saved.",
       "gridPos": {
         "h": 4,
@@ -47,7 +47,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "02 · Admin Library: Dictionary Builder provider check",
+      "title": "02 · Dictionary sources",
       "description": "Index: 2 (Workflows and Endpoints). Portal: Admin. Subsystem: Library Dictionary Builder provider availability, used by New Words tooling. Origin: live read-only provider preview from the vendor-health monitor. Termination: whether each configured source is available in that preview. Frequency: every 15 minutes. This does not count Student Library New Words saves.",
       "gridPos": {
         "h": 4,
@@ -67,7 +67,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "03 · SIS to Moodle: health endpoint",
+      "title": "03 · Moodle health",
       "description": "Index: 3 (Workflows and Endpoints). Portal: server-side SIS–Moodle integration; not one of the three portal pages. Subsystem: configured Moodle health endpoint. Origin: live vendor-health monitor HTTP check. Termination: configured endpoint availability. Frequency: every 15 minutes. This is endpoint health, not Moodle user provisioning success.",
       "gridPos": {
         "h": 4,
@@ -87,7 +87,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "04 · SIS to Moodle: health-check response time",
+      "title": "04 · Moodle check time",
       "description": "Index: 4 (Workflows and Endpoints). Portal: server-side SIS–Moodle integration. Subsystem: Moodle health endpoint latency. Origin: live vendor-health monitor HTTP check. Termination: time until the configured endpoint responds. Frequency: every 15 minutes. It does not time individual user-provisioning requests.",
       "gridPos": {
         "h": 7,
@@ -107,7 +107,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "05 · Exercise submission API: expected GET response",
+      "title": "05 · Exercise API",
       "description": "Index: 5 (Workflows and Endpoints). Portal: Unattributed endpoint; callers may include Student Portal or Moodle. Subsystem: exercise submission endpoint method guard. Origin: external HTTPS GET probe to the live endpoint. Termination: expected HTTP 405 response. Frequency: every 60 seconds. This check does not attribute requests to a portal.",
       "gridPos": {
         "h": 4,
@@ -127,7 +127,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "06 · Grammar-related URLs: HTTP requests, not check results",
+      "title": "06 · Grammar URL requests",
       "description": "Index: 6 (Workflows and Endpoints). Portal: Student News grammar feature, but portal attribution is not included in this metric. Subsystem: grammar-related URL requests. Origin: live Admin virtual-host access log; this fixed group matches URLs containing grammar or language-tool. Termination: HTTP response class. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. It does not count LanguageTool calls or individual grammar results; the Student News check route is grouped with Student News.",
       "gridPos": {
         "h": 7,
@@ -147,7 +147,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "07 · Admin Library: Dictionary Builder check time",
+      "title": "07 · Dictionary check time",
       "description": "Index: 7 (Workflows and Endpoints). Portal: Admin. Subsystem: live read-only Library Dictionary Builder provider preview. Origin: vendor-health monitor. Termination: elapsed time to complete the preview check. Frequency: every 15 minutes. This is not the duration of a Student Library New Words save.",
       "gridPos": {
         "h": 7,
@@ -166,7 +166,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "08 · Exercise and Moodle user routes: HTTP requests",
+      "title": "08 · Exercise + Moodle requests",
       "gridPos": {
         "h": 7,
         "w": 24,
@@ -185,7 +185,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "09 · Student Library New Words: endpoint HTTP results",
+      "title": "09 · New Words HTTP results",
       "gridPos": {
         "h": 7,
         "w": 24,

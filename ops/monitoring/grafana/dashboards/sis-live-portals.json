@@ -27,7 +27,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "01 · Admin portal: requests by HTTP result",
+      "title": "01 · Admin requests",
       "description": "Index: 1 (Portal Analytics). Portal: Admin. Subsystem: HTTP requests and response classes. Origin: live Admin virtual-host access log, /, /admin, and /sis-admin routes only. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Other and generic API paths remain Unattributed.",
       "gridPos": {
         "h": 7,
@@ -47,7 +47,7 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "02 · Parent portal: requests by HTTP result",
+      "title": "02 · Parent requests",
       "description": "Index: 2 (Portal Analytics). Portal: Parent. Subsystem: HTTP requests and response classes. Origin: live access-log requests whose path begins /parent or /api/parent. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Other and generic API paths remain Unattributed.",
       "gridPos": {
         "h": 7,
@@ -67,7 +67,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "03 · Student portal: requests by HTTP result",
+      "title": "03 · Student requests",
       "description": "Index: 3 (Portal Analytics). Portal: Student. Subsystem: HTTP requests and response classes. Origin: live access-log requests whose path begins /student or /api/student. Termination: 2xx success, 3xx redirect, 4xx client error, or 5xx server error. Frequency: collector runs every 60 seconds; values cover the last 5 minutes. Other and generic API paths remain Unattributed.",
       "gridPos": {
         "h": 7,
@@ -87,7 +87,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "04 · Admin portal: authentication guard",
+      "title": "04 · Admin auth guard",
       "description": "Index: 4 (Portal Analytics). Portal: Admin. Subsystem: session-authentication route guard. Origin: external HTTPS GET to /api/admin/auth/session without a session cookie. Termination: expected HTTP 401 response. Frequency: every 60 seconds. 1 means the unauthenticated request was rejected as expected; it does not test a signed-in account.",
       "gridPos": {
         "h": 4,
@@ -107,7 +107,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "05 · Exercise submission API: expected GET response",
+      "title": "05 · Exercise API",
       "description": "Index: 5 (Portal Analytics). Portal: Unattributed endpoint. Subsystem: exercise-submission HTTP method guard. Origin: external HTTPS GET to the live endpoint. Termination: expected HTTP 405 response. Frequency: every 60 seconds. This endpoint can be called by different clients, so it is not assigned to a portal.",
       "gridPos": {
         "h": 4,
@@ -127,7 +127,7 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "06 · Approximate unique visitors (24 hours)",
+      "title": "06 · Visitors · 24h",
       "description": "Index: 6 (Portal Analytics). Portal: Admin, Parent, and Student, counted separately. Subsystem: approximate visitor totals. Origin: live access-log page requests on each portal path; a short-lived in-memory signature combines client network address and browser user-agent, with the portal included so signatures cannot join portals. Termination: distinct signatures in the rolling 24-hour log window. Frequency: recalculated every 60 seconds. This estimates browser/network combinations, not verified people; users behind the same address and browser may combine, while address or browser changes may split one visitor. Raw addresses and user-agent strings are not written to Prometheus.",
       "gridPos": {
         "h": 4,
@@ -167,7 +167,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "07 · Admin portal: external page response time",
+      "title": "07 · Admin response time",
       "gridPos": {
         "h": 7,
         "w": 24,
@@ -191,7 +191,7 @@
     {
       "id": 8,
       "type": "xychart",
-      "title": "08 · Admin portal: successful logins by local start hour",
+      "title": "08 · Admin logins by hour",
       "description": "Index: 8 (Portal Analytics). Portal: Admin portal. Subsystem: successful portal authentication. Origin: POST login request to this portal’s own login endpoint, from the live Admin virtual-host access log. Termination: one login only when the response is 2xx; failed authentication is excluded. X-axis: local start hour 00–23 in Asia/Ho_Chi_Minh. Y-axis: successful login count. Frequency: refreshed every 60 seconds. Day of week filters the sample dates. Mean is average logins per eligible complete day; Range is maximum minus minimum; Mode is the most frequent hourly count, with the lower count used when tied; All 21 days plots each available complete date separately. A date qualifies only when access-log records occur within 15 minutes of both local midnight boundaries; see login history coverage for the number available out of 21.",
       "gridPos": {
         "h": 18,
@@ -351,7 +351,7 @@
     {
       "id": 14,
       "type": "xychart",
-      "title": "08 · Parent portal: successful logins by local start hour",
+      "title": "08 · Parent logins by hour",
       "description": "Index: 8 (Portal Analytics). Portal: Parent portal. Subsystem: successful portal authentication. Origin: POST login request to this portal’s own login endpoint, from the live Admin virtual-host access log. Termination: one login only when the response is 2xx; failed authentication is excluded. X-axis: local start hour 00–23 in Asia/Ho_Chi_Minh. Y-axis: successful login count. Frequency: refreshed every 60 seconds. Day of week filters the sample dates. Mean is average logins per eligible complete day; Range is maximum minus minimum; Mode is the most frequent hourly count, with the lower count used when tied; All 21 days plots each available complete date separately. A date qualifies only when access-log records occur within 15 minutes of both local midnight boundaries; see login history coverage for the number available out of 21.",
       "gridPos": {
         "h": 18,
@@ -511,7 +511,7 @@
     {
       "id": 15,
       "type": "xychart",
-      "title": "08 · Student portal: successful logins by local start hour",
+      "title": "08 · Student logins by hour",
       "description": "Index: 8 (Portal Analytics). Portal: Student portal. Subsystem: successful portal authentication. Origin: POST login request to this portal’s own login endpoint, from the live Admin virtual-host access log. Termination: one login only when the response is 2xx; failed authentication is excluded. X-axis: local start hour 00–23 in Asia/Ho_Chi_Minh. Y-axis: successful login count. Frequency: refreshed every 60 seconds. Day of week filters the sample dates. Mean is average logins per eligible complete day; Range is maximum minus minimum; Mode is the most frequent hourly count, with the lower count used when tied; All 21 days plots each available complete date separately. A date qualifies only when access-log records occur within 15 minutes of both local midnight boundaries; see login history coverage for the number available out of 21.",
       "gridPos": {
         "h": 18,
@@ -671,7 +671,7 @@
     {
       "id": 9,
       "type": "barchart",
-      "title": "09 · Visitors by browser and portal",
+      "title": "09 · Browser mix",
       "description": "Index: 9 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: browser-family distribution. Origin: browser family parsed from user-agent strings in explicit portal page requests. Termination: approximate distinct browser/network signatures in the rolling 24-hour window. Frequency: refreshed every 60 seconds. User-agent strings are not exported.",
       "gridPos": {
         "h": 9,
@@ -713,7 +713,7 @@
     {
       "id": 10,
       "type": "barchart",
-      "title": "10 · Visitors by device and portal",
+      "title": "10 · Device mix",
       "description": "Index: 10 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: device-class distribution. Origin: desktop/mobile/tablet classification from user-agent strings on explicit portal page requests. Termination: approximate distinct browser/network signatures in the rolling 24-hour window. Frequency: refreshed every 60 seconds. Device class is inferred, not verified hardware identity.",
       "gridPos": {
         "h": 9,
@@ -755,7 +755,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "11 · Observed visit span: median",
+      "title": "11 · Median visit span",
       "description": "Index: 11 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: median observed span between page requests. Origin: explicit portal page-request timestamps grouped into visits after a 30-minute inactivity gap. Termination: first-to-last page request span; a single-page visit has no measurable dwell time and is excluded. Frequency: rolling 24 hours, refreshed every 60 seconds. This is a request-span estimate, not time spent with a page visible.",
       "gridPos": {
         "h": 6,
@@ -781,7 +781,7 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "12 · Single-request visits without measurable duration",
+      "title": "12 · Single-request visits",
       "description": "Index: 12 (Portal Analytics). Portal: Admin, Parent, and Student stay separate. Subsystem: visits with only one page request. Origin: explicit portal page requests grouped by a 30-minute inactivity gap. Termination: one-request visit; access logs cannot reveal how long that page stayed open. Frequency: rolling 24 hours, refreshed every 60 seconds.",
       "gridPos": {
         "h": 6,
@@ -807,7 +807,7 @@
     {
       "id": 13,
       "type": "stat",
-      "title": "13 · Live access-log coverage",
+      "title": "13 · Log coverage",
       "description": "Index: 13 (Portal Analytics). Portal: live Admin virtual-host log source. Subsystem: retained-log time coverage for the 24-hour visitor estimates. Origin: oldest timestamp found in the current and rotated live access logs. Termination: seconds available, capped at 24 hours. Frequency: recalculated every 60 seconds. Values below 86,400 seconds mean 24-hour visitor and visit totals may be incomplete.",
       "gridPos": {
         "h": 4,
@@ -860,7 +860,7 @@
     {
       "id": 16,
       "type": "stat",
-      "title": "14 · Complete dates available for $weekday",
+      "title": "14 · Dates available · $weekday",
       "description": "Index: 14 (Portal Analytics). Portal: Admin, Parent, and Student are counted separately; all three share the live virtual-host log coverage. Subsystem: successful-login hourly history. Origin: access-log records within 15 minutes of both local midnight boundaries. Termination: count of full local calendar dates available for the selected day of week. All includes the 21-day window; an individual weekday has up to three dates. Frequency: refreshed every 60 seconds. Current and future dates qualify when log records span the boundary windows; incomplete days are not included in the mean, range, mode, or daily lines.",
       "gridPos": {
         "h": 4,

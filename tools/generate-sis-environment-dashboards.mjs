@@ -84,35 +84,36 @@ const liveProbeChecks = (config) => {
   const dependency = (name, check) =>
     `site_dependency_status{environment="live",domain="${config.domain}",dependency="${name}",check="${check}"}`
   return [
-    { name: "Public admin page", expr: 'probe_success{job="blackbox-website-http",site="admin"}' },
-    { name: "SIS API route", expr: 'probe_success{job="blackbox-website-api",site="admin",check="sis-api"}' },
-    { name: "Admin auth guard", expr: 'probe_success{job="blackbox-admin-auth-api",site="admin"}' },
-    { name: "SIS API service", expr: 'node_systemd_unit_state{name="exercise-mailer.service",state="active"}' },
-    { name: "PostgreSQL container", expr: dependency("sis-postgres", "container-running") },
-    { name: "PostgreSQL authenticated query", expr: dependency("sis-postgres", "authenticated-select-1") },
-    { name: "Redis app role", expr: dependency("sis-app", "authenticated-ping") },
-    { name: "Redis sessions role", expr: dependency("sis-sessions", "authenticated-ping") },
-    { name: "Redis cache role", expr: dependency("sis-cache", "authenticated-ping") },
-    { name: "Grade feed read-only query", expr: 'sis_grade_feed_readonly_data_available{environment="live"}' },
+    { name: "Public admin page", cardName: "Admin page", trendName: "Admin page · daily", expr: 'probe_success{job="blackbox-website-http",site="admin"}' },
+    { name: "SIS API route", cardName: "SIS API", trendName: "SIS API · daily", expr: 'probe_success{job="blackbox-website-api",site="admin",check="sis-api"}' },
+    { name: "Admin auth guard", cardName: "Auth guard", trendName: "Auth guard · daily", expr: 'probe_success{job="blackbox-admin-auth-api",site="admin"}' },
+    { name: "SIS API service", cardName: "SIS runtime", trendName: "SIS runtime · daily", expr: 'node_systemd_unit_state{name="exercise-mailer.service",state="active"}' },
+    { name: "PostgreSQL container", cardName: "Postgres container", trendName: "Postgres container · daily", expr: dependency("sis-postgres", "container-running") },
+    { name: "PostgreSQL authenticated query", cardName: "Postgres query", trendName: "Postgres query · daily", expr: dependency("sis-postgres", "authenticated-select-1") },
+    { name: "Redis app role", cardName: "Redis app", trendName: "Redis app · daily", expr: dependency("sis-app", "authenticated-ping") },
+    { name: "Redis sessions role", cardName: "Redis sessions", trendName: "Redis sessions · daily", expr: dependency("sis-sessions", "authenticated-ping") },
+    { name: "Redis cache role", cardName: "Redis cache", trendName: "Redis cache · daily", expr: dependency("sis-cache", "authenticated-ping") },
+    { name: "Grade feed read-only query", cardName: "Grade feed", trendName: "Grade feed · daily", expr: 'sis_grade_feed_readonly_data_available{environment="live"}' },
   ]
 }
 
 function externalServiceChecks(environment) {
   return [
-    { name: "CMU pronunciation dictionary", service: "cmu_pronunciation_dictionary", serviceEnvironment: environment },
-    { name: "Merriam-Webster Collegiate", cardName: "MW Collegiate", service: "merriam_webster_collegiate", serviceEnvironment: environment },
-    { name: "Merriam-Webster Learner's", cardName: "MW Learner's", service: "merriam_webster_learners", serviceEnvironment: environment },
-    { name: "LanguageTool 1", service: "languagetool_1", serviceEnvironment: "shared" },
-    { name: "LanguageTool 2", service: "languagetool_2", serviceEnvironment: "shared" },
+    { name: "CMU pronunciation dictionary", ...(environment === "live" ? { cardName: "CMUdict", trendName: "CMUdict · daily" } : {}), service: "cmu_pronunciation_dictionary", serviceEnvironment: environment },
+    { name: "Merriam-Webster Collegiate", cardName: "MW Collegiate", ...(environment === "live" ? { trendName: "MW Collegiate · daily" } : {}), service: "merriam_webster_collegiate", serviceEnvironment: environment },
+    { name: "Merriam-Webster Learner's", cardName: "MW Learner's", ...(environment === "live" ? { trendName: "MW Learner's · daily" } : {}), service: "merriam_webster_learners", serviceEnvironment: environment },
+    { name: "LanguageTool 1", ...(environment === "live" ? { trendName: "LanguageTool 1 · daily" } : {}), service: "languagetool_1", serviceEnvironment: "shared" },
+    { name: "LanguageTool 2", ...(environment === "live" ? { trendName: "LanguageTool 2 · daily" } : {}), service: "languagetool_2", serviceEnvironment: "shared" },
     {
       name: "Email transport",
+      ...(environment === "live" ? { cardName: "Email", trendName: "Email · daily" } : {}),
       service: environment === "live" ? "smtp_email_relay" : "brevo_api",
       serviceEnvironment: environment,
     },
-    { name: "Google Forms grade endpoint key", service: "google_forms_grade_secret", serviceEnvironment: environment, configOnly: true },
-    { name: "Moodle health endpoint", service: "moodle_endpoint", serviceEnvironment: environment },
-    { name: "MEGS health endpoint", service: "megs_endpoint", serviceEnvironment: environment },
-    { name: "Vendor monitor", serviceEnvironment: environment, aggregate: true },
+    { name: "Google Forms grade endpoint key", ...(environment === "live" ? { cardName: "Google Forms key", trendName: "Google Forms key · daily" } : {}), service: "google_forms_grade_secret", serviceEnvironment: environment, configOnly: true },
+    { name: "Moodle health endpoint", ...(environment === "live" ? { cardName: "Moodle health", trendName: "Moodle health · daily" } : {}), service: "moodle_endpoint", serviceEnvironment: environment },
+    { name: "MEGS health endpoint", ...(environment === "live" ? { cardName: "MEGS health", trendName: "MEGS · daily" } : {}), service: "megs_endpoint", serviceEnvironment: environment },
+    { name: "Vendor monitor", ...(environment === "live" ? { trendName: "Vendor monitor · daily" } : {}), serviceEnvironment: environment, aggregate: true },
   ]
 }
 
@@ -307,7 +308,7 @@ function buildSubsystemReport(config) {
 
     panels.push(reportPanel(
       firstId + 2,
-      `${check.name} · daily result trend`,
+      check.trendName ?? `${check.name} · daily result trend`,
       "timeseries",
       cardX,
       cardY + 3,
