@@ -1,9 +1,18 @@
 // @ts-check
 import * as XLSX from "xlsx"
 import { canonicalizeLevel } from "./level-catalog.mjs"
+import { decryptMoodleProfilePassword } from "./moodle-provisioning.mjs"
 
-const MOODLE_HEADERS = Object.freeze(["username", "idnumber", "firstname", "lastname", "email"])
-const SIS_HEADERS = Object.freeze(["eaglesId", "studentNumber", "englishName", "fullName", "email", "level"])
+const MOODLE_HEADERS = Object.freeze([
+  "username", "firstname", "lastname", "email", "password", "auth", "idnumber", "institution", "department",
+  "city", "country", "timezone", "lang", "mailformat", "maildisplay", "maildigest", "htmleditor",
+  "autosubscribe", "emailstop", "interests", "theme", "icq", "msn", "aim", "yahoo", "phone1", "phone2",
+  "address", "url", "description", "descriptionformat", "oldusername", "deleted", "suspended", "alternatename",
+  "lastnamephonetic", "firstnamephonetic", "middlename", "cohort1", "cohort2", "cohort3", "course1", "type1",
+  "role1", "group1", "enroltimestart1", "enrolperiod1", "enrolstatus1", "course2", "type2", "role2", "group2",
+  "enroltimestart2", "enrolperiod2", "enrolstatus2", "sysrole1", "sysrole2", "sysrole3", "categoryrole1",
+  "category1", "category2", "mnethostid",
+])
 const CORRECTION_HEADERS = Object.freeze([
   "eaglesId",
   "studentNumber",
@@ -23,21 +32,57 @@ function csvField(value) {
   return /[",\r\n]/u.test(field) ? `"${field.replace(/"/gu, '""')}"` : field
 }
 
+const LEVEL_COHORTS = Object.freeze({
+  "Eggs & Chicks": "eggschicks",
+  "Pre-A1 Starters": "starters",
+  "A1 Movers": "movers",
+  "A2 Flyers": "flyers",
+  "A2 KET": "ket",
+  "B1 PET": "pet",
+})
+
+const IELTS_LEVELS = new Set(["A2 Flyers", "A2 KET", "B1 PET"])
+
+function moodleRosterRow({ eaglesId, studentNumber, englishName, fullName, email, password, level }) {
+  const fields = Object.fromEntries(MOODLE_HEADERS.map((header) => [header, ""]))
+  Object.assign(fields, {
+    username: eaglesId,
+    firstname: englishName,
+    lastname: fullName,
+    email,
+    password,
+    idnumber: studentNumber,
+    institution: "The Eagles Club",
+    city: "TP Ho Chi Minh",
+    country: "VN",
+    timezone: "Asia/Ho_Chi_Minh",
+    lang: "vi",
+    mailformat: "1",
+    maildisplay: "2",
+    maildigest: "1",
+    htmleditor: "0",
+    autosubscribe: "1",
+    emailstop: "0",
+    cohort1: LEVEL_COHORTS[level],
+    cohort2: "eaglesclub",
+    cohort3: IELTS_LEVELS.has(level) ? "ielts" : "",
+  })
+  return MOODLE_HEADERS.map((header) => fields[header])
+}
+
 /**
- * Build the SIS workbook used either by Moodle's native CSV uploader or the SIS enrolment importer.
+ * Build the one-sheet Moodle upload file used by the Moodle SIS roster importer.
  * @param {Array<Record<string, any>>} students
  */
-export function buildMoodleRosterExport(students = []) {
+export function buildMoodleRosterExport(students = [], { allowIncomplete = false } = {}) {
   if (!Array.isArray(students) || !students.length) {
     throw Object.assign(new Error("No current students are available for Moodle export"), { statusCode: 409 })
   }
 
   const errors = []
   const moodleRows = []
-  const sisRows = []
   const seenEaglesIds = new Set()
   const seenStudentNumbers = new Set()
-
   for (let index = 0; index < students.length; index += 1) {
     const student = students[index] || {}
     const profile = student.profile && typeof student.profile === "object" ? student.profile : {}
@@ -45,7 +90,13 @@ export function buildMoodleRosterExport(students = []) {
     const studentNumber = text(student.studentNumber)
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName)
-    const email = text(profile.studentEmail || student.email).toLowerCase()
+    const email = text(profile.studentEmail || student.email || (eaglesId ? `${eaglesId}@eagles.edu.vn` : "")).toLowerCase()
+    let password = ""
+    try {
+      password = profile.moodlePasswordEncrypted ? text(decryptMoodleProfilePassword(profile.moodlePasswordEncrypted)) : ""
+    } catch {
+      password = ""
+    }
     const level = canonicalizeLevel(student.currentEnrollment?.level || profile.currentGrade)
     const missing = []
     if (!eaglesId || eaglesId !== eaglesId.toLowerCase()) missing.push("lowercase eaglesId")
@@ -53,27 +104,33 @@ export function buildMoodleRosterExport(students = []) {
     if (!englishName) missing.push("englishName")
     if (!fullName) missing.push("fullName")
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) missing.push("valid student email")
+    if (!password) missing.push("student profile password")
     if (!level) missing.push("current SIS level")
+    if (!LEVEL_COHORTS[level]) missing.push("Moodle cohort mapping")
 
     const normalizedEaglesId = eaglesId.toLowerCase()
     if (normalizedEaglesId && seenEaglesIds.has(normalizedEaglesId)) missing.push("unique eaglesId")
     if (studentNumber && seenStudentNumbers.has(studentNumber)) missing.push("unique studentNumber")
     if (missing.length) {
       errors.push({ rowNumber: index + 2, eaglesId: eaglesId || "(blank)", missing })
-      continue
     }
 
-    seenEaglesIds.add(normalizedEaglesId)
-    seenStudentNumbers.add(studentNumber)
-    moodleRows.push([eaglesId, studentNumber, englishName, fullName, email])
-    sisRows.push([eaglesId, studentNumber, englishName, fullName, email, level])
+    if (normalizedEaglesId) seenEaglesIds.add(normalizedEaglesId)
+    if (studentNumber) seenStudentNumbers.add(studentNumber)
+    if (missing.length && !allowIncomplete) continue
+    moodleRows.push(moodleRosterRow({ eaglesId, studentNumber, englishName, fullName, email, password, level }))
   }
 
-  if (errors.length) {
-    const issueCounts = new Map()
-    for (const row of errors) {
-      for (const field of row.missing) issueCounts.set(field, (issueCounts.get(field) || 0) + 1)
-    }
+  const issueCounts = new Map()
+  for (const row of errors) {
+    for (const field of row.missing) issueCounts.set(field, (issueCounts.get(field) || 0) + 1)
+  }
+  const diagnostics = {
+    incompleteRows: errors.length,
+    issueCounts: Object.fromEntries([...issueCounts.entries()].sort(([left], [right]) => left.localeCompare(right))),
+  }
+
+  if (errors.length && !allowIncomplete) {
     const issueSummary = [...issueCounts.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([field, count]) => `${count} ${field}`)
@@ -86,25 +143,14 @@ export function buildMoodleRosterExport(students = []) {
   }
 
   const moodleSheet = XLSX.utils.aoa_to_sheet([MOODLE_HEADERS, ...moodleRows])
-  const sisSheet = XLSX.utils.aoa_to_sheet([SIS_HEADERS, ...sisRows])
-  const instructionsSheet = XLSX.utils.aoa_to_sheet([
-    ["Moodle current-student import"],
-    ["Moodle 4.5 native Upload users accepts CSV text files, not XLSX workbooks."],
-    ["For native upload, save the Moodle CSV sheet as CSV UTF-8, then upload that CSV in Site administration > Users > Upload users."],
-    ["Select create-password-if-needed; Moodle generates passwords and its scheduled task emails them. Do not add passwords to this workbook."],
-    ["After native upload, upload this XLSX in Site administration > Plugins > Enrolments > SIS roster import to reconcile SIS links and SIS-owned courses/cohorts."],
-    ["The SIS Link sheet is for the SIS enrolment importer and is not a Moodle native upload sheet."],
-    ["Current SIS level is included in the SIS Link sheet; every imported student is added to Eagles Club."],
-  ])
   const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(workbook, moodleSheet, "Moodle CSV")
-  XLSX.utils.book_append_sheet(workbook, sisSheet, "SIS Link")
-  XLSX.utils.book_append_sheet(workbook, instructionsSheet, "Instructions")
   const csv = `${[MOODLE_HEADERS, ...moodleRows].map((row) => row.map(csvField).join(",")).join("\r\n")}\r\n`
+  XLSX.utils.book_append_sheet(workbook, moodleSheet, "Upload users")
   return {
     workbook: XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }),
     csv: Buffer.from(csv, "utf8"),
     rowCount: moodleRows.length,
+    diagnostics,
   }
 }
 

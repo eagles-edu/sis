@@ -891,7 +891,7 @@
       },
       "targets": [
         {
-          "expr": "(max by () (last_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[5m:15s])) and on () max by () (present_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[5m:15s]))) or on () vector(-1)",
+          "expr": "(max by () (last_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[5m:15s])) and on () max by () (present_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[5m:15s]))) or on () vector(-1)",
           "refId": "A",
           "legendFormat": "Last run message",
           "instant": true
@@ -964,7 +964,7 @@
       },
       "targets": [
         {
-          "expr": "(max by () (last_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[5m:15s])) and on () max by () (present_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[5m:15s]))) or on () vector(-1)",
+          "expr": "(max by () (last_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[5m:15s])) and on () max by () (present_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[5m:15s]))) or on () vector(-1)",
           "refId": "A",
           "instant": true
         }
@@ -1035,19 +1035,19 @@
       },
       "targets": [
         {
-          "expr": "(((max by () (last_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[1d:1m])) and on () max by () (present_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[1d:1m]))) or on () vector(-1)) + 2) == bool 1",
+          "expr": "(((max by () (last_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[1d:1m])) and on () max by () (present_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[1d:1m]))) or on () vector(-1)) + 2) == bool 1",
           "refId": "A",
           "legendFormat": "NO DATA",
           "interval": "1d"
         },
         {
-          "expr": "(((max by () (last_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[1d:1m])) and on () max by () (present_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[1d:1m]))) or on () vector(-1)) + 2) == bool 2",
+          "expr": "(((max by () (last_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[1d:1m])) and on () max by () (present_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[1d:1m]))) or on () vector(-1)) + 2) == bool 2",
           "refId": "B",
           "legendFormat": "FAIL",
           "interval": "1d"
         },
         {
-          "expr": "(((max by () (last_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[1d:1m])) and on () max by () (present_over_time((node_systemd_unit_state{name=\"exercise-mailer.service\",state=\"active\"})[1d:1m]))) or on () vector(-1)) + 2) == bool 3",
+          "expr": "(((max by () (last_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[1d:1m])) and on () max by () (present_over_time((sis_runtime_service_active{environment=\"live\",service=\"exercise-api\"})[1d:1m]))) or on () vector(-1)) + 2) == bool 3",
           "refId": "C",
           "legendFormat": "PASS",
           "interval": "1d"
@@ -5067,7 +5067,7 @@
     {
       "id": 56,
       "type": "stat",
-      "title": "MEGS health",
+      "title": "IELTS health",
       "gridPos": {
         "h": 3,
         "w": 6,
@@ -5076,7 +5076,7 @@
       },
       "targets": [
         {
-          "expr": "((max by () (sis_external_service_available{environment=\"live\",service=\"megs_endpoint\"}) or (max by () (sis_external_service_configured{environment=\"live\",service=\"megs_endpoint\"}) - 1)) and on () (time() - max by () (sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"megs_endpoint\"}) <= 1800)) or on () vector(-1)",
+          "expr": "((max by () (sis_external_service_available{environment=\"live\",service=\"ielts_endpoint\"}) or (max by () (sis_external_service_configured{environment=\"live\",service=\"ielts_endpoint\"}) - 1)) and on () (time() - max by () (sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"ielts_endpoint\"}) <= 1800)) or on () vector(-1)",
           "refId": "A",
           "legendFormat": "Last run message",
           "instant": true
@@ -5149,7 +5149,7 @@
       },
       "targets": [
         {
-          "expr": "((max by () (sis_external_service_available{environment=\"live\",service=\"megs_endpoint\"}) or (max by () (sis_external_service_configured{environment=\"live\",service=\"megs_endpoint\"}) - 1)) and on () (time() - max by () (sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"megs_endpoint\"}) <= 1800)) or on () vector(-1)",
+          "expr": "((max by () (sis_external_service_available{environment=\"live\",service=\"ielts_endpoint\"}) or (max by () (sis_external_service_configured{environment=\"live\",service=\"ielts_endpoint\"}) - 1)) and on () (time() - max by () (sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"ielts_endpoint\"}) <= 1800)) or on () vector(-1)",
           "refId": "A",
           "instant": true
         }
@@ -5211,7 +5211,7 @@
     {
       "id": 58,
       "type": "timeseries",
-      "title": "MEGS · daily",
+      "title": "IELTS · daily",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -5220,19 +5220,19 @@
       },
       "targets": [
         {
-          "expr": "((((max by () (last_over_time((sis_external_service_available{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) or (max by () (last_over_time((sis_external_service_configured{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) - 1)) and on () (time() - max by () (last_over_time((sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) <= 1800)) or on () vector(-1)) + 2) == bool 1",
+          "expr": "((((max by () (last_over_time((sis_external_service_available{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) or (max by () (last_over_time((sis_external_service_configured{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) - 1)) and on () (time() - max by () (last_over_time((sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) <= 1800)) or on () vector(-1)) + 2) == bool 1",
           "refId": "A",
           "legendFormat": "NO DATA",
           "interval": "1d"
         },
         {
-          "expr": "((((max by () (last_over_time((sis_external_service_available{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) or (max by () (last_over_time((sis_external_service_configured{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) - 1)) and on () (time() - max by () (last_over_time((sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) <= 1800)) or on () vector(-1)) + 2) == bool 2",
+          "expr": "((((max by () (last_over_time((sis_external_service_available{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) or (max by () (last_over_time((sis_external_service_configured{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) - 1)) and on () (time() - max by () (last_over_time((sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) <= 1800)) or on () vector(-1)) + 2) == bool 2",
           "refId": "B",
           "legendFormat": "FAIL",
           "interval": "1d"
         },
         {
-          "expr": "((((max by () (last_over_time((sis_external_service_available{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) or (max by () (last_over_time((sis_external_service_configured{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) - 1)) and on () (time() - max by () (last_over_time((sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"megs_endpoint\"})[1d:1m])) <= 1800)) or on () vector(-1)) + 2) == bool 3",
+          "expr": "((((max by () (last_over_time((sis_external_service_available{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) or (max by () (last_over_time((sis_external_service_configured{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) - 1)) and on () (time() - max by () (last_over_time((sis_external_service_last_check_timestamp_seconds{environment=\"live\",service=\"ielts_endpoint\"})[1d:1m])) <= 1800)) or on () vector(-1)) + 2) == bool 3",
           "refId": "C",
           "legendFormat": "PASS",
           "interval": "1d"

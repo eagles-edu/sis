@@ -70,6 +70,7 @@ def read_environment(path: Path) -> dict[str, str]:
                 "GOOGLE_FORMS_GRADES_SECRET",
                 "MOODLE_SIS_PROVISIONING_SECRET",
                 "MEGS_HEALTH_URL",
+                "IELTS_HEALTH_URL",
                 "STUDENT_ADMIN_USER",
                 "STUDENT_ADMIN_PASS",
             }:
@@ -265,7 +266,11 @@ def vendor_checks(environment_name: str, values: dict[str, str], runtime_root: P
         ("merriam_webster_collegiate", check_merriam_webster, (values, "collegiate", "MERRIAM_WEBSTER_COLLEGIATE_API_KEY")),
         ("merriam_webster_learners", check_merriam_webster, (values, "learners", "MERRIAM_WEBSTER_LEARNERS_API_KEY")),
         ("moodle_endpoint", check_moodle_endpoint, (environment_name,)),
-        ("megs_endpoint", check_optional_endpoint, (values, "MEGS_HEALTH_URL")),
+        (
+            "ielts_endpoint" if environment_name == "live" else "megs_endpoint",
+            check_optional_endpoint,
+            (values, "IELTS_HEALTH_URL" if environment_name == "live" else "MEGS_HEALTH_URL"),
+        ),
     ]
     output: list[tuple[str, int, int, float, int]] = []
     with ThreadPoolExecutor(max_workers=len(configured_checks)) as executor:

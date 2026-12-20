@@ -686,6 +686,7 @@ export async function listEnrollmentRoster({
   query = "",
   level = "",
   includeUnenrolled = false,
+  includeMoodlePassword = false,
   take = 250,
   schoolYear = "",
 } = {}) {
@@ -724,7 +725,11 @@ export async function listEnrollmentRoster({
   })
 
   const filtered = rows
-    .map((entry) => mapEnrollmentStudent(entry, targetSchoolYear))
+    .map((entry) => {
+      const mapped = mapEnrollmentStudent(entry, targetSchoolYear)
+      if (!includeMoodlePassword && mapped.profile) delete mapped.profile.moodlePasswordEncrypted
+      return mapped
+    })
     .filter((entry) => studentMatchesSearch(entry, query))
     .filter((entry) => {
       const currentEnrollment = entry.currentEnrollment

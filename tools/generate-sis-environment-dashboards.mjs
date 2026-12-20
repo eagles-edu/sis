@@ -11,7 +11,7 @@ const environments = [
     title: "SIS Live/Admin Mirror · Operations",
     domain: "admin.eagles.edu.vn",
     probe: 'probe_success{job="blackbox-website-http",site="admin"}',
-    service: 'node_systemd_unit_state{name="exercise-mailer.service",state="active"}',
+    service: 'sis_runtime_service_active{environment="live",service="exercise-api"}',
     process: "sis_live_.*",
     notice: "Live: 10 read-only SIS/dependency probes plus 10 vendor/configuration checks. A separate read-only admin edge smoke runs nightly at 04:30 ICT. Customer workflow writes stay held.",
   },
@@ -87,7 +87,7 @@ const liveProbeChecks = (config) => {
     { name: "Public admin page", cardName: "Admin page", trendName: "Admin page · daily", expr: 'probe_success{job="blackbox-website-http",site="admin"}' },
     { name: "SIS API route", cardName: "SIS API", trendName: "SIS API · daily", expr: 'probe_success{job="blackbox-website-api",site="admin",check="sis-api"}' },
     { name: "Admin auth guard", cardName: "Auth guard", trendName: "Auth guard · daily", expr: 'probe_success{job="blackbox-admin-auth-api",site="admin"}' },
-    { name: "SIS API service", cardName: "SIS runtime", trendName: "SIS runtime · daily", expr: 'node_systemd_unit_state{name="exercise-mailer.service",state="active"}' },
+    { name: "SIS API service", cardName: "SIS runtime", trendName: "SIS runtime · daily", expr: 'sis_runtime_service_active{environment="live",service="exercise-api"}' },
     { name: "PostgreSQL container", cardName: "Postgres container", trendName: "Postgres container · daily", expr: dependency("sis-postgres", "container-running") },
     { name: "PostgreSQL authenticated query", cardName: "Postgres query", trendName: "Postgres query · daily", expr: dependency("sis-postgres", "authenticated-select-1") },
     { name: "Redis app role", cardName: "Redis app", trendName: "Redis app · daily", expr: dependency("sis-app", "authenticated-ping") },
@@ -112,7 +112,7 @@ function externalServiceChecks(environment) {
     },
     { name: "Google Forms grade endpoint key", ...(environment === "live" ? { cardName: "Google Forms key", trendName: "Google Forms key · daily" } : {}), service: "google_forms_grade_secret", serviceEnvironment: environment, configOnly: true },
     { name: "Moodle health endpoint", ...(environment === "live" ? { cardName: "Moodle health", trendName: "Moodle health · daily" } : {}), service: "moodle_endpoint", serviceEnvironment: environment },
-    { name: "MEGS health endpoint", ...(environment === "live" ? { cardName: "MEGS health", trendName: "MEGS · daily" } : {}), service: "megs_endpoint", serviceEnvironment: environment },
+    { name: `${environment === "live" ? "IELTS" : "MEGS"} health endpoint`, ...(environment === "live" ? { cardName: "IELTS health", trendName: "IELTS · daily" } : {}), service: environment === "live" ? "ielts_endpoint" : "megs_endpoint", serviceEnvironment: environment },
     { name: "Vendor monitor", ...(environment === "live" ? { trendName: "Vendor monitor · daily" } : {}), serviceEnvironment: environment, aggregate: true },
   ]
 }
@@ -404,7 +404,7 @@ function buildDashboard(config) {
     target('probe_success{job="blackbox-website-http",site="admin"}', "A", "Public admin page", "table", true),
     target('probe_success{job="blackbox-website-api",site="admin",check="sis-api"}', "B", "SIS API route", "table", true),
     target('probe_success{job="blackbox-admin-auth-api",site="admin"}', "C", "Auth guard", "table", true),
-    target('node_systemd_unit_state{name="exercise-mailer.service",state="active"}', "D", "SIS API service", "table", true),
+    target('sis_runtime_service_active{environment="live",service="exercise-api"}', "D", "SIS API service", "table", true),
     target(siteDependency("sis-postgres", "container-running"), "E", "PostgreSQL container", "table", true),
     target(siteDependency("sis-postgres", "authenticated-select-1"), "F", "PostgreSQL SELECT 1", "table", true),
     target(siteDependency("sis-app", "authenticated-ping"), "G", "Redis app role", "table", true),
@@ -433,7 +433,7 @@ function buildDashboard(config) {
     { name: emailServiceName, service: emailService, serviceEnvironment: env },
     { name: "Google Forms grade endpoint key", service: "google_forms_grade_secret", serviceEnvironment: env, configOnly: true },
     { name: "Moodle health endpoint", service: "moodle_endpoint", serviceEnvironment: env },
-    { name: "MEGS health endpoint", service: "megs_endpoint", serviceEnvironment: env },
+    { name: `${env === "live" ? "IELTS" : "MEGS"} health endpoint`, service: env === "live" ? "ielts_endpoint" : "megs_endpoint", serviceEnvironment: env },
   ].map(({ name, service, serviceEnvironment, configOnly }, index) => {
     const labels = `environment="${serviceEnvironment}",service="${service}"`
     const configured = `sis_external_service_configured{${labels}}`
@@ -567,12 +567,12 @@ function buildDashboard(config) {
       target('probe_success{job="blackbox-website-http",site="thuvien"}', "A", "Thuvien public page"),
       target('probe_success{job="blackbox-thuvien-media"}', "B", "{{check}}"),
     ]),
-    panel(22, "MEGS health endpoint configuration", "stat", 12, 71, 12, 8, [
-      target(`sis_external_service_configured{environment="${env}",service="megs_endpoint"}`, "A", "MEGS endpoint configured", undefined, true),
-      target(`(sis_external_service_available{environment="${env}",service="megs_endpoint"} or (sis_external_service_configured{environment="${env}",service="megs_endpoint"} - 1))`, "B", "MEGS endpoint health / not configured", undefined, true),
-    ], "short", { fieldConfig: { defaults: { noValue: "MEGS endpoint not configured", mappings: [] }, overrides: [
-      { matcher: { id: "byName", options: "MEGS endpoint configured" }, properties: [{ id: "mappings", value: [{ type: "value", options: { "0": { text: "NOT CONFIGURED", color: "gray" }, "1": { text: "CONFIGURED", color: "green" } } }] }] },
-      { matcher: { id: "byName", options: "MEGS endpoint health / not configured" }, properties: [{ id: "mappings", value: [{ type: "value", options: { "-1": { text: "NOT CONFIGURED", color: "gray" }, "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }] },
+    panel(22, `${env === "live" ? "IELTS" : "MEGS"} health endpoint configuration`, "stat", 12, 71, 12, 8, [
+      target(`sis_external_service_configured{environment="${env}",service="${env === "live" ? "ielts_endpoint" : "megs_endpoint"}"}`, "A", `${env === "live" ? "IELTS" : "MEGS"} endpoint configured`, undefined, true),
+      target(`(sis_external_service_available{environment="${env}",service="${env === "live" ? "ielts_endpoint" : "megs_endpoint"}"} or (sis_external_service_configured{environment="${env}",service="${env === "live" ? "ielts_endpoint" : "megs_endpoint"}"} - 1))`, "B", `${env === "live" ? "IELTS" : "MEGS"} endpoint health / not configured`, undefined, true),
+    ], "short", { fieldConfig: { defaults: { noValue: `${env === "live" ? "IELTS" : "MEGS"} endpoint not configured`, mappings: [] }, overrides: [
+      { matcher: { id: "byName", options: `${env === "live" ? "IELTS" : "MEGS"} endpoint configured` }, properties: [{ id: "mappings", value: [{ type: "value", options: { "0": { text: "NOT CONFIGURED", color: "gray" }, "1": { text: "CONFIGURED", color: "green" } } }] }] },
+      { matcher: { id: "byName", options: `${env === "live" ? "IELTS" : "MEGS"} endpoint health / not configured` }, properties: [{ id: "mappings", value: [{ type: "value", options: { "-1": { text: "NOT CONFIGURED", color: "gray" }, "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }] },
     ] } }),
     panel(23, env === "live" ? "Nightly read-only admin smoke" : "Nightly no-send proof", "stat", 0, 87, 6, 4, [
       target(env === "live" ? 'sis_live_admin_smoke_success{environment="live"}' : `sis_keepalive_nightly_smoke_success{environment="${env}"}`, "A"),
@@ -617,6 +617,28 @@ function buildDashboard(config) {
         ],
       },
     }),
+    ...(env === "live" ? [panel(32, "Satellite exercise and reading runtime health", "table", 0, 123, 24, 12, [target([
+      ['probe_success{job="blackbox-website-http",site="admin"}', "SIS live public site"],
+      ['probe_success{job="blackbox-website-api",site="admin",check="sis-api"}', "SIS live API route"],
+      ['probe_success{job="blackbox-test-mirror"}', "SIS test mirror"],
+      ['probe_success{job="blackbox-website-http",site="ielts"}', "IELTS exercise site"],
+      ['probe_success{job="blackbox-website-api",site="ielts",check="sis-api"}', "IELTS exercise API"],
+      ['probe_success{job="blackbox-website-http",site="thuvien"}', "Thuvien reading site"],
+      ['probe_success{job="blackbox-website-api",site="thuvien",check="sis-api"}', "Thuvien reading API"],
+      ['probe_success{job="blackbox-website-http",site="moodle"}', "Moodle learning site"],
+      ['probe_success{job="blackbox-thuvien-media",check="flip-image-range"}', "Reading flip image delivery"],
+      ['probe_success{job="blackbox-thuvien-media",check="read-audio-range"}', "Reading audio delivery"],
+      ['sis_runtime_service_active{environment="live",service="exercise-api"}', "SIS live exercise service"],
+      ['sis_runtime_service_active{environment="test",service="exercise-api"}', "SIS test exercise service"],
+      ['sis_runtime_service_active{environment="test",service="web-server"}', "SIS test web service"],
+      ['sis_runtime_service_active{environment="test",service="async-worker"}', "SIS test async worker"],
+      ['sis_runtime_service_active{environment="reading",service="flip-image"}', "Reading flip image service"],
+      ['sis_runtime_service_active{environment="reading",service="read-audio"}', "Reading audio service"],
+    ].map(([expr, name]) => `label_replace(max by () (${expr}), "runtime_check", "${name}", "__name__", ".*")`).join(" or "), "A", "{{runtime_check}}", "table", true)], "short", {
+      fieldConfig: { defaults: { mappings: [{ type: "value", options: { "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }, overrides: [] },
+      options: { showHeader: true, sortBy: [{ displayName: "Value", desc: true }] },
+      transformations: [{ id: "organize", options: { excludeByName: { Time: true }, indexByName: { runtime_check: 0, Value: 1 }, renameByName: { Value: "Status" } } }],
+    })] : []),
   ]
 
   return {

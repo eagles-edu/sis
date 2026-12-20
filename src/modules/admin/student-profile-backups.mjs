@@ -17,7 +17,7 @@ function backupDirectory() {
 
 function isSensitiveKey(key) {
   const normalized = normalizeText(key).toLowerCase().replace(/[^a-z0-9]/g, "")
-  return normalized === "password" || normalized === "passwordhash" || normalized === "passphrase"
+  return normalized === "password" || normalized === "passwordhash" || normalized === "passphrase" || normalized === "moodlepasswordencrypted"
 }
 
 /**

@@ -1367,12 +1367,12 @@ body#top.menu-open #menuBackdrop.menu-backdrop {
               <div class="row">
                 <div class="col-12 grid-actions">
                   <button id="moodleRosterExcelBtn" type="button" class="portal-button portal-button-primary"
-                    title="Download the current active SIS roster as an Excel workbook with Moodle and SIS-link sheets.">
-                    Moodle Excel
+                    title="Download a one-sheet Excel review copy of the Moodle cutover roster.">
+                    Moodle Review XLSX
                   </button>
                   <button id="moodleRosterCsvBtn" type="button" class="portal-button portal-button-primary"
-                    title="Download the current active SIS roster as CSV for Moodle's native Upload users tool.">
-                    Moodle CSV
+                    title="Download the ready-to-import Moodle cutover CSV for one upload in the SIS enrolment importer.">
+                    Moodle Cutover CSV
                   </button>
                   <button id="moodleRosterFixesBtn" type="button" class="portal-button portal-button-info"
                     title="Download an SIS import workbook listing current students whose data blocks the complete Moodle roster export.">
@@ -1381,7 +1381,7 @@ body#top.menu-open #menuBackdrop.menu-backdrop {
                 </div>
               </div>
               <p class="small" id="moodleRosterExportNote">
-                Moodle native Upload users requires CSV. The Excel workbook also includes the SIS Link sheet for the SIS enrolment importer. If required student data is missing, download Moodle Fixes, correct values from authoritative records, import the workbook into SIS, then download the full roster again.
+                Download the CSV and upload it once at Moodle SIS enrolment > Import SIS roster CSV. Preview and apply the retained upload there; that importer creates the Moodle accounts, applies SIS memberships, and creates the SIS link. Do not separately upload this cutover roster in Moodle's native Upload users page. The review XLSX has the same single Upload users sheet. Moodle Fixes lists identity, name, email, and level corrections. Password changes are sent securely from SIS through the Moodle password-change tool; the cutover export requires a current per-student password supplied by the SIS profile.
               </p>
             </div>
 
@@ -5159,7 +5159,7 @@ No family lookup yet.</pre>
           if (adminAppLoaded) return
           adminAppLoaded = true
           const script = document.createElement("script")
-          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-acef2e30236114c5"
+          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-8b3a092dbc127277"
           script.defer = true
           if (replaySubmit || replayClick || replayPage) {
             script.addEventListener("load", () => {

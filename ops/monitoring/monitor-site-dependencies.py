@@ -68,6 +68,17 @@ def inspect_running(container: str) -> bool:
     return result.returncode == 0 and result.stdout.strip() == "true"
 
 
+def systemd_unit_active(unit: str) -> bool:
+    result = subprocess.run(
+        ["systemctl", "is-active", "--quiet", unit],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_SECONDS,
+    )
+    return result.returncode == 0
+
+
 def nginx_configuration_check() -> tuple[bool, float]:
     started_at = time.monotonic()
     try:
@@ -407,6 +418,8 @@ def main() -> int:
     metrics = [
         "# HELP site_dependency_status Read-only availability check for a live-site dependency.",
         "# TYPE site_dependency_status gauge",
+        "# HELP sis_runtime_service_active Whether a monitored SIS or reading systemd service is active on its host.",
+        "# TYPE sis_runtime_service_active gauge",
         "# HELP site_dependency_monitor_last_check_success Whether all configured dependency checks completed.",
         "# TYPE site_dependency_monitor_last_check_success gauge",
         "# HELP site_dependency_monitor_last_check_timestamp_seconds Unix time of the latest dependency check.",
@@ -456,6 +469,22 @@ def main() -> int:
         f'site_dependency_nginx_config_test_timestamp_seconds{{scope="shared_host"}} {nginx_test_timestamp}',
     ))
     check_success = 1
+    runtime_services = (
+        ("live", "exercise-api", "exercise-mailer.service"),
+        ("test", "exercise-api", "exercise-mailer-test.service"),
+        ("test", "web-server", "sis-web-test.service"),
+        ("test", "async-worker", "sis-async-side-effects-test.service"),
+        ("reading", "flip-image", "thuvien-r2-flip-image.service"),
+        ("reading", "read-audio", "thuvien-read-audio.service"),
+    )
+    for environment, service, runtime_unit in runtime_services:
+        try:
+            runtime_active = systemd_unit_active(runtime_unit)
+        except (OSError, subprocess.SubprocessError, TimeoutError):
+            runtime_active = False
+        metrics.append(
+            f'sis_runtime_service_active{{environment="{environment}",service="{service}",unit="{runtime_unit}"}} {int(runtime_active)}'
+        )
     for environment, env_file in (("live", SIS_ENV_FILE), ("test", ROOT / ".env.test")):
         env_success = 1
         try:

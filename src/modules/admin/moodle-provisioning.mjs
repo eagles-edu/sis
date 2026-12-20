@@ -8,7 +8,23 @@ const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000
 const NONCE_TTL_MS = 10 * 60 * 1000
 const MAX_BODY_BYTES = 256 * 1024
 const PASSWORD_CONTEXT = "eagles-sis-moodle-password-v1"
+const PROFILE_PASSWORD_CONTEXT = "eagles-sis-moodle-profile-password-v1"
 const TERMINAL_OUTCOMES = new Set(["applied", "disabled", "rejected"])
+const IELTS_COHORT_ID = "ielts"
+const IELTS_COHORT_NAME = "B2+ IELTS"
+const MOODLE_PROFILE_DEFAULTS = Object.freeze({
+  institution: "The Eagles Club",
+  city: "TP Ho Chi Minh",
+  country: "VN",
+  timezone: "Asia/Ho_Chi_Minh",
+  lang: "vi",
+  mailformat: 1,
+  maildisplay: 2,
+  maildigest: 1,
+  htmleditor: 0,
+  autosubscribe: 1,
+  emailstop: 0,
+})
 
 export function isMoodleProvisioningEnabled() {
   const configured = text(process.env[SECRET_ENV])
@@ -24,12 +40,16 @@ function normalizeMoodleEaglesId(value) {
   return text(value).toLowerCase()
 }
 
+function usesIeltsCohort(level) {
+  return ["A2 Flyers", "A2 KET", "B1 PET"].includes(canonicalizeLevel(level) || "")
+}
+
 function idempotencyKey() {
   return crypto.randomUUID()
 }
 
-function derivePasswordKey(secret) {
-  return Buffer.from(crypto.hkdfSync("sha256", Buffer.from(secret, "utf8"), Buffer.alloc(0), Buffer.from(PASSWORD_CONTEXT), 32))
+function derivePasswordKey(secret, context = PASSWORD_CONTEXT) {
+  return Buffer.from(crypto.hkdfSync("sha256", Buffer.from(secret, "utf8"), Buffer.alloc(0), Buffer.from(context), 32))
 }
 
 function encryptOneTimePassword(password, secret) {
@@ -38,6 +58,30 @@ function encryptOneTimePassword(password, secret) {
   const cipher = crypto.createCipheriv("aes-256-gcm", derivePasswordKey(secret), nonce)
   const ciphertext = Buffer.concat([cipher.update(password, "utf8"), cipher.final()])
   return Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]).toString("base64")
+}
+
+export function encryptMoodleProfilePassword(password) {
+  const normalizedPassword = password === undefined || password === null ? "" : String(password)
+  if (!normalizedPassword) return null
+  const secret = text(process.env[SECRET_ENV])
+  if (!secret) throw new Error("Moodle provisioning secret is not configured")
+  const nonce = crypto.randomBytes(12)
+  const cipher = crypto.createCipheriv("aes-256-gcm", derivePasswordKey(secret, PROFILE_PASSWORD_CONTEXT), nonce)
+  const ciphertext = Buffer.concat([cipher.update(normalizedPassword, "utf8"), cipher.final()])
+  return Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]).toString("base64")
+}
+
+export function decryptMoodleProfilePassword(encryptedPassword) {
+  const packed = Buffer.from(text(encryptedPassword), "base64")
+  if (packed.length < 29) throw new Error("Moodle profile password is invalid")
+  const secret = text(process.env[SECRET_ENV])
+  if (!secret) throw new Error("Moodle provisioning secret is not configured")
+  const nonce = packed.subarray(0, 12)
+  const tag = packed.subarray(12, 28)
+  const ciphertext = packed.subarray(28)
+  const decipher = crypto.createDecipheriv("aes-256-gcm", derivePasswordKey(secret, PROFILE_PASSWORD_CONTEXT), nonce)
+  decipher.setAuthTag(tag)
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8")
 }
 
 /** @param {import("@prisma/client").Prisma.TransactionClient | import("@prisma/client").PrismaClient} tx */
@@ -95,12 +139,25 @@ export async function queueStudentProvisioning(tx, { student, profile, password 
   await queueMoodleCommand(tx, {
     studentRefId: student.id,
     action: "upsert_user",
-    payload: { eaglesId, studentNumber, englishName, fullName, email, level },
+    payload: { eaglesId, studentNumber, englishName, fullName, email, level, moodleProfile: MOODLE_PROFILE_DEFAULTS },
   })
   if (effectivePassword) {
     await queueMoodleCommand(tx, { studentRefId: student.id, action: "set_password", payload: { eaglesId }, password: effectivePassword })
   }
-  await queueMoodleCommand(tx, { studentRefId: student.id, action: "add_cohort", payload: { cohortIdnumber: "eagles-club", cohortName: "Eagles Club" } })
+  await queueMoodleCommand(tx, { studentRefId: student.id, action: "add_cohort", payload: { cohortIdnumber: "eaglesclub", cohortName: "Eagles Club" } })
+  if (usesIeltsCohort(level) && !usesIeltsCohort(oldLevel)) {
+    await queueMoodleCommand(tx, {
+      studentRefId: student.id,
+      action: "add_cohort",
+      payload: { cohortIdnumber: IELTS_COHORT_ID, cohortName: IELTS_COHORT_NAME },
+    })
+  } else if (usesIeltsCohort(oldLevel) && !usesIeltsCohort(level)) {
+    await queueMoodleCommand(tx, {
+      studentRefId: student.id,
+      action: "remove_cohort",
+      payload: { cohortIdnumber: IELTS_COHORT_ID, cohortName: IELTS_COHORT_NAME },
+    })
+  }
   if ((oldLevel && oldLevel !== level) || isNew || !existingLink || existingLink.status !== "active") {
     await queueMoodleCommand(tx, {
       studentRefId: student.id,
@@ -135,7 +192,23 @@ export async function queueMoodleEnrollmentChange(tx, { student, action, fromLev
       action: "promote_student",
       payload: { fromLevel: previousLevel, toLevel: nextLevel },
     })
-    return { queued: true, actions: ["promote_student"] }
+    const actions = ["promote_student"]
+    if (usesIeltsCohort(nextLevel) && !usesIeltsCohort(previousLevel)) {
+      await queueMoodleCommand(tx, {
+        studentRefId,
+        action: "add_cohort",
+        payload: { cohortIdnumber: IELTS_COHORT_ID, cohortName: IELTS_COHORT_NAME },
+      })
+      actions.push("add_cohort")
+    } else if (usesIeltsCohort(previousLevel) && !usesIeltsCohort(nextLevel)) {
+      await queueMoodleCommand(tx, {
+        studentRefId,
+        action: "remove_cohort",
+        payload: { cohortIdnumber: IELTS_COHORT_ID, cohortName: IELTS_COHORT_NAME },
+      })
+      actions.push("remove_cohort")
+    }
+    return { queued: true, actions }
   }
 
   if (action === "unenroll") {
@@ -150,7 +223,16 @@ export async function queueMoodleEnrollmentChange(tx, { student, action, fromLev
       action: "remove_cohort",
       payload: { cohortIdnumber: previousLevel, cohortName: previousLevel },
     })
-    return { queued: true, actions: ["unenrol", "remove_cohort"] }
+    const actions = ["unenrol", "remove_cohort"]
+    if (usesIeltsCohort(previousLevel)) {
+      await queueMoodleCommand(tx, {
+        studentRefId,
+        action: "remove_cohort",
+        payload: { cohortIdnumber: IELTS_COHORT_ID, cohortName: IELTS_COHORT_NAME },
+      })
+      actions.push("remove_cohort")
+    }
+    return { queued: true, actions }
   }
 
   throw Object.assign(new Error("Unsupported Moodle enrollment change"), { statusCode: 400 })

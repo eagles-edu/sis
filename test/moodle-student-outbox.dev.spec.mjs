@@ -15,6 +15,7 @@ const MOODLE_ENROLMENT_LANGUAGE = fs.readFileSync(new URL("../integrations/moodl
 test("Moodle command contract binds SIS identities and never hard-deletes a student", () => {
   assert.match(COMMAND_PROCESSOR, /'username'\s*=>\s*\$eaglesid/u)
   assert.match(COMMAND_PROCESSOR, /'idnumber'\s*=>\s*\$studentnumber/u)
+  assert.match(COMMAND_PROCESSOR, /'moodleProfile'\s*\]\s*\?\?\s*null/u)
   assert.match(COMMAND_PROCESSOR, /'add_cohort'\s*=>\s*\$this->add_cohort_member\(\$payload\)/u)
   assert.match(COMMAND_PROCESSOR, /'disable_user'\s*=>\s*\$this->disable_user\(\$payload\)/u)
   assert.match(COMMAND_PROCESSOR, /\$user->suspended\s*=\s*1;[\s\S]*?user_update_user\(\$user, false, true\)/u)
@@ -25,13 +26,14 @@ test("Moodle provisioning and roster import default to fail-closed dry run", () 
   assert.match(MOODLE_SETTINGS, /admin_setting_configcheckbox\(\s*'enrol_sis\/dryrun'[\s\S]*?\n\s*1\s*\n\s*\)/u)
   assert.match(MOODLE_SYNC_TASK, /if \(\(bool\)get_config\('enrol_sis', 'dryrun'\)\)\s*\{\s*mtrace\('SIS provisioning dry run is enabled; commands were not polled or applied\.'\);\s*return;/u)
   assert.match(MOODLE_ROSTER_IMPORTER, /\(bool\)get_config\('enrol_sis', 'dryrun'\)/u)
+  assert.doesNotMatch(MOODLE_ROSTER_IMPORTER, /progresshtml|get_stats\(/u)
 })
 
 test("Moodle provisioning assigns existing cohorts and never creates cohort records", () => {
   assert.doesNotMatch(COMMAND_PROCESSOR, /cohort_add_cohort\s*\(/u)
   assert.match(COMMAND_PROCESSOR, /\$newidentity\s*=\s*cohort_mapping::for_level\(\$tolevel\);\s*\$oldcohort\s*=[\s\S]*?\$newcohort\s*=\s*\$this->resolve_cohort\(\$newidentity\['idnumber'\],\s*\$newidentity\['name'\]\);\s*if\s*\(!\$newcohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
   assert.match(COMMAND_PROCESSOR, /\$cohort\s*=\s*\$this->resolve_cohort\(\$idnumber,\s*\$name\);\s*if\s*\(!\$cohort\)\s*\{\s*throw new \\coding_exception\('cohort_not_found'\);/u)
-  assert.match(MOODLE_ROSTER_IMPORTER, /\$identity\s*=\s*cohort_mapping::for_level\(\$row\['level'\]\);\s*\$this->validate_cohort\(\$contextid,\s*\$identity\['idnumber'\],\s*\$identity\['name'\]\);\s*\$this->validate_cohort\(\$contextid,\s*'eagles-club',\s*'Eagles Club'\);/u)
+  assert.match(MOODLE_ROSTER_IMPORTER, /\$identity\s*=\s*cohort_mapping::for_level\(\$row\['level'\]\);\s*\$this->validate_cohort\(\$contextid,\s*\$identity\['idnumber'\],\s*\$identity\['name'\]\);\s*\$this->validate_cohort\(\$contextid,\s*'eaglesclub',\s*'Eagles Club'\);/u)
   assert.match(MOODLE_ROSTER_IMPORTER, /if\s*\(!\$cohorts\)\s*\{\s*throw new \\moodle_exception\('rostermissingcohort',\s*'enrol_sis'/u)
   assert.match(MOODLE_ENROLMENT_LANGUAGE, /\$string\['rostermissingcohort'\]\s*=\s*'[^']*No roster accounts were changed\.'/u)
 })
@@ -175,7 +177,7 @@ test("Moodle outbox is student-scoped and accepts only signed, replay-protected 
   const initialCommands = await prisma.moodleProvisioningCommand.findMany({ where: { studentRefId }, orderBy: { sequence: "asc" } })
   assert.deepEqual(initialCommands.map((command) => command.action), ["upsert_user", "set_password", "add_cohort", "promote_student"])
   assert.deepEqual(initialCommands.find((command) => command.action === "add_cohort")?.payloadJson, {
-    cohortIdnumber: "eagles-club",
+    cohortIdnumber: "eaglesclub",
     cohortName: "Eagles Club",
     eaglesId,
     studentNumber,
@@ -248,7 +250,7 @@ test("Moodle outbox is student-scoped and accepts only signed, replay-protected 
     fromLevel: "Movers",
     toLevel: "A2 Flyers",
   }))
-  assert.deepEqual(levelChange, { queued: true, actions: ["promote_student"] })
+  assert.deepEqual(levelChange, { queued: true, actions: ["promote_student", "add_cohort"] })
   const enrollmentCommand = await prisma.moodleProvisioningCommand.findFirst({
     where: { studentRefId, action: "promote_student" },
     orderBy: { sequence: "desc" },
@@ -262,7 +264,7 @@ test("Moodle outbox is student-scoped and accepts only signed, replay-protected 
   assert.equal(pollResponse.status, 200)
   const pollResult = await verifySignedResponse(pollResponse)
   assert.deepEqual(pollResult.commands.map((command) => command.action), [
-    "upsert_user", "set_password", "add_cohort", "promote_student", "promote_student",
+    "upsert_user", "set_password", "add_cohort", "promote_student", "promote_student", "add_cohort",
   ])
   assert.ok(pollResult.commands.every((command) => command.payload.eaglesId === eaglesId && command.payload.studentNumber === studentNumber))
   assert.equal(JSON.stringify(pollResult).includes(TEST_PASSWORD), false)

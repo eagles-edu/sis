@@ -122,6 +122,24 @@ shell history, command output, or another environment. Moodle course
 `idnumber` values must uniquely match SIS canonical levels. The current staging
 course for `A1 Movers` uses `idnumber=A1 Movers`.
 
+On this host, `/etc/hosts` maps `test.eagles.edu.vn` to `127.0.0.1` so staged
+Moodle reaches the test-only Nginx vhost instead of the public Cloudflare edge.
+The request still uses HTTPS and the `test.eagles.edu.vn` hostname for TLS. The
+host-file change was backed up at
+`/home/eagles/dockerz/backups/manual-edits/20261219-staged-moodle-plugin-deploy/hosts.before`.
+
+On 2026-12-19, the SIS `enrol_sis` plugin from the SIS repository was deployed
+to `/home/staged.eagles.edu.vn/app/enrol/sis/` with staging ownership. A full
+private staging snapshot is at
+`/home/eagles/dockerz/backups/moodle-staging/stage-20261218T191756Z`. The
+deployed plugin matches `integrations/moodle/enrol/sis/` exactly; Moodle
+4.5.11 reported no schema upgrade needed and caches were purged. The staged
+SIS sync completed successfully after the local test-host route was fixed.
+The one-minute `moodle-staging-cron.timer` is active and runs only the SIS
+scheduled task. Staging remains pointed at test SIS with mail disabled and
+Dry run off. No full-roster CSV was imported; production Moodle was untouched.
+Authenticated browser verification was not available during this deployment.
+
 The 2026-11-27 synthetic verification completed account creation, encrypted
 password application, Eagles Club cohort membership, and level course
 enrollment. Duplicate command receipt replay was idempotent, an invalid HMAC

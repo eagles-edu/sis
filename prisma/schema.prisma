@@ -329,6 +329,7 @@ model StudentProfile {
   requiredValidationOk       Boolean?
   rawFormPayload             Json?
   normalizedFormPayload      Json?
+  moodlePasswordEncrypted    String?
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt
 

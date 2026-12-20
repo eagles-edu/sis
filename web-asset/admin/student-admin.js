@@ -20561,6 +20561,17 @@
             email = scalarFromProfileFormFieldValue(fieldValue);
         });
 
+        if (!state.currentStudent?.id && eaglesId) {
+          const defaultCredential = `${eaglesId}@eagles.edu.vn`;
+          if (!email && !normalizeText(profile.studentEmail)) {
+            email = defaultCredential;
+            profile.studentEmail = defaultCredential;
+            normalizedFormPayload.studentEmail = defaultCredential;
+            rawFormPayload.studentEmail = defaultCredential;
+            setFormValue("studentEmail", defaultCredential);
+          }
+        }
+
         if (normalizeText(profile.currentGrade))
           profile.currentGrade = resolveSystemLevelName(profile.currentGrade);
         if (normalizeText(profile.studentEmail) && !email)

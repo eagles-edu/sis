@@ -87,8 +87,30 @@ class command_processor {
         $lastname = trim((string)($payload['fullName'] ?? ''));
         $email = trim((string)($payload['email'] ?? ''));
         $level = trim((string)($payload['level'] ?? ''));
+        $profile = $payload['moodleProfile'] ?? null;
+        $profiledefaults = [
+            'institution' => 'The Eagles Club',
+            'city' => 'TP Ho Chi Minh',
+            'country' => 'VN',
+            'timezone' => 'Asia/Ho_Chi_Minh',
+            'lang' => 'vi',
+            'mailformat' => 1,
+            'maildisplay' => 2,
+            'maildigest' => 1,
+            'htmleditor' => 0,
+            'autosubscribe' => 1,
+            'emailstop' => 0,
+        ];
         if ($eaglesid === '' || strtolower($eaglesid) !== $eaglesid || $studentnumber === '' || !ctype_digit($studentnumber) || $firstname === '' || $lastname === '' || !validate_email($email) || $level === '') {
             throw new \coding_exception('missing_student_fields');
+        }
+        if (!is_array($profile)) {
+            throw new \coding_exception('missing_moodle_profile');
+        }
+        foreach ($profiledefaults as $field => $expected) {
+            if (!array_key_exists($field, $profile) || (string)$profile[$field] !== (string)$expected) {
+                throw new \coding_exception('invalid_moodle_profile');
+            }
         }
         $user = $DB->get_record('user', ['username' => $eaglesid, 'deleted' => 0]);
         $numberusers = $DB->get_records('user', ['idnumber' => $studentnumber, 'deleted' => 0]);
@@ -112,12 +134,18 @@ class command_processor {
                 'email' => $email,
                 'password' => generate_password(),
             ];
+            foreach ($profiledefaults as $field => $value) {
+                $user->{$field} = $value;
+            }
             $userid = user_create_user($user, true, true);
         } else {
             $user->firstname = $firstname;
             $user->lastname = $lastname;
             $user->email = $email;
             $user->suspended = 0;
+            foreach ($profiledefaults as $field => $value) {
+                $user->{$field} = $value;
+            }
             user_update_user($user, false, true);
             $userid = (int)$user->id;
         }

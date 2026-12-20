@@ -9,7 +9,7 @@ import { getConfiguredSchoolYear } from "./school-setup-store.mjs"
 import { assertPortalPasswordPolicy, hashScryptPassword } from "./users.mjs"
 import { writeStudentProfileBackupSnapshot } from "./student-profile-backups.mjs"
 import { timeStudentWritePhase } from "../../infra/observability/student-write-metrics.mjs"
-import { isMoodleProvisioningEnabled, queueStudentProvisioning } from "./moodle-provisioning.mjs"
+import { encryptMoodleProfilePassword, isMoodleProvisioningEnabled, queueStudentProvisioning } from "./moodle-provisioning.mjs"
 
 /**
  * @typedef {Record<string, unknown> & {
@@ -1098,7 +1098,10 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
   const eaglesId = normalizeText(payload.eaglesId)
   assertWithStatus(Boolean(eaglesId), 400, "eaglesId is required")
 
-  const studentEmail = normalizeNullableEmail(payload.email)
+  const requestedId = normalizeText(studentRefId)
+  const isNewStudent = !requestedId
+  const submittedEmail = normalizeNullableEmail(payload.email)
+  const studentEmail = submittedEmail || (isNewStudent ? `${eaglesId}@eagles.edu.vn` : null)
   /** @type {Record<string, any>} */
   const profilePayload = normalizeProfilePayload(payload.profile || {})
   const rawFormPayload =
@@ -1109,19 +1112,21 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     profilePayload.normalizedFormPayload && typeof profilePayload.normalizedFormPayload === "object" ?
       { ...profilePayload.normalizedFormPayload }
     : {}
-  const portalPasswordValue = rawFormPayload.password ?? normalizedFormPayload.password ?? payload.password ?? ""
+  const portalPasswordValue = rawFormPayload.password ?? normalizedFormPayload.password ?? payload?.profile?.password ?? payload.password ?? ""
   const portalPassword = portalPasswordValue === undefined || portalPasswordValue === null ? "" : String(portalPasswordValue)
   delete rawFormPayload.password
   delete normalizedFormPayload.password
+  delete profilePayload.password
   profilePayload.rawFormPayload = rawFormPayload
   profilePayload.normalizedFormPayload = normalizedFormPayload
-  let portalPasswordHash = portalPassword
-    ? hashScryptPassword(assertPortalPasswordPolicy(portalPassword))
+  const validatedPortalPassword = portalPassword ? assertPortalPasswordPolicy(portalPassword) : ""
+  let portalPasswordHash = validatedPortalPassword
+    ? hashScryptPassword(validatedPortalPassword)
     : ""
+  let moodlePasswordEncrypted = validatedPortalPassword ? encryptMoodleProfilePassword(validatedPortalPassword) : null
   const profileEmail = profilePayload.studentEmail || null
   const persistedEmail = profileEmail || studentEmail
   const requestedStudentNumber = requestedStudentNumberFromPayload(payload)
-  const requestedId = normalizeText(studentRefId)
   const requestedFamilyId = normalizeText(payload?.profile?.familyId)
   if (!requestedId && !requestedFamilyId && !normalizeText(profilePayload.parentsId)) {
     profilePayload.parentsId = `cm${eaglesId}`
@@ -1163,6 +1168,7 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
         currentGrade: true,
         rawFormPayload: true,
         normalizedFormPayload: true,
+        moodlePasswordEncrypted: true,
       },
     })
     if (!portalPasswordHash) {
@@ -1175,6 +1181,7 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
         .find(Boolean) || ""
       if (legacyPassword) {
         portalPasswordHash = hashScryptPassword(assertPortalPasswordPolicy(legacyPassword))
+        moodlePasswordEncrypted = encryptMoodleProfilePassword(assertPortalPasswordPolicy(legacyPassword))
       }
     }
     await assertParentEmailFamilyBoundary(client, {
@@ -1221,10 +1228,14 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
 
     await client.studentProfile.upsert({
       where: { studentRefId: student.id },
-      update: profilePayload,
+      update: {
+        ...profilePayload,
+        ...(moodlePasswordEncrypted ? { moodlePasswordEncrypted } : {}),
+      },
       create: /** @type {any} */ ({
         studentRefId: student.id,
         ...profilePayload,
+        ...(moodlePasswordEncrypted ? { moodlePasswordEncrypted } : {}),
       }),
     })
     await ensureCurrentStudentEnrollment(
@@ -1293,6 +1304,7 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     data: /** @type {any} */ ({
       studentRefId: student.id,
       ...profilePayload,
+        ...(moodlePasswordEncrypted ? { moodlePasswordEncrypted } : {}),
     }),
   })
   await ensureCurrentStudentEnrollment(

@@ -1398,7 +1398,7 @@ function sendJson(response, statusCode, payload) {
   response.writeHead(statusCode, {
     "Content-Type": "application/json",
   })
-  response.end(`${JSON.stringify(payload)}\n`)
+  response.end(`${JSON.stringify(payload, (key, value) => key === "moodlePasswordEncrypted" ? undefined : value)}\n`)
 }
 
 function sendHtml(response, statusCode, html, headers = {}) {
@@ -8299,14 +8299,25 @@ async function handleApiRequest(request, response, pathname, url) {
   if (method === "GET" && (pathname === `${ADMIN_STUDENTS_PREFIX}/moodle-import.xlsx` || pathname === `${ADMIN_STUDENTS_PREFIX}/moodle-import.csv`)) {
     assertStoreEnabled()
     assertCanManageUsers(rolePolicy)
-    const roster = await listEnrollmentRoster({ take: 1000, includeUnenrolled: false })
+    const allowIncomplete = url.searchParams.get("allowIncomplete") === "1"
+    if (url.searchParams.has("allowIncomplete") &&
+        (!allowIncomplete || process.env.NODE_ENV !== "test" || !pathname.endsWith(".csv"))) {
+      throw Object.assign(new Error("Incomplete Moodle roster export is available only as a test CSV diagnostic"), { statusCode: 403 })
+    }
+    const roster = await listEnrollmentRoster({ take: 1000, includeUnenrolled: false, includeMoodlePassword: true })
     if (roster.items.length >= 1000) {
       throw Object.assign(new Error("Current SIS roster exceeds the 1,000-row Moodle export limit"), { statusCode: 413 })
     }
     const students = roster.items.filter((entry) => entry.currentEnrollment?.status === "active")
-    const exported = buildMoodleRosterExport(students)
+    const exported = buildMoodleRosterExport(students, { allowIncomplete })
     if (pathname.endsWith(".csv")) {
-      sendCsv(response, "moodle-current-students.csv", exported.csv)
+      if (allowIncomplete) {
+        response.setHeader("X-Moodle-Roster-Export-Mode", "test-diagnostic-incomplete")
+        response.setHeader("X-Moodle-Roster-Export-Diagnostics", JSON.stringify(exported.diagnostics))
+        sendCsv(response, "moodle-test-roster-diagnostic-do-not-import.csv", exported.csv)
+      } else {
+        sendCsv(response, "moodle-current-students.csv", exported.csv)
+      }
     } else {
       sendXlsx(response, "moodle-current-students.xlsx", exported.workbook)
     }

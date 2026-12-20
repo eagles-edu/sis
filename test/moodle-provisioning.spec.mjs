@@ -5,6 +5,8 @@ import { Readable } from "node:stream"
 import * as XLSX from "xlsx"
 
 import {
+  decryptMoodleProfilePassword,
+  encryptMoodleProfilePassword,
   handleMoodleProvisioningRequest,
   linkMoodleUsersWithClient,
   queueMoodleEnrollmentChange,
@@ -48,7 +50,7 @@ test("new student provisioning creates ordered user, one-time password, Eagles C
       "upsert_user", "set_password", "add_cohort", "promote_student",
     ])
     assert.deepEqual(tx.state.commands[2].payloadJson, {
-      cohortIdnumber: "eagles-club", cohortName: "Eagles Club", eaglesId: "eagles001", studentNumber: 1001,
+      cohortIdnumber: "eaglesclub", cohortName: "Eagles Club", eaglesId: "eagles001", studentNumber: 1001,
     })
     assert.equal(tx.state.commands[3].payloadJson.toLevel, "A1 Movers")
     const passwordCommand = tx.state.commands[1]
@@ -75,20 +77,56 @@ test("promotion removes only the prior SIS level and adds the new level while re
     const tx = makeTransaction(student)
     await queueStudentProvisioning(tx, { student, profile: { ...profile, currentGrade: "A2 Flyers" }, previousLevel: "Movers" })
     assert.deepEqual(tx.state.commands.map((command) => command.action), [
-      "upsert_user", "add_cohort", "promote_student",
+      "upsert_user", "add_cohort", "add_cohort", "promote_student",
     ])
     assert.deepEqual(tx.state.commands[1].payloadJson, {
-      cohortIdnumber: "eagles-club", cohortName: "Eagles Club", eaglesId: "eagles001", studentNumber: 1001,
+      cohortIdnumber: "eaglesclub", cohortName: "Eagles Club", eaglesId: "eagles001", studentNumber: 1001,
     })
-    assert.equal(tx.state.commands[2].payloadJson.fromLevel, "A1 Movers")
-    assert.equal(tx.state.commands[2].payloadJson.toLevel, "A2 Flyers")
+    assert.deepEqual(tx.state.commands[2].payloadJson, {
+      cohortIdnumber: "ielts", cohortName: "B2+ IELTS", eaglesId: "eagles001", studentNumber: 1001,
+    })
+    assert.equal(tx.state.commands[3].payloadJson.fromLevel, "A1 Movers")
+    assert.equal(tx.state.commands[3].payloadJson.toLevel, "A2 Flyers")
   } finally {
     if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
     else process.env.MOODLE_SIS_PROVISIONING_SECRET = previous
   }
 })
 
-test("normal SIS level promotions queue a direct Moodle move for linked students", async () => {
+test("SIS profile password changes use the encrypted Moodle password command and refresh populated upload fields", async () => {
+  const previous = process.env.MOODLE_SIS_PROVISIONING_SECRET
+  process.env.MOODLE_SIS_PROVISIONING_SECRET = "moodle-provisioning-test-secret"
+  try {
+    const tx = makeTransaction(student)
+    tx.state.existingLink = { status: "active", moodleUserId: 41 }
+    await queueStudentProvisioning(tx, {
+      student,
+      profile,
+      password: "profile-password-fixture",
+      previousLevel: "A1 Movers",
+    })
+    assert.deepEqual(tx.state.commands.map((command) => command.action), ["upsert_user", "set_password", "add_cohort"])
+    assert.deepEqual(tx.state.commands[0].payloadJson.moodleProfile, {
+      institution: "The Eagles Club",
+      city: "TP Ho Chi Minh",
+      country: "VN",
+      timezone: "Asia/Ho_Chi_Minh",
+      lang: "vi",
+      mailformat: 1,
+      maildisplay: 2,
+      maildigest: 1,
+      htmleditor: 0,
+      autosubscribe: 1,
+      emailstop: 0,
+    })
+    assert.equal(tx.state.commands[1].encryptedPayload.includes("profile-password-fixture"), false)
+  } finally {
+    if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
+    else process.env.MOODLE_SIS_PROVISIONING_SECRET = previous
+  }
+})
+
+test("normal SIS level promotions queue Moodle course, level cohort and IELTS cohort changes", async () => {
   const previousSecret = process.env.MOODLE_SIS_PROVISIONING_SECRET
   const previousEnabled = process.env.MOODLE_SIS_PROVISIONING_ENABLED
   process.env.MOODLE_SIS_PROVISIONING_SECRET = "moodle-provisioning-test-secret"
@@ -102,12 +140,18 @@ test("normal SIS level promotions queue a direct Moodle move for linked students
       fromLevel: "Movers",
       toLevel: "A2 Flyers",
     })
-    assert.deepEqual(result, { queued: true, actions: ["promote_student"] })
-    assert.equal(tx.state.commands.length, 1)
+    assert.deepEqual(result, { queued: true, actions: ["promote_student", "add_cohort"] })
+    assert.equal(tx.state.commands.length, 2)
     assert.equal(tx.state.commands[0].action, "promote_student")
     assert.deepEqual(tx.state.commands[0].payloadJson, {
       fromLevel: "A1 Movers",
       toLevel: "A2 Flyers",
+      eaglesId: "eagles001",
+      studentNumber: 1001,
+    })
+    assert.deepEqual(tx.state.commands[1].payloadJson, {
+      cohortIdnumber: "ielts",
+      cohortName: "B2+ IELTS",
       eaglesId: "eagles001",
       studentNumber: 1001,
     })
@@ -224,27 +268,56 @@ test("signed provisioning endpoints reject unsigned or invalid requests before d
   }
 })
 
-test("Moodle roster export contains native upload CSV and SIS identity sheets without passwords", () => {
-  const result = buildMoodleRosterExport([{
-    eaglesId: "eagles001",
-    studentNumber: 1001,
-    email: "student@example.edu",
-    profile: { englishName: "Sam", fullName: "Nguyen Van A", currentGrade: "Movers" },
-    currentEnrollment: { level: "A1 Movers", status: "active" },
-  }])
+test("Moodle profile passwords are reversibly encrypted for the native import export", () => {
+  const previous = process.env.MOODLE_SIS_PROVISIONING_SECRET
+  process.env.MOODLE_SIS_PROVISIONING_SECRET = "moodle-provisioning-test-secret"
+  try {
+    const encrypted = encryptMoodleProfilePassword("fixture-password-value")
+    assert.ok(encrypted)
+    assert.equal(encrypted.includes("fixture-password-value"), false)
+    assert.equal(decryptMoodleProfilePassword(encrypted), "fixture-password-value")
+  } finally {
+    if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
+    else process.env.MOODLE_SIS_PROVISIONING_SECRET = previous
+  }
+})
+
+test("Moodle roster export contains the single-sheet 62-column SIS cutover CSV", () => {
+  const previous = process.env.MOODLE_SIS_PROVISIONING_SECRET
+  process.env.MOODLE_SIS_PROVISIONING_SECRET = "moodle-provisioning-test-secret"
+  try {
+    const result = buildMoodleRosterExport([{
+      eaglesId: "eagles001",
+      studentNumber: 1001,
+      email: "student@example.edu",
+      profile: {
+        englishName: "Sam",
+        fullName: "Nguyen Van A",
+        currentGrade: "Movers",
+        moodlePasswordEncrypted: encryptMoodleProfilePassword("fixture-password-value"),
+      },
+      currentEnrollment: { level: "A1 Movers", status: "active" },
+    }])
   const workbook = XLSX.read(result.workbook, { type: "buffer" })
-  const nativeRows = XLSX.utils.sheet_to_json(workbook.Sheets["Moodle CSV"], { header: 1, raw: false })
-  const sisRows = XLSX.utils.sheet_to_json(workbook.Sheets["SIS Link"], { header: 1, raw: false })
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Upload users"], { header: 1, raw: false, defval: "" })
   const nativeCsv = XLSX.read(result.csv, { type: "buffer", raw: false })
-  const csvRows = XLSX.utils.sheet_to_json(nativeCsv.Sheets[nativeCsv.SheetNames[0]], { header: 1, raw: false })
+  const csvRows = XLSX.utils.sheet_to_json(nativeCsv.Sheets[nativeCsv.SheetNames[0]], { header: 1, raw: false, defval: "" })
   assert.equal(result.rowCount, 1)
-  assert.deepEqual(nativeRows[0], ["username", "idnumber", "firstname", "lastname", "email"])
-  assert.deepEqual(nativeRows[1], ["eagles001", "1001", "Sam", "Nguyen Van A", "student@example.edu"])
-  assert.deepEqual(sisRows[0], ["eaglesId", "studentNumber", "englishName", "fullName", "email", "level"])
-  assert.deepEqual(sisRows[1], ["eagles001", "1001", "Sam", "Nguyen Van A", "student@example.edu", "A1 Movers"])
-  assert.deepEqual(csvRows[1], nativeRows[1])
-  assert.equal(result.csv.toString("utf8").toLowerCase().includes("password"), false)
-  assert.deepEqual(workbook.SheetNames, ["Moodle CSV", "SIS Link", "Instructions"])
+  assert.equal(rows[0].length, 62)
+  assert.deepEqual(rows[0].slice(0, 7), ["username", "firstname", "lastname", "email", "password", "auth", "idnumber"])
+    assert.deepEqual(rows[1].slice(0, 5), ["eagles001", "Sam", "Nguyen Van A", "student@example.edu", "fixture-password-value"])
+    assert.equal(rows[1][6], "1001")
+    assert.equal(rows[1][7], "The Eagles Club")
+    assert.equal(rows[1][9], "TP Ho Chi Minh")
+    assert.equal(rows[1][38], "movers")
+    assert.equal(rows[1][39], "eaglesclub")
+    assert.equal(csvRows.length, 2)
+    assert.deepEqual(csvRows, rows)
+    assert.deepEqual(workbook.SheetNames, ["Upload users"])
+  } finally {
+    if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
+    else process.env.MOODLE_SIS_PROVISIONING_SECRET = previous
+  }
 })
 
 test("Moodle roster export fails closed for incomplete current-student identities", () => {
@@ -265,6 +338,7 @@ test("Moodle roster export fails closed for incomplete current-student identitie
   assert.match(error.message, /1 current student needs correction/u)
   assert.match(error.message, /valid student email/u)
   assert.match(error.message, /fullName/u)
+  assert.match(error.message, /student profile password/u)
 })
 
 test("Moodle correction workbook contains only blocked students in the SIS import format", () => {

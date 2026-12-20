@@ -17,6 +17,7 @@ test("profile backup snapshots remove plaintext credentials recursively", async 
     const sanitized = sanitizeStudentProfileBackup({
       password: "do-not-store",
       passwordHash: "do-not-store",
+      moodlePasswordEncrypted: "do-not-store",
       profile: { normalizedFormPayload: { password: "also-do-not-store" } },
       firstName: "Test",
     })
