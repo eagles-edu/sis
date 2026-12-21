@@ -19904,7 +19904,7 @@
         const input = document.createElement("input");
         input.id = controlId;
         if (inputType === "level-select") input.type = "text";
-        else if (inputType === "password") input.type = "password";
+        else if (inputType === "password") input.type = "text";
         else if (["email", "number", "url"].includes(inputType)) input.type = inputType;
         else input.type = "text";
         input.autocomplete = autocompleteValue;
@@ -19914,24 +19914,11 @@
         wrapper.appendChild(labelEl);
         if (field.key === "password") {
           input.minLength = 8;
-          input.setAttribute("data-password-visibility", "");
-          const passwordField = document.createElement("div");
-          passwordField.className = "password-visibility-field";
-          const toggle = document.createElement("button");
-          toggle.type = "button";
-          toggle.className = "password-visibility-toggle portal-button-info portal-button-amber-ink-dark";
-          toggle.setAttribute("data-password-visibility-toggle", "");
-          toggle.setAttribute("aria-label", "Show password");
-          toggle.setAttribute("aria-pressed", "false");
-          toggle.title = "Show password";
-          passwordField.appendChild(input);
-          passwordField.appendChild(toggle);
           const help = document.createElement("p");
           help.className = "small";
           help.textContent = "At least 8 characters: 1 uppercase, 1 lowercase, and 1 symbol. Prohibited: spaces, < > \\\" ' ` and \\\\.";
-          wrapper.appendChild(passwordField);
+          wrapper.appendChild(input);
           wrapper.appendChild(help);
-          window.SIS_PASSWORD_VISIBILITY?.bind(wrapper);
           return wrapper;
         }
         wrapper.appendChild(input);
