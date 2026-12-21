@@ -8310,16 +8310,20 @@ async function handleApiRequest(request, response, pathname, url) {
     }
     const students = roster.items.filter((entry) => entry.currentEnrollment?.status === "active")
     const exported = buildMoodleRosterExport(students, { allowIncomplete })
+    response.setHeader("X-Moodle-Roster-Excluded-Rows", String(exported.diagnostics.incompleteRows))
+    response.setHeader("X-Moodle-Roster-Issue-Counts", JSON.stringify(exported.diagnostics.issueCounts))
     if (pathname.endsWith(".csv")) {
       if (allowIncomplete) {
         response.setHeader("X-Moodle-Roster-Export-Mode", "test-diagnostic-incomplete")
         response.setHeader("X-Moodle-Roster-Export-Diagnostics", JSON.stringify(exported.diagnostics))
         sendCsv(response, "moodle-test-roster-diagnostic-do-not-import.csv", exported.csv)
       } else {
-        sendCsv(response, "moodle-current-students.csv", exported.csv)
+        const suffix = exported.diagnostics.incompleteRows ? `-${exported.diagnostics.incompleteRows}-rows-excluded` : ""
+        sendCsv(response, `moodle-current-students${suffix}.csv`, exported.csv)
       }
     } else {
-      sendXlsx(response, "moodle-current-students.xlsx", exported.workbook)
+      const suffix = exported.diagnostics.incompleteRows ? `-${exported.diagnostics.incompleteRows}-rows-excluded` : ""
+      sendXlsx(response, `moodle-current-students${suffix}.xlsx`, exported.workbook)
     }
     return true
   }

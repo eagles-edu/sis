@@ -112,7 +112,7 @@ export async function queueStudentProvisioning(tx, { student, profile, password 
   const studentNumber = Number(student?.studentNumber)
   const englishName = text(profile?.englishName)
   const fullName = text(profile?.fullName)
-  const email = text(student?.email || profile?.studentEmail)
+  const email = text(profile?.studentEmail || student?.email)
   const level = canonicalizeLevel(profile?.currentGrade) || ""
   const oldLevel = canonicalizeLevel(previousLevel) || ""
   const initialPassword = isNew && !password ? text(process.env.MOODLE_SIS_INITIAL_PASSWORD) : ""

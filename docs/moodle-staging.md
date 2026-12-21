@@ -250,6 +250,87 @@ production. The signed test-SIS provisioning poll and authenticated external
 staging walkthrough were later completed under KA-241/242. Production promotion
 has not been run by this workflow.
 
+## 2026-12-21 roster cutover readiness
+
+The supplied workbook has one sheet, 118 records, and the exact 62 SIS plugin
+headers. The CSV also has 118 records and the same headers; seven `lastname`
+cells differ between the two files. Its bytes are not valid UTF-8 (`file`
+identifies the CSV as ISO-8859-1), so do not use this manually saved CSV for the
+Moodle upload. The earlier importer treated the nine target-side student-number
+conflicts as a whole-file blocker. These were not SIS ID mismatches: the
+exported `eaglesId` and `studentNumber` matched their SIS records, while staged
+Moodle had those student numbers attached to other usernames. The supplied
+records also had incomplete SIS fields. No supplied-file roster rows were
+imported or updated.
+
+SIS profile saves queue Moodle updates from the saved SIS values: `englishName`
+to Moodle `firstname`, `fullName` to `lastname`, and `studentEmail` to `email`
+(falling back to the SIS student email only when the profile email is absent).
+Those values overwrite Moodle values on the next staged sync. A changed SIS
+password is sent through the password command. The SIS level drives Moodle
+course and cohort membership. Blank or invalid Moodle-required fields block the
+update, because Moodle requires a usable first name, last name, email, and
+course level; they are not silently treated as successful clears.
+
+The staging plugin was adjusted for Moodle 4.5.11: password policy validation
+now calls Moodle's `check_password_policy()` function rather than requesting a
+DI service unavailable in this Moodle version. The plugin version was advanced
+to `2026122100`, deployed to the staging `enrol_sis` directory, Moodle's CLI
+upgrade completed successfully, and caches were purged. The deployed plugin
+matches the current SIS plugin source byte for byte. A private pre-change
+staging plugin and database snapshot is at
+`/home/eagles/dockerz/backups/moodle-staging/roster-import-20261221T114012Z`.
+
+Staging metadata was aligned to the SIS plugin's expected identifiers:
+
+- Added the visible `Pre-A1 Eggs & Chicks®` course in category 2 with course
+  ID number `eggschicks`.
+- Set the existing `B1 PET®` course ID number to `B1 PET`.
+- Updated existing cohort ID numbers to `eaglesclub`, `ielts`, `flyers`, and
+  `ket`; cohort names and memberships were preserved.
+
+The staging systemd timer was reactivated. It runs only
+`\\enrol_sis\\task\\sync` against Test SIS; its first run completed, and the
+Test SIS provisioning queue contained 7 applied commands and no pending,
+processing, or rejected commands. Staging mail remains disabled and Dry run is
+off. These adjustments affected staging only. Production Moodle and both SIS
+databases were not written.
+
+The Moodle runtime now contains the current SIS plugin, but the separate
+`eagles-edu/staged` repository checkout/main is older and remains out of sync
+with the SIS plugin source. A later full Moodle stage deployment from that
+repository can overwrite the manual plugin update until the repository is
+aligned.
+
+After the subsequent instruction to keep staged Moodle student-free, staging
+was snapshotted at
+`/home/eagles/dockerz/backups/moodle-staging/stage-20261221T160156Z`, including
+application, moodledata, and database. The 38 student-only Moodle accounts were
+deleted with Moodle's user deletion API. Three accounts with staff roles were
+preserved and their student-role assignments removed. All 85 student cohort
+memberships were removed. Verification found zero remaining student-role
+assignments and zero SIS user links. The staging cron timer is disabled, the
+SIS task is disabled, and Dry run is on so Test SIS commands cannot repopulate
+the empty staged site. SIS databases and production Moodle were not modified.
+
+The SIS Moodle export is restricted to students with an active current SIS
+enrollment. It does not include staff, guardians, inactive students, or Moodle
+accounts that are not current SIS students. Rows with incomplete required SIS
+data are excluded individually and counted in response headers and the
+downloaded filename; other eligible students remain exportable. The export
+fails only when there are no valid student rows. Moodle import preflight now
+reports target-side conflicts by CSV row and skips only those rows. Parsing,
+password policy, course/cohort checks, native Moodle user updates, and SIS-link
+application are handled per row so a failed student row does not block other
+valid students. A successful export or preview does not itself add users to
+staging; staging remains empty and paused until an import is explicitly run.
+
+The Moodle plugin source version for the row-wise importer is `2026122101`.
+Before its staged update, the plugin and database were snapshotted at
+`/home/eagles/dockerz/backups/moodle-staging/rowwise-predeploy-20261221T161211Z`;
+the database gzip and plugin archive were verified. The staged cron timer,
+SIS task, and Dry run safety settings remain paused/on during plugin deployment.
+
 ## References
 
 - Moodle upgrade procedure: https://docs.moodle.org/503/en/Upgrading

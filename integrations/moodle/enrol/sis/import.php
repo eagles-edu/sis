@@ -46,6 +46,24 @@ $deleteDraft = static function (?array $filedraft) use ($storage, $context): voi
         $file->delete();
     }
 };
+$showRowIssues = static function (array $issues): void {
+    global $OUTPUT;
+    if (!$issues) {
+        return;
+    }
+    $table = new html_table();
+    $table->head = ['CSV row', 'Eagles ID', 'Issue'];
+    $table->data = [];
+    foreach ($issues as $issue) {
+        $table->data[] = [
+            (int)($issue['rowNumber'] ?? 0) ?: '-',
+            s((string)($issue['eaglesId'] ?? '')),
+            s((string)($issue['code'] ?? 'row_invalid')),
+        ];
+    }
+    echo $OUTPUT->notification(count($issues) . ' row issue(s) found. Other valid student rows can continue.', 'notifywarning');
+    echo html_writer::table($table);
+};
 
 if (!$draftvalid && is_array($draft)) {
     $deleteDraft($draft);
@@ -89,7 +107,6 @@ if ($data && $confirmmode) {
             throw new \moodle_exception('rosterimportexpired', 'enrol_sis');
         }
         $rows = $importer->parse_csv($content);
-        $importer->preflight($rows);
 
         // Consume the session-bound token and retained file before processing so apply cannot be replayed.
         unset($SESSION->sisrosterimportdraft);
@@ -103,6 +120,8 @@ if ($data && $confirmmode) {
             }
             echo html_writer::tag('p', s(implode(' | ', $summaries)));
         }
+        echo html_writer::tag('p', s('Imported: ' . (int)$result['count'] . ' | Skipped: ' . (int)$result['skipped']));
+        $showRowIssues($result['issues'] ?? []);
         if (!empty($result['pending'])) {
             echo $OUTPUT->notification(get_string('sislinkfailed', 'enrol_sis'), 'notifyproblem');
         }
@@ -129,41 +148,52 @@ if ($data && $confirmmode) {
     try {
         $content = $form->get_file_content('rosterfile');
         $rows = $importer->parse_csv($content);
-        $importer->preflight($rows);
+        $preflight = $importer->preflight($rows);
+        $validrows = $preflight['rows'];
+        $issues = $preflight['issues'];
+        if (!$validrows) {
+            $deleteDraft($draftvalid ? $draft : null);
+            unset($SESSION->sisrosterimportdraft);
+            echo $OUTPUT->notification('No rows pass Moodle preflight. Resolve the listed row issues and upload a new SIS export.', 'notifyproblem');
+            $showRowIssues($issues);
+            $form = new \enrol_sis\form\import($url);
+        } else {
 
-        $deleteDraft($draftvalid ? $draft : null);
-        $token = bin2hex(random_bytes(24));
-        $filename = $token . '.csv';
-        $storage->create_file_from_string([
-            'contextid' => $context->id,
-            'component' => 'enrol_sis',
-            'filearea' => 'roster_draft',
-            'itemid' => (int)$USER->id,
-            'filepath' => '/',
-            'filename' => $filename,
-            'userid' => (int)$USER->id,
-        ], $content);
-        $draft = [
-            'token' => $token,
-            'filename' => $filename,
-            'sha256' => hash('sha256', $content),
-            'userid' => (int)$USER->id,
-            'expires' => time() + 900,
-        ];
-        $SESSION->sisrosterimportdraft = $draft;
+            $deleteDraft($draftvalid ? $draft : null);
+            $token = bin2hex(random_bytes(24));
+            $filename = $token . '.csv';
+            $storage->create_file_from_string([
+                'contextid' => $context->id,
+                'component' => 'enrol_sis',
+                'filearea' => 'roster_draft',
+                'itemid' => (int)$USER->id,
+                'filepath' => '/',
+                'filename' => $filename,
+                'userid' => (int)$USER->id,
+            ], $content);
+            $draft = [
+                'token' => $token,
+                'filename' => $filename,
+                'sha256' => hash('sha256', $content),
+                'userid' => (int)$USER->id,
+                'expires' => time() + 900,
+            ];
+            $SESSION->sisrosterimportdraft = $draft;
 
-        $preview = [];
-        foreach (array_slice($rows, 0, 10) as $row) {
-            $preview[] = [$row['eaglesId'], $row['studentNumber'], $row['fullName'], $row['level']];
+            $preview = [];
+            foreach (array_slice($validrows, 0, 10) as $row) {
+                $preview[] = [s($row['eaglesId']), s($row['studentNumber']), s($row['fullName']), s($row['level'])];
+            }
+            echo $OUTPUT->notification(get_string('rosterimportpreview', 'enrol_sis') . ' Importable rows: ' . count($validrows), 'notifymessage');
+            $table = new html_table();
+            $table->head = ['Eagles ID', 'Student number', 'Student', 'SIS level'];
+            $table->data = $preview;
+            echo html_writer::table($table);
+            $showRowIssues($issues);
+
+            $form = new \enrol_sis\form\import($url, ['confirm' => true]);
+            $form->set_data((object)['applytoken' => $token]);
         }
-        echo $OUTPUT->notification(get_string('rosterimportpreview', 'enrol_sis') . ' Rows: ' . count($rows), 'notifymessage');
-        $table = new html_table();
-        $table->head = ['Eagles ID', 'Student number', 'Student', 'SIS level'];
-        $table->data = $preview;
-        echo html_writer::table($table);
-
-        $form = new \enrol_sis\form\import($url, ['confirm' => true]);
-        $form->set_data((object)['applytoken' => $token]);
     } catch (\Throwable $error) {
         debugging('SIS roster CSV preview failed: ' . get_class($error), DEBUG_DEVELOPER);
         $message = get_string('rosterimportinvalid', 'enrol_sis');
@@ -183,16 +213,21 @@ if ($data && $confirmmode) {
             throw new \moodle_exception('rosterimportexpired', 'enrol_sis');
         }
         $rows = $importer->parse_csv($file->get_content());
-        $importer->preflight($rows);
-        echo $OUTPUT->notification(get_string('rosterimportpreview', 'enrol_sis') . ' Rows: ' . count($rows), 'notifymessage');
+        $preflight = $importer->preflight($rows);
+        $validrows = $preflight['rows'];
+        if (!$validrows) {
+            throw new \moodle_exception('rosterimportinvalid', 'enrol_sis');
+        }
+        echo $OUTPUT->notification(get_string('rosterimportpreview', 'enrol_sis') . ' Importable rows: ' . count($validrows), 'notifymessage');
         $preview = [];
-        foreach (array_slice($rows, 0, 10) as $row) {
-            $preview[] = [$row['eaglesId'], $row['studentNumber'], $row['fullName'], $row['level']];
+        foreach (array_slice($validrows, 0, 10) as $row) {
+            $preview[] = [s($row['eaglesId']), s($row['studentNumber']), s($row['fullName']), s($row['level'])];
         }
         $table = new html_table();
         $table->head = ['Eagles ID', 'Student number', 'Student', 'SIS level'];
         $table->data = $preview;
         echo html_writer::table($table);
+        $showRowIssues($preflight['issues']);
     } catch (\Throwable $error) {
         $deleteDraft($draft);
         unset($SESSION->sisrosterimportdraft);

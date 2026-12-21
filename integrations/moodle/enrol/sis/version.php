@@ -9,7 +9,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'enrol_sis';
-$plugin->version = 2026102710;
+$plugin->version = 2026122101;
 $plugin->requires = 2024100700;
 $plugin->release = '1.0.0';
 $plugin->maturity = MATURITY_ALPHA;

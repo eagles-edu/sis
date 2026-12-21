@@ -130,13 +130,13 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     issueCounts: Object.fromEntries([...issueCounts.entries()].sort(([left], [right]) => left.localeCompare(right))),
   }
 
-  if (errors.length && !allowIncomplete) {
+  if (!moodleRows.length) {
     const issueSummary = [...issueCounts.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([field, count]) => `${count} ${field}`)
       .join(", ")
     const affectedLabel = errors.length === 1 ? "current student needs" : "current students need"
-    throw Object.assign(new Error(`Moodle roster export blocked: ${errors.length} ${affectedLabel} correction (${issueSummary})`), {
+    throw Object.assign(new Error(`Moodle roster export has no importable students: ${errors.length} ${affectedLabel} correction (${issueSummary})`), {
       statusCode: 409,
       details: errors,
     })

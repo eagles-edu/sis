@@ -460,7 +460,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 3416
+              "height": 3236
             },
             ".wrap": {
               "selector": ".wrap",
@@ -472,7 +472,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 3368
+              "height": 3188
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -484,7 +484,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 3284
+              "height": 3104
             },
             ".panel": {
               "selector": ".panel",
@@ -1417,7 +1417,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 858
+              "height": 834
             },
             ".panel": {
               "selector": ".panel",
@@ -1557,7 +1557,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 647
+              "height": 238
             },
             ".panel": {
               "selector": ".panel",
@@ -1573,13 +1573,13 @@
             },
             ".card": {
               "selector": ".card",
-              "id": "",
-              "className": "stat-card stat-card--student card",
+              "id": "hubConnectionCard",
+              "className": "system-health-item system-health-hub-card pending card",
               "bg": "rgb(252, 253, 255)",
               "bgImage": "none",
               "color": "rgb(0, 0, 0)",
               "border": "rgba(115, 136, 163, 0.96)",
-              "display": "block",
+              "display": "grid",
               "width": 0,
               "height": 0
             },
@@ -1697,7 +1697,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 734
+              "height": 803
             },
             ".panel": {
               "selector": ".panel",
@@ -1713,13 +1713,13 @@
             },
             ".card": {
               "selector": ".card",
-              "id": "",
-              "className": "stat-card stat-card--student card",
+              "id": "hubConnectionCard",
+              "className": "system-health-item system-health-hub-card pending card",
               "bg": "rgb(252, 253, 255)",
               "bgImage": "none",
               "color": "rgb(0, 0, 0)",
               "border": "rgba(115, 136, 163, 0.96)",
-              "display": "block",
+              "display": "grid",
               "width": 0,
               "height": 0
             },
@@ -1953,7 +1953,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 1741
+              "height": 1451
             },
             ".wrap": {
               "selector": ".wrap",
@@ -1965,7 +1965,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1440,
-              "height": 1741
+              "height": 1451
             },
             ".app-shell": null,
             ".panel": {
@@ -1992,17 +1992,6 @@
             "#reloadBtn": null
           },
           "axe": [
-            {
-              "id": "aria-required-children",
-              "impact": "critical",
-              "help": "Certain ARIA roles must contain particular children",
-              "nodes": [
-                {
-                  "target": "#gradeGrid",
-                  "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: div[tabindex]"
-                }
-              ]
-            },
             {
               "id": "region",
               "impact": "moderate",
@@ -2343,7 +2332,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 633
+              "height": 658
             },
             ".panel": {
               "selector": ".panel",
@@ -2359,13 +2348,13 @@
             },
             ".card": {
               "selector": ".card",
-              "id": "hubConnectionCard",
-              "className": "system-health-item system-health-hub-card pending card",
+              "id": "",
+              "className": "stat-card stat-card--student card",
               "bg": "rgb(252, 253, 255)",
               "bgImage": "none",
               "color": "rgb(0, 0, 0)",
               "border": "rgba(115, 136, 163, 0.96)",
-              "display": "grid",
+              "display": "block",
               "width": 0,
               "height": 0
             },
@@ -2483,7 +2472,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 614
+              "height": 628
             },
             ".panel": {
               "selector": ".panel",
@@ -2499,13 +2488,13 @@
             },
             ".card": {
               "selector": ".card",
-              "id": "hubConnectionCard",
-              "className": "system-health-item system-health-hub-card pending card",
+              "id": "",
+              "className": "stat-card stat-card--student card",
               "bg": "rgb(252, 253, 255)",
               "bgImage": "none",
               "color": "rgb(0, 0, 0)",
               "border": "rgba(115, 136, 163, 0.96)",
-              "display": "grid",
+              "display": "block",
               "width": 0,
               "height": 0
             },
@@ -2599,7 +2588,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 1624
+              "height": 1803
             },
             ".wrap": {
               "selector": ".wrap",
@@ -2611,7 +2600,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 1576
+              "height": 1755
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -2623,7 +2612,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 1492
+              "height": 1671
             },
             ".panel": {
               "selector": ".panel",
@@ -2879,7 +2868,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "flex",
               "width": 1440,
-              "height": 19925
+              "height": 23150
             },
             ".wrap": {
               "selector": ".wrap",
@@ -2891,7 +2880,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1440,
-              "height": 19877
+              "height": 23102
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -2903,7 +2892,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1280,
-              "height": 19667
+              "height": 22892
             },
             ".panel": {
               "selector": ".panel",
@@ -3045,7 +3034,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 1930
+              "height": 1984
             },
             ".wrap": {
               "selector": ".wrap",
@@ -3057,7 +3046,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 1882
+              "height": 1936
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -3069,7 +3058,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 1798
+              "height": 1852
             },
             ".panel": {
               "selector": ".panel",
@@ -3208,7 +3197,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1425,
-              "height": 3061
+              "height": 3020
             },
             ".wrap": {
               "selector": ".wrap",
@@ -3220,7 +3209,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1425,
-              "height": 3013
+              "height": 2972
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -3232,7 +3221,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "grid",
               "width": 1393,
-              "height": 2929
+              "height": 2888
             },
             ".panel": {
               "selector": ".panel",
@@ -4090,7 +4079,7 @@
           "viewerBlock": {
             "bg": "rgb(250, 252, 255)",
             "color": "rgb(0, 0, 0)",
-            "text": "Report IDcmx0yf1d602bnoog01b00n3un"
+            "text": "Report IDcmxa8ncgv008ledg0t3pph4xs"
           }
         },
         {
@@ -4428,7 +4417,7 @@
               "border": "rgb(0, 0, 0)",
               "display": "block",
               "width": 1440,
-              "height": 4003
+              "height": 5886
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -5313,7 +5302,7 @@
             "color": "rgb(23, 32, 51)",
             "bg": "rgb(251, 255, 255)",
             "bgImage": "none",
-            "value": "https://news.example.invalid/articles/news-monitor-4e98134f-609f-4633-9f11-a62ce"
+            "value": "https://news.example.invalid/articles/news-monitor-63f9f549-62e5-4e83-b242-e2c97"
           },
           "validationMessage": null
         },
@@ -6079,7 +6068,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 3416
+              "height": 3236
             },
             ".wrap": {
               "selector": ".wrap",
@@ -6091,7 +6080,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 3368
+              "height": 3188
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -6103,7 +6092,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 3284
+              "height": 3104
             },
             ".panel": {
               "selector": ".panel",
@@ -7332,7 +7321,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 734
+              "height": 817
             },
             ".panel": {
               "selector": ".panel",
@@ -8094,7 +8083,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 7585
+              "height": 7639
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8106,7 +8095,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 7537
+              "height": 7591
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8118,7 +8107,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 7453
+              "height": 7507
             },
             ".panel": {
               "selector": ".panel",
@@ -8514,7 +8503,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "flex",
               "width": 1440,
-              "height": 19925
+              "height": 23150
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8526,7 +8515,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1440,
-              "height": 19877
+              "height": 23102
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8538,7 +8527,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1280,
-              "height": 19667
+              "height": 22892
             },
             ".panel": {
               "selector": ".panel",
@@ -8680,7 +8669,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1425,
-              "height": 1930
+              "height": 1984
             },
             ".wrap": {
               "selector": ".wrap",
@@ -8692,7 +8681,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1425,
-              "height": 1882
+              "height": 1936
             },
             ".app-shell": {
               "selector": ".app-shell",
@@ -8704,7 +8693,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "grid",
               "width": 1393,
-              "height": 1798
+              "height": 1852
             },
             ".panel": {
               "selector": ".panel",
@@ -9725,7 +9714,7 @@
           "viewerBlock": {
             "bg": "rgb(76, 76, 76)",
             "color": "rgb(251, 255, 255)",
-            "text": "Report IDcmx0yf1d602bnoog01b00n3un"
+            "text": "Report IDcmxa8ncgv008ledg0t3pph4xs"
           }
         },
         {
@@ -10063,7 +10052,7 @@
               "border": "rgb(251, 255, 255)",
               "display": "block",
               "width": 1440,
-              "height": 4004
+              "height": 5887
             },
             ".calendar-shell": {
               "selector": ".calendar-shell",
@@ -10948,7 +10937,7 @@
             "color": "rgb(251, 255, 255)",
             "bg": "rgb(39, 44, 47)",
             "bgImage": "none",
-            "value": "https://news.example.invalid/articles/news-monitor-4e98134f-609f-4633-9f11-a62ce"
+            "value": "https://news.example.invalid/articles/news-monitor-63f9f549-62e5-4e83-b242-e2c97"
           },
           "validationMessage": null
         },
