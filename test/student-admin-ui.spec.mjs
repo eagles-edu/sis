@@ -7849,6 +7849,13 @@ test("profile settings layout editor supports tab/type/sequence updates and cust
   })
 
   const document = dom.window.document
+  for (const key of ["studentEmail", "password"]) {
+    const requiredRow = document.querySelector(`#profileFieldLayoutRows tr[data-profile-field-key="${key}"]`)
+    const enabledControl = requiredRow?.querySelector('[data-layout-key="enabled"]')
+    assert.ok(requiredRow, `${key} profile field must stay in the layout`)
+    assert.equal(enabledControl?.checked, true, `${key} profile field must stay enabled`)
+    assert.equal(enabledControl?.disabled, true, `${key} profile field cannot be disabled`)
+  }
   const signatureRow = document.querySelector('#profileFieldLayoutRows tr[data-profile-field-key="emailFormSig"]')
   assert.ok(signatureRow)
   signatureRow.querySelector('[data-layout-key="tabId"]').value = "profile"
@@ -8287,9 +8294,12 @@ test("student creation shows a saved-profile warning when optional parent invita
   await waitFor(() => assert.ok(dom.window.document.getElementById("f_fullName")))
 
   const document = dom.window.document
+  assert.equal(document.getElementById("f_studentEmail")?.type, "email")
+  assert.equal(document.getElementById("f_studentEmail")?.required, true)
   document.getElementById("f_fullName").value = "Synthetic Keep Alive Student"
   document.getElementById("f_eaglesId").value = "KA103-UI-SYNTHETIC"
   document.getElementById("f_password").value = "SyntheticStudentPass123!"
+  document.getElementById("f_studentEmail").value = "student@example.invalid"
   document.getElementById("f_currentGrade").value = "A1 Movers"
   document.getElementById("f_motherName").value = "Synthetic Parent"
   document.getElementById("f_motherEmail").value = "parent@example.invalid"

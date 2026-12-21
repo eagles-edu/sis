@@ -1101,7 +1101,6 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
   const requestedId = normalizeText(studentRefId)
   const isNewStudent = !requestedId
   const submittedEmail = normalizeNullableEmail(payload.email)
-  const studentEmail = submittedEmail || (isNewStudent ? `${eaglesId}@eagles.edu.vn` : null)
   /** @type {Record<string, any>} */
   const profilePayload = normalizeProfilePayload(payload.profile || {})
   const rawFormPayload =
@@ -1124,8 +1123,13 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     ? hashScryptPassword(validatedPortalPassword)
     : ""
   let moodlePasswordEncrypted = validatedPortalPassword ? encryptMoodleProfilePassword(validatedPortalPassword) : null
-  const profileEmail = profilePayload.studentEmail || null
-  const persistedEmail = profileEmail || studentEmail
+  const profileEmail = normalizeNullableEmail(profilePayload.studentEmail || submittedEmail)
+  const validStudentEmail = Boolean(profileEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileEmail))
+  if (profileEmail && !validStudentEmail) {
+    assertWithStatus(false, 400, "student email is invalid")
+  }
+  profilePayload.studentEmail = profileEmail
+  const persistedEmail = profileEmail
   const requestedStudentNumber = requestedStudentNumberFromPayload(payload)
   const requestedFamilyId = normalizeText(payload?.profile?.familyId)
   if (!requestedId && !requestedFamilyId && !normalizeText(profilePayload.parentsId)) {
@@ -1140,6 +1144,7 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     const motherPhone = normalizeText(profilePayload.motherPhone)
     const missing = [
       !eaglesId && "Eagles ID",
+      !validStudentEmail && "valid student email",
       !fullName && "learner full name",
       !level && "class level",
       !motherName && "mother/adult student name",

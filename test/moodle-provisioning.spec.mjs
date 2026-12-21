@@ -334,7 +334,7 @@ test("Moodle roster export fails closed for incomplete current-student identitie
     error = caught
   }
   assert.ok(error instanceof Error)
-  assert.match(error.message, /Moodle roster export blocked/u)
+  assert.match(error.message, /Moodle roster export has no importable students/u)
   assert.match(error.message, /1 current student needs correction/u)
   assert.match(error.message, /valid student email/u)
   assert.match(error.message, /fullName/u)

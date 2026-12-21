@@ -659,10 +659,12 @@
         "covidShotHistory",
         "feverMedicineAllowed",
       ]);
-      const PROFILE_LOCKED_FIELD_KEYS = new Set(["eaglesId"]);
+      const PROFILE_LOCKED_FIELD_KEYS = new Set(["eaglesId", "studentEmail", "password"]);
+      const PROFILE_ALWAYS_ENABLED_FIELD_KEYS = new Set(["studentEmail", "password"]);
       const PROFILE_NEW_REQUIRED_KEYS = new Set([
         "eaglesId",
         "password",
+        "studentEmail",
         "fullNameStudent",
         "classLevel",
         "fullNameMother",
@@ -1670,7 +1672,7 @@
           topLevelKey: topLevelKey || "",
           sequence,
           width,
-          enabled: field.enabled !== false,
+          enabled: PROFILE_ALWAYS_ENABLED_FIELD_KEYS.has(key) || field.enabled !== false,
           locked: PROFILE_LOCKED_FIELD_KEYS.has(key) || Boolean(field.locked),
           isCustom: Boolean(field.isCustom),
         };
@@ -1730,6 +1732,22 @@
           const fallback = byDefaultKey.get(field.key);
           if (!fallback) return;
           if (fallback.locked) field.locked = true;
+        });
+        PROFILE_ALWAYS_ENABLED_FIELD_KEYS.forEach((key) => {
+          const fallback = byDefaultKey.get(key);
+          if (!fallback) return;
+          const field = fields.find((entry) => entry.key === key);
+          if (field) {
+            field.enabled = true;
+            field.locked = true;
+            return;
+          }
+          fields.push({
+            ...fallback,
+            enabled: true,
+            locked: true,
+            sequence: nextProfileFieldSequence(fields),
+          });
         });
         return {
           tabs: PROFILE_FORM_TABS.map((tab) => ({ ...tab })),
@@ -20269,7 +20287,7 @@
           <td><input type="text" name="profile-field-section-vi-${sanitizeDomIdPart(field.key)}" data-layout-key="sectionVi" value="${escapeHtml(field.sectionVi)}"></td>
           <td><input type="number" name="profile-field-sequence-${sanitizeDomIdPart(field.key)}" min="1" step="1" data-layout-key="sequence" value="${Number(field.sequence || 0)}"></td>
           <td><input type="number" name="profile-field-width-${sanitizeDomIdPart(field.key)}" min="1" max="12" step="1" data-layout-key="width" value="${Number(field.width || 4)}"></td>
-          <td><input type="checkbox" name="profile-field-enabled-${sanitizeDomIdPart(field.key)}" data-layout-key="enabled"${field.enabled ? " checked" : ""}></td>
+          <td><input type="checkbox" name="profile-field-enabled-${sanitizeDomIdPart(field.key)}" data-layout-key="enabled"${field.enabled ? " checked" : ""}${field.locked ? " disabled" : ""}></td>
           <td><input type="text" name="profile-field-placeholder-vi-${sanitizeDomIdPart(field.key)}" data-layout-key="placeholderVi" value="${escapeHtml(field.placeholderVi || "")}"></td>
           <td><input type="text" name="profile-field-options-${sanitizeDomIdPart(field.key)}" data-layout-key="options" value="${escapeHtml((field.options || []).join(" | "))}"></td>
           <td><button type="button" class="layout-delete-btn portal-button portal-button-danger" data-profile-layout-action="delete"${field.locked ? " disabled" : ""}>Delete</button></td>
@@ -20561,17 +20579,6 @@
             email = scalarFromProfileFormFieldValue(fieldValue);
         });
 
-        if (!state.currentStudent?.id && eaglesId) {
-          const defaultCredential = `${eaglesId}@eagles.edu.vn`;
-          if (!email && !normalizeText(profile.studentEmail)) {
-            email = defaultCredential;
-            profile.studentEmail = defaultCredential;
-            normalizedFormPayload.studentEmail = defaultCredential;
-            rawFormPayload.studentEmail = defaultCredential;
-            setFormValue("studentEmail", defaultCredential);
-          }
-        }
-
         if (normalizeText(profile.currentGrade))
           profile.currentGrade = resolveSystemLevelName(profile.currentGrade);
         if (normalizeText(profile.studentEmail) && !email)
@@ -20585,6 +20592,7 @@
           const required = [
             ["Eagles ID", eaglesId],
             ["student password", scalarFromProfileFormFieldValue(normalizedFormPayload.password)],
+            ["student email", profile.studentEmail],
             ["learner full name", profile.fullName],
             ["class level", profile.currentGrade],
             ["mother/adult student name", profile.motherName],
@@ -20592,6 +20600,9 @@
             ["mother/adult student phone", profile.motherPhone],
           ].filter(([, value]) => !normalizeText(value)).map(([label]) => label);
           if (required.length) throw new Error(`Required new-student fields missing: ${required.join(", ")}`);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeLower(profile.studentEmail))) {
+            throw new Error("Student email is invalid.");
+          }
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeLower(profile.motherEmail))) {
             throw new Error("mother/adult student email is invalid");
           }

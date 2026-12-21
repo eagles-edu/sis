@@ -90,7 +90,7 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     const studentNumber = text(student.studentNumber)
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName)
-    const email = text(profile.studentEmail || student.email || (eaglesId ? `${eaglesId}@eagles.edu.vn` : "")).toLowerCase()
+    const email = text(profile.studentEmail || student.email).toLowerCase()
     let password = ""
     try {
       password = profile.moodlePasswordEncrypted ? text(decryptMoodleProfilePassword(profile.moodlePasswordEncrypted)) : ""

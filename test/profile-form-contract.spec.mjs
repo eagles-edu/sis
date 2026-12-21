@@ -21,6 +21,8 @@ const FORM_UNMAPPED_PROFILE_KEYS = new Set([
   "requiredValidationOk",
   "rawFormPayload",
   "normalizedFormPayload",
+  // Stored as ciphertext and handled only by the password save/export flow.
+  "moodlePasswordEncrypted",
 ])
 const BANNED_IMPORT_ALIAS_SNIPPETS = [
   "\"student_id\"",
