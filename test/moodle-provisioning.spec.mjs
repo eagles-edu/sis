@@ -344,11 +344,22 @@ test("Moodle roster export applies a transient fallback only to students without
         },
         currentEnrollment: { level: "A1 Movers", status: "active" },
       },
+      {
+        eaglesId: "eagles003",
+        studentNumber: 1003,
+        email: "",
+        profile: { englishName: "Minh", fullName: "", studentEmail: "", currentGrade: "Movers" },
+        currentEnrollment: { level: "A1 Movers", status: "active" },
+      },
     ], { fallbackPassword: "Temporary!Pass2026" })
     const workbook = XLSX.read(result.workbook, { type: "buffer" })
     const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Upload users"], { header: 1, raw: false })
+    assert.equal(rows[1][3], "one@example.edu")
     assert.equal(rows[1][4], "Temporary!Pass2026")
+    assert.equal(rows[2][3], "two@example.edu")
     assert.equal(rows[2][4], "saved-password-value")
+    assert.equal(rows[3][3], "eagles003@eagles.vn")
+    assert.equal(rows[3][2], "họ và tên")
     assert.equal(result.diagnostics.incompleteRows, 0)
   } finally {
     if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
@@ -393,7 +404,7 @@ test("Moodle roster export fails closed for incomplete current-student identitie
   assert.ok(error instanceof Error)
   assert.match(error.message, /Moodle roster export has no importable students/u)
   assert.match(error.message, /1 current student needs correction/u)
-  assert.match(error.message, /valid student email/u)
+  assert.doesNotMatch(error.message, /valid student email/u)
   assert.match(error.message, /student profile password/u)
 })
 
@@ -422,7 +433,7 @@ test("Moodle correction workbook contains only blocked students in the SIS impor
     "eaglesId", "studentNumber", "englishName", "fullName", "studentEmail", "gender", "currentGrade", "missingFields",
   ])
   assert.deepEqual(rows[1], [
-    "eagles001", "1001", "Sam", "", "", "female", "A1 Movers", "fullName, valid student email",
+    "eagles001", "1001", "Sam", "", "eagles001@eagles.vn", "female", "A1 Movers", "fullName",
   ])
   assert.deepEqual(workbook.SheetNames, ["Student Import", "Instructions"])
 })

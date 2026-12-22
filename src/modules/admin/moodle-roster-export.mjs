@@ -89,10 +89,12 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     const student = students[index] || {}
     const profile = student.profile && typeof student.profile === "object" ? student.profile : {}
     const eaglesId = text(student.eaglesId)
+    const normalizedEaglesId = eaglesId.toLowerCase()
     const studentNumber = text(student.studentNumber)
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName) || "họ và tên"
-    const email = text(profile.studentEmail || student.email).toLowerCase()
+    const recordedEmail = text(profile.studentEmail || student.email).toLowerCase()
+    const email = recordedEmail || (normalizedEaglesId ? `${normalizedEaglesId}@eagles.vn` : "")
     let password = ""
     try {
       password = profile.moodlePasswordEncrypted ? text(decryptMoodleProfilePassword(profile.moodlePasswordEncrypted)) : ""
@@ -111,7 +113,6 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     if (!level) missing.push("current SIS level")
     if (!LEVEL_COHORTS[level]) missing.push("Moodle cohort mapping")
 
-    const normalizedEaglesId = eaglesId.toLowerCase()
     if (normalizedEaglesId && seenEaglesIds.has(normalizedEaglesId)) missing.push("unique eaglesId")
     if (studentNumber && seenStudentNumbers.has(studentNumber)) missing.push("unique studentNumber")
     if (missing.length) {
@@ -174,10 +175,12 @@ export function buildMoodleRosterCorrectionExport(students = []) {
   for (const student of students) {
     const profile = student?.profile && typeof student.profile === "object" ? student.profile : {}
     const eaglesId = text(student?.eaglesId)
+    const normalizedEaglesId = eaglesId.toLowerCase()
     const studentNumber = text(student?.studentNumber)
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName)
-    const studentEmail = text(profile.studentEmail || student?.email).toLowerCase()
+    const recordedEmail = text(profile.studentEmail || student?.email).toLowerCase()
+    const studentEmail = recordedEmail || (normalizedEaglesId ? `${normalizedEaglesId}@eagles.vn` : "")
     const gender = Array.isArray(profile.genderSelections) ? profile.genderSelections.map(text).join("|") : text(profile.genderSelections)
     const currentGrade = canonicalizeLevel(student?.currentEnrollment?.level || profile.currentGrade)
     const missing = []
@@ -189,7 +192,6 @@ export function buildMoodleRosterCorrectionExport(students = []) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(studentEmail)) missing.push("valid student email")
     if (!currentGrade) missing.push("current SIS level")
 
-    const normalizedEaglesId = eaglesId.toLowerCase()
     if (normalizedEaglesId && seenEaglesIds.has(normalizedEaglesId)) missing.push("unique eaglesId")
     if (studentNumber && seenStudentNumbers.has(studentNumber)) missing.push("unique studentNumber")
     if (normalizedEaglesId) seenEaglesIds.add(normalizedEaglesId)
@@ -215,7 +217,8 @@ export function buildMoodleRosterCorrectionExport(students = []) {
   const correctionSheet = XLSX.utils.aoa_to_sheet([CORRECTION_HEADERS, ...corrections])
   const instructionsSheet = XLSX.utils.aoa_to_sheet([
     ["Moodle student data corrections"],
-    ["Use authoritative SIS records to fill only the missing student name or student email values shown in missingFields."],
+    ["Use authoritative SIS records to correct student names or invalid populated email values shown in missingFields."],
+    ["A blank student email is filled as eaglesId@eagles.vn; this value can be imported to persist it in SIS."],
     ["Do not substitute a parent or guardian email for a student email."],
     ["Keep eaglesId and studentNumber unchanged. The other populated identity fields are included to preserve existing values during SIS import."],
     ["Save this workbook and upload it in Student Admin > Import File. The SIS importer updates matching students and preserves existing nonblank profile fields."],
