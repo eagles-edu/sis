@@ -1368,20 +1368,32 @@ body#top.menu-open #menuBackdrop.menu-backdrop {
                 <div class="col-12 grid-actions">
                   <button id="moodleRosterExcelBtn" type="button" class="portal-button portal-button-primary"
                     title="Download a one-sheet Excel review copy of the Moodle cutover roster.">
-                    Moodle Review XLSX
+                    Review XLSX
                   </button>
                   <button id="moodleRosterCsvBtn" type="button" class="portal-button portal-button-primary"
                     title="Download the ready-to-import Moodle cutover CSV for one upload in the SIS enrolment importer.">
-                    Moodle Cutover CSV
+                    Cutover CSV
                   </button>
                   <button id="moodleRosterFixesBtn" type="button" class="portal-button portal-button-info"
                     title="Download an SIS import workbook listing current students whose data blocks the complete Moodle roster export.">
-                    Moodle Fixes
+                    Fixes
                   </button>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="moodleFallbackPasswordEnabled" class="form-check-label">
+                    <input id="moodleFallbackPasswordEnabled" type="checkbox" class="form-check-input">
+                    Use fallback password for students without a saved Moodle password
+                  </label>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="moodleFallbackPassword">Fallback Moodle password</label>
+                  <input id="moodleFallbackPassword" type="text" class="form-control" autocomplete="new-password"
+                    disabled aria-describedby="moodleFallbackPasswordHelp">
+                  <small id="moodleFallbackPasswordHelp" class="small">Used only for this download and only where the SIS profile has no saved Moodle password.</small>
                 </div>
               </div>
               <p class="small" id="moodleRosterExportNote">
-                Download the CSV and upload it once at Moodle SIS enrolment > Import SIS roster CSV. Preview and apply the retained upload there; that importer creates the Moodle accounts, applies SIS memberships, and creates the SIS link. Do not separately upload this cutover roster in Moodle's native Upload users page. The review XLSX has the same single Upload users sheet. Moodle Fixes lists identity, name, email, and level corrections. Password changes are sent securely from SIS through the Moodle password-change tool; the cutover export requires a current per-student password supplied by the SIS profile.
+                Download the CSV and upload it once at Moodle SIS enrolment > Import SIS roster CSV. Preview and apply the retained upload there; that importer creates the Moodle accounts, applies SIS memberships, and creates the SIS link. Do not separately upload this cutover roster in Moodle's native Upload users page. The review XLSX has the same single Upload users sheet. Moodle Fixes lists identity, name, email, and level corrections. Blank fullName values are exported as “họ và tên”. Blank student email addresses must be filled from authoritative SIS records in Student Admin > Import File; do not use a parent email or invent an address. The optional fallback password applies only to this export and is not saved in SIS.
               </p>
             </div>
 
@@ -5159,7 +5171,7 @@ No family lookup yet.</pre>
           if (adminAppLoaded) return
           adminAppLoaded = true
           const script = document.createElement("script")
-          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-86e94131fe5d28cd"
+          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-0af0fc4bc49f666f"
           script.defer = true
           if (replaySubmit || replayClick || replayPage) {
             script.addEventListener("load", () => {

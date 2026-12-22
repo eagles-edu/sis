@@ -18,6 +18,14 @@ export function initReportSettingsIsland({
   onReportExportXlsx,
   onReportPrintPdf,
 } = {}) {
+  const fallbackToggle = document?.getElementById("moodleFallbackPasswordEnabled")
+  const fallbackPassword = document?.getElementById("moodleFallbackPassword")
+  if (fallbackToggle && fallbackPassword) {
+    fallbackToggle.addEventListener("change", () => {
+      fallbackPassword.disabled = !fallbackToggle.checked
+      if (fallbackPassword.disabled) fallbackPassword.value = ""
+    })
+  }
   document?.getElementById("importBtn")?.addEventListener("click", () => {
     if (typeof onImportSpreadsheet === "function") onImportSpreadsheet();
   });

@@ -21194,9 +21194,21 @@
         if (normalizedFormat !== "xlsx" && normalizedFormat !== "csv") {
           throw new Error("Unsupported Moodle roster format");
         }
+        const fallbackEnabled = Boolean(document.getElementById("moodleFallbackPasswordEnabled")?.checked);
+        const fallbackPassword = String(document.getElementById("moodleFallbackPassword")?.value || "");
+        if (fallbackEnabled && !fallbackPassword.trim()) {
+          throw new Error("Enter a fallback Moodle password or turn off the fallback option.");
+        }
         const response = await fetch(
           resolveApiUrl(`/api/admin/students/moodle-import.${normalizedFormat}`),
-          { credentials: "include" },
+          fallbackEnabled
+            ? {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fallbackPassword }),
+              }
+            : { credentials: "include" },
         );
         if (!response.ok) {
           let message = `HTTP ${response.status}`;
@@ -21222,6 +21234,7 @@
         link.click();
         link.remove();
         URL.revokeObjectURL(downloadUrl);
+        if (fallbackEnabled) document.getElementById("moodleFallbackPassword").value = "";
         setStatus(`Moodle ${normalizedFormat.toUpperCase()} roster downloaded.`);
       }
 
@@ -23749,6 +23762,12 @@
       }
 
       function bindReportSettingsFallback() {
+        bindById("moodleFallbackPasswordEnabled", "change", (event) => {
+          const passwordField = document.getElementById("moodleFallbackPassword");
+          if (!passwordField) return;
+          passwordField.disabled = !event.currentTarget.checked;
+          if (passwordField.disabled) passwordField.value = "";
+        });
         bindById("importBtn", "click", () => importSpreadsheet().catch(handleError));
         bindById("importTemplateBtn", "click", () =>
           downloadImportTemplate().catch(handleError),

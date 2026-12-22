@@ -8296,12 +8296,23 @@ async function handleApiRequest(request, response, pathname, url) {
     return true
   }
 
-  if (method === "GET" && (pathname === `${ADMIN_STUDENTS_PREFIX}/moodle-import.xlsx` || pathname === `${ADMIN_STUDENTS_PREFIX}/moodle-import.csv`)) {
+  if ((method === "GET" || method === "POST") && (pathname === `${ADMIN_STUDENTS_PREFIX}/moodle-import.xlsx` || pathname === `${ADMIN_STUDENTS_PREFIX}/moodle-import.csv`)) {
     assertStoreEnabled()
     assertCanManageUsers(rolePolicy)
+    let fallbackPassword = ""
+    if (method === "POST") {
+      const payload = await parseBody(request)
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) || Object.keys(payload).some((key) => key !== "fallbackPassword")) {
+        throw Object.assign(new Error("Moodle export accepts only a fallbackPassword field"), { statusCode: 400 })
+      }
+      if (typeof payload.fallbackPassword !== "string" || !payload.fallbackPassword.trim() || payload.fallbackPassword.length > 256) {
+        throw Object.assign(new Error("fallbackPassword must be a non-empty password of at most 256 characters"), { statusCode: 400 })
+      }
+      fallbackPassword = payload.fallbackPassword
+    }
     const allowIncomplete = url.searchParams.get("allowIncomplete") === "1"
     if (url.searchParams.has("allowIncomplete") &&
-        (!allowIncomplete || process.env.NODE_ENV !== "test" || !pathname.endsWith(".csv"))) {
+        (method !== "GET" || !allowIncomplete || process.env.NODE_ENV !== "test" || !pathname.endsWith(".csv"))) {
       throw Object.assign(new Error("Incomplete Moodle roster export is available only as a test CSV diagnostic"), { statusCode: 403 })
     }
     const roster = await listEnrollmentRoster({ take: 1000, includeUnenrolled: false, includeMoodlePassword: true })
@@ -8309,7 +8320,7 @@ async function handleApiRequest(request, response, pathname, url) {
       throw Object.assign(new Error("Current SIS roster exceeds the 1,000-row Moodle export limit"), { statusCode: 413 })
     }
     const students = roster.items.filter((entry) => entry.currentEnrollment?.status === "active")
-    const exported = buildMoodleRosterExport(students, { allowIncomplete })
+    const exported = buildMoodleRosterExport(students, { allowIncomplete, fallbackPassword })
     response.setHeader("X-Moodle-Roster-Excluded-Rows", String(exported.diagnostics.incompleteRows))
     response.setHeader("X-Moodle-Roster-Issue-Counts", JSON.stringify(exported.diagnostics.issueCounts))
     if (pathname.endsWith(".csv")) {

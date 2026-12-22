@@ -3276,12 +3276,16 @@ test("GET /api/admin/students/import-template.xlsx requires auth", async () => {
 })
 
 test("Moodle roster exports and correction workbook require an admin session", async () => {
-  for (const pathName of [
-    "/api/admin/students/moodle-import.xlsx",
-    "/api/admin/students/moodle-import.csv",
-    "/api/admin/students/moodle-fixes.xlsx",
+  for (const [method, pathName] of [
+    ["GET", "/api/admin/students/moodle-import.xlsx"],
+    ["GET", "/api/admin/students/moodle-import.csv"],
+    ["GET", "/api/admin/students/moodle-fixes.xlsx"],
+    ["POST", "/api/admin/students/moodle-import.csv"],
   ]) {
-    const res = await fetchLocal(port, pathName)
+    const res = await fetchLocal(port, pathName, {
+      method,
+      ...(method === "POST" ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fallbackPassword: "Temporary!Pass2026" }) } : {}),
+    })
     assert.equal(res.status, 401, pathName)
     const body = await res.json()
     assert.match(body.error, /Unauthorized/i, pathName)
@@ -3771,6 +3775,9 @@ test("GET /api/admin/students/import-template.xlsx downloads template with auth"
   const buffer = Buffer.from(await res.arrayBuffer())
   assert.equal(buffer.subarray(0, 2).toString("utf8"), "PK")
   assert.ok(buffer.length > 500)
+  const workbook = XLSX.read(buffer, { type: "buffer" })
+  const headers = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 })[0]
+  assert.ok(headers.includes("gender"), "student import template includes the gender column")
 })
 
 test("shutdown admin route server", async () => {

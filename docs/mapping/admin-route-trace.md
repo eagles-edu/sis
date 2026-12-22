@@ -74,8 +74,8 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/admin/notifications/email` | Yes | write role (admin only) | No | `queueAnnouncementEmail` or `sendAnnouncementEmail` |
 | POST | `/api/admin/exports/xlsx` | Yes | write role | No | `buildXlsxFromPayload` |
 | GET | `/api/admin/students/import-template.xlsx` | Yes | any readable role | No | template file streaming |
-| GET | `/api/admin/students/moodle-import.xlsx` | Yes | `canManageUsers` | Yes | Moodle current-student workbook with native-upload and SIS-link sheets |
-| GET | `/api/admin/students/moodle-import.csv` | Yes | `canManageUsers` | Yes | Moodle-native Upload users CSV companion |
+| GET / POST | `/api/admin/students/moodle-import.xlsx` | Yes | `canManageUsers` | Yes | Moodle current-student workbook; POST accepts a transient fallback password for profiles without a saved Moodle password |
+| GET / POST | `/api/admin/students/moodle-import.csv` | Yes | `canManageUsers` | Yes | Moodle cutover CSV; POST accepts a transient fallback password for profiles without a saved Moodle password |
 | GET | `/api/admin/students/moodle-fixes.xlsx` | Yes | `canManageUsers` | Yes | SIS import workbook containing only active students blocked from Moodle export |
 | GET | `/api/admin/filters` | Yes | any readable role | Yes | `listLevelAndSchoolFilters` (`src/modules/admin/student-admin-queries.mjs`) |
 | GET | `/api/admin/students/next-student-number` | Yes | any readable role | Yes | `getNextStudentNumber` (`src/modules/admin/student-roster.mjs`) |

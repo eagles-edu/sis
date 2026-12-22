@@ -19,6 +19,7 @@ const CORRECTION_HEADERS = Object.freeze([
   "englishName",
   "fullName",
   "studentEmail",
+  "gender",
   "currentGrade",
   "missingFields",
 ])
@@ -74,13 +75,14 @@ function moodleRosterRow({ eaglesId, studentNumber, englishName, fullName, email
  * Build the one-sheet Moodle upload file used by the Moodle SIS roster importer.
  * @param {Array<Record<string, any>>} students
  */
-export function buildMoodleRosterExport(students = [], { allowIncomplete = false } = {}) {
+export function buildMoodleRosterExport(students = [], { allowIncomplete = false, fallbackPassword = "" } = {}) {
   if (!Array.isArray(students) || !students.length) {
     throw Object.assign(new Error("No current students are available for Moodle export"), { statusCode: 409 })
   }
 
   const errors = []
   const moodleRows = []
+  const fallback = typeof fallbackPassword === "string" ? fallbackPassword : ""
   const seenEaglesIds = new Set()
   const seenStudentNumbers = new Set()
   for (let index = 0; index < students.length; index += 1) {
@@ -89,7 +91,7 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     const eaglesId = text(student.eaglesId)
     const studentNumber = text(student.studentNumber)
     const englishName = text(profile.englishName)
-    const fullName = text(profile.fullName)
+    const fullName = text(profile.fullName) || "họ và tên"
     const email = text(profile.studentEmail || student.email).toLowerCase()
     let password = ""
     try {
@@ -97,6 +99,7 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     } catch {
       password = ""
     }
+    if (!password && fallback.length) password = fallback
     const level = canonicalizeLevel(student.currentEnrollment?.level || profile.currentGrade)
     const missing = []
     if (!eaglesId || eaglesId !== eaglesId.toLowerCase()) missing.push("lowercase eaglesId")
@@ -175,6 +178,7 @@ export function buildMoodleRosterCorrectionExport(students = []) {
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName)
     const studentEmail = text(profile.studentEmail || student?.email).toLowerCase()
+    const gender = Array.isArray(profile.genderSelections) ? profile.genderSelections.map(text).join("|") : text(profile.genderSelections)
     const currentGrade = canonicalizeLevel(student?.currentEnrollment?.level || profile.currentGrade)
     const missing = []
 
@@ -198,6 +202,7 @@ export function buildMoodleRosterCorrectionExport(students = []) {
       englishName,
       fullName,
       studentEmail,
+      gender,
       currentGrade,
       missing.join(", "),
     ])

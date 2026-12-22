@@ -320,6 +320,63 @@ test("Moodle roster export contains the single-sheet 62-column SIS cutover CSV",
   }
 })
 
+test("Moodle roster export applies a transient fallback only to students without a saved password", () => {
+  const previous = process.env.MOODLE_SIS_PROVISIONING_SECRET
+  process.env.MOODLE_SIS_PROVISIONING_SECRET = "moodle-provisioning-test-secret"
+  try {
+    const result = buildMoodleRosterExport([
+      {
+        eaglesId: "eagles001",
+        studentNumber: 1001,
+        email: "one@example.edu",
+        profile: { englishName: "Sam", fullName: "Nguyen Van A", currentGrade: "Movers" },
+        currentEnrollment: { level: "A1 Movers", status: "active" },
+      },
+      {
+        eaglesId: "eagles002",
+        studentNumber: 1002,
+        email: "two@example.edu",
+        profile: {
+          englishName: "Lee",
+          fullName: "Nguyen Van B",
+          currentGrade: "Movers",
+          moodlePasswordEncrypted: encryptMoodleProfilePassword("saved-password-value"),
+        },
+        currentEnrollment: { level: "A1 Movers", status: "active" },
+      },
+    ], { fallbackPassword: "Temporary!Pass2026" })
+    const workbook = XLSX.read(result.workbook, { type: "buffer" })
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Upload users"], { header: 1, raw: false })
+    assert.equal(rows[1][4], "Temporary!Pass2026")
+    assert.equal(rows[2][4], "saved-password-value")
+    assert.equal(result.diagnostics.incompleteRows, 0)
+  } finally {
+    if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
+    else process.env.MOODLE_SIS_PROVISIONING_SECRET = previous
+  }
+})
+
+test("Moodle roster export fills a blank fullName with the requested Vietnamese label", () => {
+  const previous = process.env.MOODLE_SIS_PROVISIONING_SECRET
+  process.env.MOODLE_SIS_PROVISIONING_SECRET = "moodle-provisioning-test-secret"
+  try {
+    const result = buildMoodleRosterExport([{
+      eaglesId: "eagles003",
+      studentNumber: 1003,
+      email: "three@example.edu",
+      profile: { englishName: "Minh", fullName: "", currentGrade: "Movers" },
+      currentEnrollment: { level: "A1 Movers", status: "active" },
+    }], { fallbackPassword: "Temporary!Pass2026" })
+    const workbook = XLSX.read(result.workbook, { type: "buffer" })
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Upload users"], { header: 1, raw: false })
+    assert.equal(rows[1][2], "họ và tên")
+    assert.equal(result.diagnostics.incompleteRows, 0)
+  } finally {
+    if (previous === undefined) delete process.env.MOODLE_SIS_PROVISIONING_SECRET
+    else process.env.MOODLE_SIS_PROVISIONING_SECRET = previous
+  }
+})
+
 test("Moodle roster export fails closed for incomplete current-student identities", () => {
   let error
   try {
@@ -337,7 +394,6 @@ test("Moodle roster export fails closed for incomplete current-student identitie
   assert.match(error.message, /Moodle roster export has no importable students/u)
   assert.match(error.message, /1 current student needs correction/u)
   assert.match(error.message, /valid student email/u)
-  assert.match(error.message, /fullName/u)
   assert.match(error.message, /student profile password/u)
 })
 
@@ -347,7 +403,7 @@ test("Moodle correction workbook contains only blocked students in the SIS impor
       eaglesId: "eagles001",
       studentNumber: 1001,
       email: "",
-      profile: { englishName: "Sam", fullName: "", studentEmail: "" },
+      profile: { englishName: "Sam", fullName: "", studentEmail: "", genderSelections: ["female"] },
       currentEnrollment: { level: "Movers", status: "active" },
     },
     {
@@ -363,10 +419,10 @@ test("Moodle correction workbook contains only blocked students in the SIS impor
 
   assert.equal(result.rowCount, 1)
   assert.deepEqual(rows[0], [
-    "eaglesId", "studentNumber", "englishName", "fullName", "studentEmail", "currentGrade", "missingFields",
+    "eaglesId", "studentNumber", "englishName", "fullName", "studentEmail", "gender", "currentGrade", "missingFields",
   ])
   assert.deepEqual(rows[1], [
-    "eagles001", "1001", "Sam", "", "", "A1 Movers", "fullName, valid student email",
+    "eagles001", "1001", "Sam", "", "", "female", "A1 Movers", "fullName, valid student email",
   ])
   assert.deepEqual(workbook.SheetNames, ["Student Import", "Instructions"])
 })

@@ -16,6 +16,8 @@ test("report settings island wires import, settings, and report controls", async
           <button id="moodleRosterExcelBtn" type="button"></button>
           <button id="moodleRosterCsvBtn" type="button"></button>
           <button id="moodleRosterFixesBtn" type="button"></button>
+          <input id="moodleFallbackPasswordEnabled" type="checkbox">
+          <input id="moodleFallbackPassword" type="text" disabled>
           <button id="settingsSaveBtn" type="button"></button>
           <button id="settingsResetBtn" type="button"></button>
           <button id="reportSaveBtn" type="button"></button>
@@ -90,6 +92,16 @@ test("report settings island wires import, settings, and report controls", async
   })
 
   const document = dom.window.document
+  const fallbackToggle = document.getElementById("moodleFallbackPasswordEnabled")
+  const fallbackPassword = document.getElementById("moodleFallbackPassword")
+  fallbackToggle.checked = true
+  fallbackToggle.dispatchEvent(new dom.window.Event("change", { bubbles: true }))
+  assert.equal(fallbackPassword.disabled, false)
+  fallbackPassword.value = "temporary-test-password"
+  fallbackToggle.checked = false
+  fallbackToggle.dispatchEvent(new dom.window.Event("change", { bubbles: true }))
+  assert.equal(fallbackPassword.disabled, true)
+  assert.equal(fallbackPassword.value, "")
   document.getElementById("importBtn").click()
   document.getElementById("importTemplateBtn").click()
   document.getElementById("moodleRosterExcelBtn").click()
