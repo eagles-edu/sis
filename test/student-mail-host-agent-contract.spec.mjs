@@ -225,6 +225,11 @@ test("mail Nginx keeps the auth endpoint internal and overwrites browser identit
   assert.match(apiLocation, /sis-api-proxy-common\.conf/u)
 })
 
+test("mail host agent sandbox permits Postfix network interface discovery", () => {
+  const service = fs.readFileSync(path.join(root, "ops/mail/eagles-mail-host-agent.service"), "utf8")
+  assert.match(service, /^RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK$/mu)
+})
+
 test("mail launch page keeps the SIS ticket in the fragment and consumes it without browser storage", () => {
   const page = fs.readFileSync(path.join(root, "deploy/mail/mail-sso-launch.html"), "utf8")
   assert.match(page, /window\.location\.hash\.slice\(1\)/u)
