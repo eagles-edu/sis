@@ -5,7 +5,7 @@ SOURCE_ROOT="${SOURCE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 MOODLE_ROOT="${MOODLE_ROOT:-/home/moodle.eagles.edu.vn/app}"
 PLUGIN_SOURCE="${SOURCE_ROOT}/integrations/moodle/enrol/sis"
 PLUGIN_TARGET="${MOODLE_ROOT}/enrol/sis"
-PHP_BIN="${PHP_BIN:-/usr/bin/php8.3}"
+PHP_BIN="${PHP_BIN:-/usr/local/lsws/lsphp83/bin/php}"
 MOODLE_RUN_USER="${MOODLE_RUN_USER:-$(stat -c '%U' "${MOODLE_ROOT}/config.php" 2>/dev/null || true)}"
 BACKUP_FILE="${MOODLE_DB_BACKUP_FILE:-}"
 
