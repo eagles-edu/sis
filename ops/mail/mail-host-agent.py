@@ -130,7 +130,7 @@ def call_sis(path, payload):
     timestamp = str(int(time.time()))
     nonce = secrets.token_urlsafe(24)
     request = urllib.request.Request(validated_sis_api_origin(required("MAIL_SIS_API_ORIGIN")) + path, data=raw, method="POST", headers={
-        "Content-Type": "application/json", "X-SIS-Source": "mail-host", "X-SIS-Timestamp": timestamp,
+        "Content-Type": "application/json", "User-Agent": "EaglesMailHostAgent/1.0", "X-SIS-Source": "mail-host", "X-SIS-Timestamp": timestamp,
         "X-SIS-Nonce": nonce, "X-SIS-Signature": signature(timestamp, nonce, raw),
     })
     connect_ip = validated_sis_api_connect_ip(os.environ.get("MAIL_SIS_API_CONNECT_IP"))

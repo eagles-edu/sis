@@ -62,6 +62,7 @@ test("mail host validates the signed SIS response before accepting production co
 test("mail host SIS transport requires an HTTPS origin and refuses redirects", () => {
   assert.match(agent, /handlers = \[NoRedirectHandler\(\)\]/u)
   assert.match(agent, /build_opener\(\*handlers\)\.open\(request, timeout=20\)/u)
+  assert.match(agent, /"User-Agent": "EaglesMailHostAgent\/1\.0"/u)
   assert.match(agent, /validated_sis_api_origin\(required\("MAIL_SIS_API_ORIGIN"\)\)/u)
   assert.match(agent, /PinnedHTTPSConnection\(host, self\.connect_ip, \*\*kwargs\)/u)
   assert.match(agent, /validated_sis_api_connect_ip\(os\.environ\.get\("MAIL_SIS_API_CONNECT_IP"\)\)/u)
