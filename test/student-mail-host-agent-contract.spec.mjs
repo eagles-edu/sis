@@ -194,6 +194,7 @@ test("mail-host SSO consume issues a short-lived cookie and auth returns only it
 
 test("mail Nginx keeps the auth endpoint internal and overwrites browser identity headers", () => {
   const vhost = fs.readFileSync(path.join(root, "deploy/nginx/mail.eagles.vn.conf"), "utf8")
+  const apiLocation = fs.readFileSync(path.join(root, "ops/mail/nginx-admin-student-mail-location.conf"), "utf8")
   assert.match(vhost, /location = \/_mail_sso_auth\s*\{\s*internal;/u)
   assert.match(vhost, /proxy_pass http:\/\/127\.0\.0\.1:8094\/sso\/auth;/u)
   assert.match(vhost, /proxy_set_header Remote-User "";/u)
@@ -202,6 +203,9 @@ test("mail Nginx keeps the auth endpoint internal and overwrites browser identit
   assert.match(vhost, /proxy_pass https:\/\/127\.0\.0\.1:8090\/snappymail\//u)
   assert.match(vhost, /proxy_set_header Remote-User \$mail_remote_user;/u)
   assert.doesNotMatch(vhost, /listen\s+8090\b/u)
+  assert.match(apiLocation, /location \^~ \/api\/student-mail\//u)
+  assert.match(apiLocation, /proxy_pass http:\/\/sis_api_upstream;/u)
+  assert.match(apiLocation, /sis-api-proxy-common\.conf/u)
 })
 
 test("mail launch page keeps the SIS ticket in the fragment and consumes it without browser storage", () => {
