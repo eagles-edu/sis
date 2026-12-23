@@ -60,8 +60,11 @@ test("mail host validates the signed SIS response before accepting production co
 })
 
 test("mail host SIS transport requires an HTTPS origin and refuses redirects", () => {
-  assert.match(agent, /build_opener\(NoRedirectHandler\)\.open\(request, timeout=20\)/u)
+  assert.match(agent, /handlers = \[NoRedirectHandler\(\)\]/u)
+  assert.match(agent, /build_opener\(\*handlers\)\.open\(request, timeout=20\)/u)
   assert.match(agent, /validated_sis_api_origin\(required\("MAIL_SIS_API_ORIGIN"\)\)/u)
+  assert.match(agent, /PinnedHTTPSConnection\(host, self\.connect_ip, \*\*kwargs\)/u)
+  assert.match(agent, /validated_sis_api_connect_ip\(os\.environ\.get\("MAIL_SIS_API_CONNECT_IP"\)\)/u)
   const sourcePath = path.join(root, "ops/mail/mail-host-agent.py")
   const python = [
     "import ast, pathlib, sys",
@@ -80,6 +83,23 @@ test("mail host SIS transport requires an HTTPS origin and refuses redirects", (
     "    raise AssertionError(f'accepted unsafe SIS origin: {origin}')",
   ].join("\n")
   assert.equal(execFileSync("python3", ["-c", python, sourcePath], { encoding: "utf8" }), "")
+  const ipValidation = [
+    "import ast, ipaddress, pathlib, sys",
+    "tree = ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))",
+    "function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'validated_sis_api_connect_ip')",
+    "namespace = {'ipaddress': ipaddress}",
+    "exec(compile(ast.Module(body=[function], type_ignores=[]), sys.argv[1], 'exec'), namespace)",
+    "validate = namespace['validated_sis_api_connect_ip']",
+    "assert validate('127.0.0.1') == '127.0.0.1'",
+    "assert validate('') == ''",
+    "for value in ('admin.eagles.edu.vn', '127.0.0.999', 'https://127.0.0.1'):",
+    "    try:",
+    "        validate(value)",
+    "    except RuntimeError:",
+    "        continue",
+    "    raise AssertionError('accepted invalid SIS API connect IP')",
+  ].join("\n")
+  assert.equal(execFileSync("python3", ["-c", ipValidation, sourcePath], { encoding: "utf8" }), "")
 })
 
 test("mail host refuses a provisioning secret shorter than 32 bytes", () => {

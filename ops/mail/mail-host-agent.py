@@ -4,14 +4,16 @@
 import base64
 import hashlib
 import hmac
+import http.client
 import http.cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 import os
 import re
 import secrets
 import select
-import socketserver
+import socket
 import subprocess
 import time
 import urllib.error
@@ -45,6 +47,16 @@ def provisioning_secret(value=None):
     if len(configured.encode("utf-8")) < 32:
         raise RuntimeError("MAIL_SIS_PROVISIONING_SECRET must contain at least 32 bytes")
     return configured
+
+
+def validated_sis_api_connect_ip(value):
+    address = str(value or "").strip()
+    if not address:
+        return ""
+    try:
+        return str(ipaddress.ip_address(address))
+    except ValueError as error:
+        raise RuntimeError("MAIL_SIS_API_CONNECT_IP must be an IP address") from error
 
 
 def database():
@@ -85,6 +97,27 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
+class PinnedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, host, connect_ip, **kwargs):
+        super().__init__(host, **kwargs)
+        self.connect_ip = connect_ip
+
+    def connect(self):
+        self.sock = socket.create_connection((self.connect_ip, self.port), self.timeout, self.source_address)
+        if self._tunnel_host:
+            self._tunnel()
+        self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
+
+
+class PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def __init__(self, connect_ip):
+        super().__init__()
+        self.connect_ip = connect_ip
+
+    def https_open(self, request):
+        return self.do_open(lambda host, **kwargs: PinnedHTTPSConnection(host, self.connect_ip, **kwargs), request)
+
+
 def decode_sis_response(response_raw):
     payload = json.loads(response_raw)
     if not isinstance(payload, dict) or payload.get("environment") != "production":
@@ -100,7 +133,11 @@ def call_sis(path, payload):
         "Content-Type": "application/json", "X-SIS-Source": "mail-host", "X-SIS-Timestamp": timestamp,
         "X-SIS-Nonce": nonce, "X-SIS-Signature": signature(timestamp, nonce, raw),
     })
-    with urllib.request.build_opener(NoRedirectHandler).open(request, timeout=20) as response:
+    connect_ip = validated_sis_api_connect_ip(os.environ.get("MAIL_SIS_API_CONNECT_IP"))
+    handlers = [NoRedirectHandler()]
+    if connect_ip:
+        handlers.append(PinnedHTTPSHandler(connect_ip))
+    with urllib.request.build_opener(*handlers).open(request, timeout=20) as response:
         response_raw = response.read()
         response_timestamp = response.headers.get("X-SIS-Timestamp", "")
         response_nonce = response.headers.get("X-SIS-Nonce", "")
@@ -310,6 +347,7 @@ def run():
 
 if __name__ == "__main__":
     validated_sis_api_origin(required("MAIL_SIS_API_ORIGIN"))
+    validated_sis_api_connect_ip(os.environ.get("MAIL_SIS_API_CONNECT_IP"))
     provisioning_secret()
     server = ThreadingHTTPServer(("127.0.0.1", 8094), Handler)
     import threading
