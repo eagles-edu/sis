@@ -4,6 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   decryptStudentMailPassword,
+  handleStudentMailProvisioningRequest,
   isStudentMailProvisioningEnabled,
   queueStudentMailboxProvisioning,
   redeemStudentMailSsoTicket,
@@ -38,6 +39,41 @@ test("mail provisioning requires a 32-byte shared secret", () => {
     assert.equal(isStudentMailProvisioningEnabled(), false)
     process.env.MAIL_SIS_PROVISIONING_SECRET = "x".repeat(32)
     assert.equal(isStudentMailProvisioningEnabled(), true)
+  } finally {
+    if (previousEnabled === undefined) delete process.env.MAIL_SIS_PROVISIONING_ENABLED
+    else process.env.MAIL_SIS_PROVISIONING_ENABLED = previousEnabled
+    if (previousSecret === undefined) delete process.env.MAIL_SIS_PROVISIONING_SECRET
+    else process.env.MAIL_SIS_PROVISIONING_SECRET = previousSecret
+  }
+})
+
+test("mail provisioning endpoints reject requests when the explicit enable switch is off", async () => {
+  const previousEnabled = process.env.MAIL_SIS_PROVISIONING_ENABLED
+  const previousSecret = process.env.MAIL_SIS_PROVISIONING_SECRET
+  process.env.MAIL_SIS_PROVISIONING_ENABLED = "false"
+  process.env.MAIL_SIS_PROVISIONING_SECRET = "synthetic-mail-secret-with-at-least-32-bytes"
+  let responseStatus = 0
+  let responseBody = ""
+  const response = {
+    writeHead(status) {
+      responseStatus = status
+    },
+    end(body) {
+      responseBody = String(body)
+    },
+  }
+  const request = {
+    method: "POST",
+    url: "/api/student-mail/provisioning/poll",
+    headers: { host: "localhost" },
+    async *[Symbol.asyncIterator]() {
+      throw new Error("Disabled provisioning must reject before reading the request body")
+    },
+  }
+  try {
+    assert.equal(await handleStudentMailProvisioningRequest(request, response), true)
+    assert.equal(responseStatus, 503)
+    assert.deepEqual(JSON.parse(responseBody), { error: "Student mail integration is not enabled" })
   } finally {
     if (previousEnabled === undefined) delete process.env.MAIL_SIS_PROVISIONING_ENABLED
     else process.env.MAIL_SIS_PROVISIONING_ENABLED = previousEnabled

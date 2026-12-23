@@ -305,9 +305,9 @@ export async function handleStudentMailProvisioningRequest(request, response) {
   const path = url.pathname
   if (!path.startsWith("/api/student-mail/provisioning/") && path !== "/api/student-mail/sso/redeem") return false
   const sharedSecret = secret()
-  if (!sharedSecret) {
+  if (!sharedSecret || !isStudentMailProvisioningEnabled()) {
     response.writeHead(503, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" })
-    response.end(JSON.stringify({ error: "Student mail integration is not configured" }))
+    response.end(JSON.stringify({ error: "Student mail integration is not enabled" }))
     return true
   }
   try {
