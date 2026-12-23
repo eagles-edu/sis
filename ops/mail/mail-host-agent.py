@@ -311,7 +311,7 @@ def run():
 if __name__ == "__main__":
     validated_sis_api_origin(required("MAIL_SIS_API_ORIGIN"))
     provisioning_secret()
-    server = ThreadingHTTPServer(("127.0.0.1", 8091), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", 8094), Handler)
     import threading
     threading.Thread(target=server.serve_forever, daemon=True).start()
     run()

@@ -10,19 +10,21 @@ The Student Portal launch endpoint requires the student session and an active ma
 
 Student-directed notification queue entries retain the student record IDs. At delivery time SIS resolves the current `Student.email`, falling back to lowercase `eaglesId@eagles.vn`; matched exercise-completion emails use the same current address. Explicit parent recipients remain separate. Already-sent records and their engagement addresses are not rewritten. Parent report and parent invitation routing remains on guardian fields.
 
-## Dev and test use
+## Environment-owned cutover
 
-Run the cutover preview against one isolated environment:
+Run the cutover preview against one environment, with each command loading only its owned environment file:
 
 ```sh
 node ops/mail/student-mail-cutover.mjs --environment dev
 node ops/mail/student-mail-cutover.mjs --environment test
+node ops/mail/student-mail-cutover.mjs --environment live
 ```
 
-Queueing is opt-in and limited to dev/test:
+Queueing is opt-in. The live command reads only `.env` and uses `NODE_ENV=production`:
 
 ```sh
 node ops/mail/student-mail-cutover.mjs --environment dev --enqueue
+node ops/mail/student-mail-cutover.mjs --environment live --enqueue
 ```
 
 The tool filters to active, unended enrollment periods in the configured current school year. It does not create a second student profile. Do not point the host agent at dev or test from the production mail host. Those environments must use distinct secrets and must never receive the production mail-host secret.
@@ -41,7 +43,7 @@ MAIL_DATABASE_USER=eagles_mail_agent
 MAIL_DATABASE_PASSWORD=<host-only database password>
 ```
 
-Set the SIS origin and secret to the authoritative live SIS only after the live database migration and SIS release have been authorized separately. Do not store either password in this repository. The listener binds only to `127.0.0.1:8091`. The agent writes only to `mail_domains` and `mail_users`, and retains disabled mailbox rows instead of deleting mailbox data. It expects Dovecot virtual-mail user ID/group ID `5000` and the `/home/vmail/eagles.vn/<local>/Maildir` layout.
+Set the SIS origin and secret to the authoritative live SIS only after the live database migration and SIS release have been authorized separately. Do not store either password in this repository. The listener binds only to `127.0.0.1:8094`; ports `8091` and `8092` are reserved for LanguageTool on this host. The agent writes only to `mail_domains` and `mail_users`, and retains disabled mailbox rows instead of deleting mailbox data. It expects Dovecot virtual-mail user ID/group ID `5000` and the `/home/vmail/eagles.vn/<local>/Maildir` layout.
 
 Configure Dovecot's SQL passdb to select `email AS user, password` from `mail_users` where `email = '%u' AND active = 1`. Configure its SQL userdb to select UID `5000`, GID `5000`, `home = CONCAT('/home/vmail/', domain, '/', local_part)`, and `mail = CONCAT('maildir:/home/vmail/', domain, '/', local_part, '/Maildir')` for the same active mailbox. Configure the Postfix domain SQL map to select `domain` from `mail_domains` by exact domain and `active = 1`; configure its virtual mailbox SQL map to select `CONCAT(domain, '/', local_part, '/')` from `mail_users` by exact email and `active = 1`. Use the read-only SQL identities in the Dovecot and Postfix configuration files, and test each query with `doveadm user` and `postmap -q` before enabling the SIS agent.
 

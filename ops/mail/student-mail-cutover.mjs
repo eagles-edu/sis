@@ -6,13 +6,18 @@ const args = process.argv.slice(2)
 const environmentIndex = args.indexOf("--environment")
 const environment = environmentIndex >= 0 ? args[environmentIndex + 1] : "dev"
 const enqueue = args.includes("--enqueue")
-if (!["dev", "test"].includes(environment)) throw new Error("Only --environment dev or test is permitted by this tool")
-if (environmentIndex >= 0 && !args[environmentIndex + 1]) throw new Error("--environment requires dev or test")
+const runtimes = {
+  dev: { envFile: ".env.dev", nodeEnv: "development" },
+  test: { envFile: ".env.test", nodeEnv: "test" },
+  live: { envFile: ".env", nodeEnv: "production" },
+}
+if (!runtimes[environment]) throw new Error("--environment must be dev, test, or live")
+if (environmentIndex >= 0 && !args[environmentIndex + 1]) throw new Error("--environment requires dev, test, or live")
 
-const envFile = environment === "dev" ? ".env.dev" : ".env.test"
+const { envFile, nodeEnv } = runtimes[environment]
 process.env.SIS_ENV_FILE = envFile
 process.env.DOTENV_CONFIG_PATH = envFile
-process.env.NODE_ENV = environment === "dev" ? "development" : "test"
+process.env.NODE_ENV = nodeEnv
 const dotenv = await import("dotenv")
 dotenv.config({ path: path.resolve(process.cwd(), envFile), override: true })
 

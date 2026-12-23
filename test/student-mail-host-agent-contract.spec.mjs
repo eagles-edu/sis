@@ -104,7 +104,7 @@ test("mail host refuses a provisioning secret shorter than 32 bytes", () => {
 })
 
 test("mail-host SSO agent binds locally and issues a short-lived protected cookie", () => {
-  assert.match(agent, /ThreadingHTTPServer\(\("127\.0\.0\.1", 8091\), Handler\)/u)
+  assert.match(agent, /ThreadingHTTPServer\(\("127\.0\.0\.1", 8094\), Handler\)/u)
   assert.match(agent, /EaglesMailSession=.*Secure; HttpOnly; SameSite=Lax; Max-Age=\{SESSION_TTL\}/u)
   assert.match(agent, /SESSION_TTL = 300/u)
   assert.match(agent, /self\.send_header\("X-Remote-User", session\[0\]\)/u)
@@ -175,7 +175,7 @@ test("mail-host SSO consume issues a short-lived cookie and auth returns only it
 test("mail Nginx keeps the auth endpoint internal and overwrites browser identity headers", () => {
   const vhost = fs.readFileSync(path.join(root, "deploy/nginx/mail.eagles.vn.conf"), "utf8")
   assert.match(vhost, /location = \/_mail_sso_auth\s*\{\s*internal;/u)
-  assert.match(vhost, /proxy_pass http:\/\/127\.0\.0\.1:8091\/sso\/auth;/u)
+  assert.match(vhost, /proxy_pass http:\/\/127\.0\.0\.1:8094\/sso\/auth;/u)
   assert.match(vhost, /proxy_set_header Remote-User "";/u)
   assert.match(vhost, /location \/snappymail\/\s*\{\s*auth_request \/_mail_sso_auth;/u)
   assert.match(vhost, /auth_request_set \$mail_remote_user \$upstream_http_x_remote_user;/u)
