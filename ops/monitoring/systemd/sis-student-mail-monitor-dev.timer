@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh dev SIS student-mail metrics every minute
+
+[Timer]
+OnBootSec=120s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Persistent=true
+Unit=sis-student-mail-monitor-dev.service
+
+[Install]
+WantedBy=timers.target

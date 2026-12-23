@@ -664,7 +664,6 @@
       const PROFILE_NEW_REQUIRED_KEYS = new Set([
         "eaglesId",
         "password",
-        "studentEmail",
         "fullNameStudent",
         "classLevel",
         "fullNameMother",
@@ -847,12 +846,12 @@
         [
           "studentEmail",
           "studentEmail",
-          "Email của học sinh",
-          "Student email",
+          "Email nhận thông báo của học sinh (không bắt buộc)",
+          "Student notification email (optional)",
           "profile",
           "Thông tin của người học",
           "email",
-          "ten@vidu.com",
+          "student@gmail.com",
           "",
           "studentEmail",
           "",
@@ -11844,6 +11843,19 @@
         );
       }
 
+      function assignmentParentRecipientsForStudent(student) {
+        if (!student) return [];
+        const profile = student.profile || {};
+        const rawProfile = profile.rawFormPayload && typeof profile.rawFormPayload === "object" ? profile.rawFormPayload : {};
+        const proctorValue = (key) => normalizeText(profile[key] || rawProfile[key]);
+        const isTrue = (value) => ["1", "true", "yes", "on", "y", "có", "co", "si", "sí"].includes(normalizeLower(value));
+        const candidates = [[profile.motherEmail, proctorValue("maIsHomeworkProctor")], [profile.fatherEmail, proctorValue("baIsHomeworkProctor")]];
+        const explicit = candidates.some(([, flag]) => Boolean(flag));
+        const parents = candidates.filter(([, flag]) => !explicit || isTrue(flag)).map(([address]) => normalizeLower(address));
+        parents.push(normalizeLower(profile.signatureEmail));
+        return Array.from(new Set(parents.filter((address) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))));
+      }
+
       function safeHref(value) {
         const href = normalizeText(value);
         if (!href) return "";
@@ -13009,6 +13021,7 @@
                   student?.eaglesId,
               ),
               emails: assignmentRecipientsForStudent(student),
+              parentRecipients: assignmentParentRecipientsForStudent(student),
               outstandingCount: 1,
               assignmentNames: assignmentName ? [assignmentName] : [],
               nextDueAt: dueAt,
@@ -15503,6 +15516,8 @@
         const dueAt =
           form.dueAt || nextSundayIsoDate(form.assignedAt || localIsoDate());
         let recipients = [];
+        let studentRecipientRefIds = [];
+        let parentRecipients = [];
 
         if (form.studentRefId || form.eaglesId) {
           const selectedStudent = source.find(
@@ -15511,6 +15526,8 @@
               normalizeText(entry.eaglesId) === form.eaglesId,
           );
           recipients = assignmentRecipientsForStudent(selectedStudent);
+          studentRecipientRefIds = selectedStudent?.id ? [selectedStudent.id] : [];
+          parentRecipients = assignmentParentRecipientsForStudent(selectedStudent);
         } else if (targetLevel) {
           source.forEach((student) => {
             const studentLevel = resolveSystemLevelName(
@@ -15518,8 +15535,12 @@
             );
             if (!levelNamesMatch(studentLevel, targetLevel)) return;
             recipients.push(...assignmentRecipientsForStudent(student));
+            if (student?.id) studentRecipientRefIds.push(student.id);
+            parentRecipients.push(...assignmentParentRecipientsForStudent(student));
           });
           recipients = Array.from(new Set(recipients));
+          studentRecipientRefIds = Array.from(new Set(studentRecipientRefIds));
+          parentRecipients = Array.from(new Set(parentRecipients));
         } else {
           throw new Error(
             "Select a target level or an individual student before sending.",
@@ -15550,6 +15571,8 @@
             level: targetLevel,
             message,
             recipients,
+            studentRecipientRefIds,
+            parentRecipients,
           },
         });
         if (result?.queued === true) {
@@ -15656,6 +15679,8 @@
               level: state.activeLevelDetail.level,
               message: personalized,
               recipients: student.emails,
+              studentRecipientRefIds: student.studentRefId ? [student.studentRefId] : [],
+              parentRecipients: Array.isArray(student.parentRecipients) ? student.parentRecipients : [],
             },
           });
           sent += 1;
@@ -19192,7 +19217,7 @@
 
         if (field.profileKey) {
           let value = profile[field.profileKey];
-          if (field.profileKey === "studentEmail" && !normalizeText(value))
+          if (field.profileKey === "studentEmail")
             value = normalizeText(student.email);
           if (field.profileKey === "currentGrade")
             value = resolveSystemLevelName(value);
@@ -20568,9 +20593,7 @@
 
         if (normalizeText(profile.currentGrade))
           profile.currentGrade = resolveSystemLevelName(profile.currentGrade);
-        if (normalizeText(profile.studentEmail) && !email)
-          email = normalizeText(profile.studentEmail);
-        if (!normalizeText(profile.studentEmail) && email) profile.studentEmail = email;
+        email = normalizeText(profile.studentEmail);
 
         profile.normalizedFormPayload = normalizedFormPayload;
         profile.rawFormPayload = rawFormPayload;
@@ -20579,7 +20602,6 @@
           const required = [
             ["Eagles ID", eaglesId],
             ["student password", scalarFromProfileFormFieldValue(normalizedFormPayload.password)],
-            ["student email", profile.studentEmail],
             ["learner full name", profile.fullName],
             ["class level", profile.currentGrade],
             ["mother/adult student name", profile.motherName],
@@ -20587,7 +20609,7 @@
             ["mother/adult student phone", profile.motherPhone],
           ].filter(([, value]) => !normalizeText(value)).map(([label]) => label);
           if (required.length) throw new Error(`Required new-student fields missing: ${required.join(", ")}`);
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeLower(profile.studentEmail))) {
+          if (normalizeText(profile.studentEmail) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeLower(profile.studentEmail))) {
             throw new Error("Student email is invalid.");
           }
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeLower(profile.motherEmail))) {

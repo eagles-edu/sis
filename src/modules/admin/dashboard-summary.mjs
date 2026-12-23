@@ -14,6 +14,7 @@ import {
 import { getConfiguredSchoolYear } from "./school-setup-store.mjs"
 import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
 import { canonicalizeLevel as canonicalizeCatalogLevel } from "./level-catalog.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 
 /**
  * @param {unknown} value
@@ -965,8 +966,7 @@ export async function getAdminDashboardSummary() {
     Array.from(
       new Set(
         [
-          normalizeLower(profile?.student?.email),
-          normalizeLower(profile?.studentEmail),
+          studentNotificationEmail(profile?.student || {}),
           normalizeLower(profile?.motherEmail),
           normalizeLower(profile?.fatherEmail),
         ].filter(Boolean)

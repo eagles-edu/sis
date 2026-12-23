@@ -165,11 +165,14 @@ test("nightly smoke exports bounded status and retains the last successful time 
     lastSuccessTimestamp: 100,
     failureCode: "suite_failed",
     newsLibraryCleanupVerified: true,
+    mailContractSuccess: true,
   })
   assert.match(contents, /outbound email credentials were removed, SMTP\/Brevo endpoints were pinned to loopback/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_success\{environment="test"\} 0/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_no_external_message_proof\{environment="test"\} 0/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_news_library_cleanup_success\{environment="test"\} 1/u)
+  assert.match(contents, /sis_keepalive_nightly_mail_contract_success\{environment="test"\} 1/u)
+  assert.match(contents, /sis_keepalive_nightly_mail_contract_last_check_timestamp_seconds\{environment="test"\} 200\.000000/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_last_check_timestamp_seconds\{environment="test"\} 200\.000000/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_last_success_timestamp_seconds\{environment="test"\} 100\.000000/u)
   assert.match(contents, /sis_keepalive_nightly_smoke_failure_info\{environment="test",code="suite_failed"\} 1/u)
@@ -219,10 +222,19 @@ test("the scheduled all-spec nightly suite brackets News and Library coverage wi
   const timer = fs.readFileSync(path.resolve("ops/monitoring/systemd/sis-keepalive-nightly-smoke-test.timer"), "utf8")
   const preflightCleanup = runner.indexOf("const preflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)")
   const suiteRun = runner.indexOf("suiteResult = await runSuite(environment)")
+  const mailContractRun = runner.indexOf("mailContractSuccess = await runStudentMailContract(environment)")
   const postflightCleanup = runner.indexOf("const postflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)")
-  assert.ok(preflightCleanup >= 0 && suiteRun > preflightCleanup && postflightCleanup > suiteRun)
+  assert.ok(mailContractRun >= 0 && preflightCleanup > mailContractRun && suiteRun > preflightCleanup && postflightCleanup > suiteRun)
   assert.match(runner, /cleanupStaleNewsLibraryFixtures/)
   assert.match(runner, /sis_keepalive_nightly_smoke_news_library_cleanup_success/)
+  for (const contractSpec of [
+    "student-mail-provisioning.spec.mjs",
+    "student-mail-database-integration.spec.mjs",
+    "student-mail-host-agent-contract.spec.mjs",
+    "student-mail-monitoring.spec.mjs",
+  ]) {
+    assert.ok(runner.includes(`"${contractSpec}"`), `${contractSpec} must run in the dedicated nightly mail contract`)
+  }
   assert.match(suite, /fileName\.endsWith\("\.spec\.mjs"\)/)
   assert.match(suite, /if \(mode === "core"\)[\s\S]*if \(mode === "playwright"\)[\s\S]*return allFiles/)
   assert.match(timer, /^OnCalendar=\*-\*-\* 04:00:00$/mu)

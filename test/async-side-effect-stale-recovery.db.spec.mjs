@@ -54,7 +54,7 @@ test("database stale recovery reclaims only idempotent PDFs and terminally fails
   const rows = await prisma.$queryRaw`SELECT current_database() AS name`
   assert.equal(rows[0]?.name, "sis-test")
 
-  const now = new Date()
+  const now = new Date("2000-01-01T00:00:00.000Z")
   const staleLock = new Date(now.valueOf() - 120_000)
   const makeStaleJob = (id, jobType, attempts = 1) => ({
     id,
@@ -78,7 +78,7 @@ test("database stale recovery reclaims only idempotent PDFs and terminally fails
   })
   created = true
 
-  const claimed = await claimAsyncSideEffectJobs({ jobTypes, take: 10, workerId, maxAttempts: 3 })
+  const claimed = await claimAsyncSideEffectJobs({ jobTypes, take: 1, workerId, maxAttempts: 3, now })
   assert.equal(claimed.length, 1)
   assert.equal(claimed[0]?.id, jobIds.pdf)
   assert.equal(claimed[0]?.status, "processing")

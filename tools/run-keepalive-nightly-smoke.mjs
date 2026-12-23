@@ -12,6 +12,12 @@ import { cleanupStaleNewsLibraryFixtures } from "./cleanup-stale-news-library-fi
 const ROOT = process.cwd()
 const METRICS_FILE = path.join(ROOT, "runtime-data/prometheus/keepalive-nightly-smoke-test.prom")
 const SUITE_TIMEOUT_MS = 5 * 60 * 60 * 1000
+const STUDENT_MAIL_CONTRACT_SPECS = [
+  "student-mail-provisioning.spec.mjs",
+  "student-mail-database-integration.spec.mjs",
+  "student-mail-host-agent-contract.spec.mjs",
+  "student-mail-monitoring.spec.mjs",
+]
 export const OUTBOUND_MESSAGE_ENV_KEYS = Object.freeze([
   "EMAIL_PROVIDER",
   "BREVO_API_KEY",
@@ -126,7 +132,7 @@ function previousLastSuccess(metricsFile) {
   return match ? Number(match[1]) : 0
 }
 
-export function renderNightlySmokeMetrics({ checkedAt, durationSeconds, success, lastSuccessTimestamp, failureCode, failedFile = "", noExternalMessagesVerified = false, newsLibraryCleanupVerified = false }) {
+export function renderNightlySmokeMetrics({ checkedAt, durationSeconds, success, lastSuccessTimestamp, failureCode, failedFile = "", noExternalMessagesVerified = false, newsLibraryCleanupVerified = false, mailContractSuccess = false }) {
   const normalizedFailureCode = success ? "none" : String(failureCode || "suite_failed")
   if (!new Set(["none", "suite_failed", "dependency_unavailable", "configuration_invalid", "message_state_changed", "news_library_cleanup_failed", "timeout"]).has(normalizedFailureCode)) {
     throw new TypeError("Nightly smoke failure code is not in the bounded vocabulary")
@@ -162,6 +168,12 @@ export function renderNightlySmokeMetrics({ checkedAt, durationSeconds, success,
     "# HELP sis_keepalive_nightly_smoke_failed_file_info Basename of the spec file that stopped the latest full test-mirror smoke suite.",
     "# TYPE sis_keepalive_nightly_smoke_failed_file_info gauge",
     ...(failedFileName ? [`sis_keepalive_nightly_smoke_failed_file_info{${labels},file="${failedFileName}"} 1`] : []),
+    "# HELP sis_keepalive_nightly_mail_contract_success Whether the dedicated student-mail contract spec passed in the test environment.",
+    "# TYPE sis_keepalive_nightly_mail_contract_success gauge",
+    `sis_keepalive_nightly_mail_contract_success{${labels}} ${mailContractSuccess ? 1 : 0}`,
+    "# HELP sis_keepalive_nightly_mail_contract_last_check_timestamp_seconds Unix timestamp of the last dedicated student-mail contract run.",
+    "# TYPE sis_keepalive_nightly_mail_contract_last_check_timestamp_seconds gauge",
+    `sis_keepalive_nightly_mail_contract_last_check_timestamp_seconds{${labels}} ${metricNumber(checkedAt)}`,
     "",
   ].join("\n")
 }
@@ -295,18 +307,43 @@ function runSuite(environment = process.env) {
   })
 }
 
+function runStudentMailContract(environment = process.env) {
+  return new Promise((resolve) => {
+    const testFiles = STUDENT_MAIL_CONTRACT_SPECS.map((fileName) => path.join(ROOT, "test", fileName))
+    const child = spawn(process.execPath, ["--test", ...testFiles], {
+      cwd: ROOT,
+      env: { ...buildNoExternalMessageTestEnvironment(environment), CI: "1", NO_COLOR: "1" },
+      stdio: "ignore",
+    })
+    const timeout = setTimeout(() => {
+      child.kill("SIGTERM")
+      resolve(false)
+    }, 60000)
+    child.once("error", () => {
+      clearTimeout(timeout)
+      resolve(false)
+    })
+    child.once("close", (code) => {
+      clearTimeout(timeout)
+      resolve(code === 0)
+    })
+  })
+}
+
 export async function runNightlySmoke({ environment = process.env, metricsFile = METRICS_FILE, now = () => Date.now() } = {}) {
   assertTestEnvironment(environment)
   const startedAt = performance.now()
   const checkedAt = now() / 1000
   let result
   let newsLibraryCleanupVerified = false
+  let mailContractSuccess = false
   try {
     assertAuthenticatedSmokePrerequisites(environment)
     const deliveryStateBefore = await assertTestDatabase()
+    mailContractSuccess = await runStudentMailContract(environment)
     const preflightCleanup = await cleanupNewsLibraryFixturesWithRetry(environment)
-    let suiteResult = { success: false, failureCode: "news_library_cleanup_failed", failedFile: "" }
-    if (preflightCleanup.success) {
+    let suiteResult = { success: false, failureCode: "suite_failed", failedFile: "student-mail-provisioning.spec.mjs" }
+    if (mailContractSuccess && preflightCleanup.success) {
       try {
         suiteResult = await runSuite(environment)
       } catch {
@@ -339,8 +376,9 @@ export async function runNightlySmoke({ environment = process.env, metricsFile =
     failedFile: result.failedFile,
     noExternalMessagesVerified: result.noExternalMessagesVerified,
     newsLibraryCleanupVerified,
+    mailContractSuccess,
   }))
-  process.stdout.write(`test-mirror nightly smoke ${result.success ? "passed" : `failed (${result.failureCode}${result.failedFile ? ` at ${result.failedFile}` : ""})`}; news-library-cleanup=${newsLibraryCleanupVerified ? "verified" : "failed"}; no-external-message-proof=${result.noExternalMessagesVerified ? "verified" : "failed"} in ${durationSeconds.toFixed(1)}s\n`)
+  process.stdout.write(`test-mirror nightly smoke ${result.success ? "passed" : `failed (${result.failureCode}${result.failedFile ? ` at ${result.failedFile}` : ""})`}; student-mail-contract=${mailContractSuccess ? "passed" : "failed"}; news-library-cleanup=${newsLibraryCleanupVerified ? "verified" : "failed"}; no-external-message-proof=${result.noExternalMessagesVerified ? "verified" : "failed"} in ${durationSeconds.toFixed(1)}s\n`)
   return result.success
 }
 

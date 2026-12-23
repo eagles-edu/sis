@@ -2,6 +2,7 @@
 import crypto from "node:crypto"
 import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
 import { canonicalizeLevel } from "./level-catalog.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 
 const SECRET_ENV = "MOODLE_SIS_PROVISIONING_SECRET"
 const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000
@@ -112,7 +113,7 @@ export async function queueStudentProvisioning(tx, { student, profile, password 
   const studentNumber = Number(student?.studentNumber)
   const englishName = text(profile?.englishName)
   const fullName = text(profile?.fullName)
-  const email = text(profile?.studentEmail || student?.email)
+  const email = studentNotificationEmail(student || {})
   const level = canonicalizeLevel(profile?.currentGrade) || ""
   const oldLevel = canonicalizeLevel(previousLevel) || ""
   const initialPassword = isNew && !password ? text(process.env.MOODLE_SIS_INITIAL_PASSWORD) : ""

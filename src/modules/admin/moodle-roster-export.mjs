@@ -2,6 +2,7 @@
 import * as XLSX from "xlsx"
 import { canonicalizeLevel } from "./level-catalog.mjs"
 import { decryptMoodleProfilePassword } from "./moodle-provisioning.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 
 const MOODLE_HEADERS = Object.freeze([
   "username", "firstname", "lastname", "email", "password", "auth", "idnumber", "institution", "department",
@@ -93,8 +94,7 @@ export function buildMoodleRosterExport(students = [], { allowIncomplete = false
     const studentNumber = text(student.studentNumber)
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName) || "họ và tên"
-    const recordedEmail = text(profile.studentEmail || student.email).toLowerCase()
-    const email = recordedEmail || (normalizedEaglesId ? `${normalizedEaglesId}@eagles.vn` : "")
+    const email = studentNotificationEmail(student)
     let password = ""
     try {
       password = profile.moodlePasswordEncrypted ? text(decryptMoodleProfilePassword(profile.moodlePasswordEncrypted)) : ""
@@ -179,8 +179,7 @@ export function buildMoodleRosterCorrectionExport(students = []) {
     const studentNumber = text(student?.studentNumber)
     const englishName = text(profile.englishName)
     const fullName = text(profile.fullName)
-    const recordedEmail = text(profile.studentEmail || student?.email).toLowerCase()
-    const studentEmail = recordedEmail || (normalizedEaglesId ? `${normalizedEaglesId}@eagles.vn` : "")
+    const studentEmail = studentNotificationEmail(student || {})
     const gender = Array.isArray(profile.genderSelections) ? profile.genderSelections.map(text).join("|") : text(profile.genderSelections)
     const currentGrade = canonicalizeLevel(student?.currentEnrollment?.level || profile.currentGrade)
     const missing = []

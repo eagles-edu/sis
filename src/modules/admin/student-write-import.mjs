@@ -7,6 +7,7 @@ import { getStudentById as getStudentRosterById } from "./student-roster.mjs"
 import { canonicalizeLevel as canonicalizeCatalogLevel } from "./level-catalog.mjs"
 import { getConfiguredSchoolYear } from "./school-setup-store.mjs"
 import { assertPortalPasswordPolicy, hashScryptPassword } from "./users.mjs"
+import { queueStudentMailboxProvisioning } from "./student-mail-provisioning.mjs"
 import { writeStudentProfileBackupSnapshot } from "./student-profile-backups.mjs"
 import { timeStudentWritePhase } from "../../infra/observability/student-write-metrics.mjs"
 import { encryptMoodleProfilePassword, isMoodleProvisioningEnabled, queueStudentProvisioning } from "./moodle-provisioning.mjs"
@@ -1123,9 +1124,10 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     ? hashScryptPassword(validatedPortalPassword)
     : ""
   let moodlePasswordEncrypted = validatedPortalPassword ? encryptMoodleProfilePassword(validatedPortalPassword) : null
-  const profileEmail = normalizeNullableEmail(profilePayload.studentEmail || submittedEmail)
-  const validStudentEmail = Boolean(profileEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileEmail))
-  if (profileEmail && !validStudentEmail) {
+  const profileHasEmail = Object.prototype.hasOwnProperty.call(payload?.profile || {}, "studentEmail")
+  const profileEmail = normalizeNullableEmail(profileHasEmail ? payload.profile.studentEmail : submittedEmail)
+  const validStudentEmail = !profileEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileEmail)
+  if (!validStudentEmail) {
     assertWithStatus(false, 400, "student email is invalid")
   }
   profilePayload.studentEmail = profileEmail
@@ -1144,7 +1146,6 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     const motherPhone = normalizeText(profilePayload.motherPhone)
     const missing = [
       !eaglesId && "Eagles ID",
-      !validStudentEmail && "valid student email",
       !fullName && "learner full name",
       !level && "class level",
       !motherName && "mother/adult student name",
@@ -1283,6 +1284,7 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
         previousLevel: existingProfile?.currentGrade,
       })
     }
+    await queueStudentMailboxProvisioning(client, { student, password: validatedPortalPassword })
 
     return {
       action: "updated",
@@ -1337,6 +1339,7 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
   if (isMoodleProvisioningEnabled()) {
     await queueStudentProvisioning(client, { student, profile: profilePayload, password: portalPassword, isNew: true })
   }
+  await queueStudentMailboxProvisioning(client, { student, password: validatedPortalPassword })
 
   return {
     action: "created",

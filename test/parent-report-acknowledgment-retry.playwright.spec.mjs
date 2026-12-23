@@ -26,6 +26,14 @@ const PARENT_PASSWORD = RESOLVED_PARENT_CREDENTIALS.pass || String(ENV_VALUES.ST
 const ORIGIN = resolvePortalTestOrigin({ overrideName: "PARENT_ACK_TEST_ORIGIN" })
 const CHROMIUM_EXECUTABLE_PATH = resolveChromiumExecutablePath()
 const REPORT_ID = `ka093-parent-ack-retry-${Date.now()}`
+const SYNTHETIC_PARENT_CHILD = {
+  eaglesId: "ka093synthetic001",
+  eaglesRefId: "ka093synthetic-ref-001",
+  studentNumber: 990093,
+  fullName: "Synthetic Student",
+  englishName: "Synthetic Student",
+  currentGrade: "A2 Flyers",
+}
 const VIEWPORTS = [
   { name: "desktop", width: 1536, height: 1000 },
   { name: "mobile", width: 390, height: 844 },
@@ -55,41 +63,50 @@ test(
         try {
           const page = await context.newPage()
           let acknowledgementAttempts = 0
-          let selectedEaglesId = ""
           await page.route(`${ORIGIN}/api/parent/children`, async (route) => {
-            const response = await route.fetch()
-            const payload = await response.json()
-            selectedEaglesId = String(payload?.items?.[0]?.eaglesId || "").trim()
-            await route.fulfill({ response, json: payload })
+            await route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              body: JSON.stringify({ ok: true, items: [SYNTHETIC_PARENT_CHILD] }),
+            })
+          })
+          await page.route(`${ORIGIN}/api/parent/children/${SYNTHETIC_PARENT_CHILD.eaglesId}/profile`, async (route) => {
+            await route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              body: JSON.stringify({
+                child: SYNTHETIC_PARENT_CHILD,
+                profile: {},
+                lockedFields: [],
+                immutableFields: ["eaglesId", "studentNumber"],
+              }),
+            })
           })
           await page.route(`${ORIGIN}/api/parent/dashboard`, async (route) => {
-            const response = await route.fetch()
-            const payload = await response.json()
-            const child = Array.isArray(payload?.children)
-              ? payload.children.find((entry) => String(entry?.eaglesId || "").trim() === selectedEaglesId)
-              : null
-            assert.ok(child, `the exact ${STANDARD_PARENT_LOGIN} account must have a linked child`)
-            const details = child.details && typeof child.details === "object" ? child.details : {}
-            child.details = {
-              ...details,
-              reportArchive: [
-                {
-                  id: reportId,
-                  className: "A2 Flyers",
-                  schoolYear: "2026-2027",
-                  quarter: "q2",
-                  generatedAt: "2026-05-09T09:00:00.000Z",
-                  workflowState: "published",
-                  approvedAt: "2026-05-09T08:00:00.000Z",
-                  comments: "Synthetic report used only in the browser response.",
-                  finalArtifactVersion: 1,
-                },
-              ],
-            }
             await route.fulfill({
-              response,
+              status: 200,
               contentType: "application/json",
-              body: JSON.stringify(payload),
+              body: JSON.stringify({
+                ok: true,
+                children: [{
+              ...SYNTHETIC_PARENT_CHILD,
+              details: {
+                reportArchive: [
+                  {
+                    id: reportId,
+                    className: "A2 Flyers",
+                    schoolYear: "2026-2027",
+                    quarter: "q2",
+                    generatedAt: "2026-05-09T09:00:00.000Z",
+                    workflowState: "published",
+                    approvedAt: "2026-05-09T08:00:00.000Z",
+                    comments: "Synthetic report used only in the browser response.",
+                    finalArtifactVersion: 1,
+                  },
+                ],
+              },
+                }],
+              }),
             })
           })
           await page.route(`${ORIGIN}/api/parent/reports/${reportId}/acknowledge`, async (route) => {

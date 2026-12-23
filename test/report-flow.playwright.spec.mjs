@@ -3,14 +3,7 @@ import { randomUUID } from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { after, test } from "node:test"
-import { parse as parseDotenv } from "dotenv"
 import "../tools/assert-prisma-environment.mjs"
-import {
-  resolveStandardParentCredentials,
-  resolveStandardStudentCredentials,
-  STANDARD_PARENT_LOGIN,
-  STANDARD_STUDENT_LOGIN,
-} from "./helpers/standard-portal-credentials.mjs"
 
 const ROOT_DIR = process.cwd()
 const AXE_PATH = path.resolve(ROOT_DIR, "node_modules/axe-core/axe.min.js")
@@ -50,94 +43,108 @@ const CHROMIUM_LAUNCH_OPTIONS = CHROMIUM_EXECUTABLE_PATH
   ? { headless: true, executablePath: CHROMIUM_EXECUTABLE_PATH }
   : { headless: true }
 
-const SIS_ENV_FILE = String(process.env.SIS_ENV_FILE || "").trim()
 process.env.EXERCISE_MAILER_ORIGIN = process.env.EXERCISE_MAILER_ORIGIN || "*"
 process.env.MAILER_DEBUG = process.env.MAILER_DEBUG || "false"
-const ENV_FILE = SIS_ENV_FILE
-const ENV_VALUES = fs.existsSync(ENV_FILE) ? parseDotenv(fs.readFileSync(ENV_FILE)) : {}
-const STUDENT_CREDENTIALS = resolveStandardStudentCredentials(ENV_VALUES)
-const PARENT_CREDENTIALS = resolveStandardParentCredentials(ENV_VALUES)
 process.env.STUDENT_ADMIN_USER = process.env.STUDENT_ADMIN_USER || "admin"
-if (STUDENT_CREDENTIALS.user && STUDENT_CREDENTIALS.pass) {
-  process.env.STUDENT_STUDENT_USER = STUDENT_CREDENTIALS.user
-  process.env.STUDENT_STUDENT_PASS = STUDENT_CREDENTIALS.pass
-} else {
-  delete process.env.STUDENT_STUDENT_USER
-  delete process.env.STUDENT_STUDENT_PASS
-}
-if (PARENT_CREDENTIALS.user && PARENT_CREDENTIALS.pass) {
-  process.env.STUDENT_PARENT_USER = PARENT_CREDENTIALS.user
-  process.env.STUDENT_PARENT_PASS = PARENT_CREDENTIALS.pass
-} else {
-  delete process.env.STUDENT_PARENT_USER
-  delete process.env.STUDENT_PARENT_PASS
-}
 
 let reportFlowAccountsPromise = null
 let reportFlowFixtureSeedPromise = null
-let reportFlowSyntheticReportId = ""
+let reportFlowFixture = null
 
 async function ensureReportFlowFixture() {
   if (!reportFlowFixtureSeedPromise) {
     reportFlowFixtureSeedPromise = (async () => {
       const { getSharedPrismaClient } = await import("../src/infra/db/prisma-client.mjs")
+      const { hashScryptPassword } = await import("../src/modules/admin/users.mjs")
       const prisma = await getSharedPrismaClient()
       try {
-        const visibleRows = await prisma.$queryRaw`
-          select
-            p."parentsId" as "parentsId",
-            s."eaglesId" as "eaglesId"
-          from "ParentClassReport" r
-          join "Student" s on s.id = r."studentRefId"
-          join "ParentPortalStudentLink" l on l."studentRefId" = s.id
-          join "ParentPortalAccount" p on p.id = l."parentAccountId"
-          where p.status = 'active'
-            and p."parentsId" = ${STANDARD_PARENT_LOGIN}
-            and s."eaglesId" = ${STANDARD_STUDENT_LOGIN}
-            and (r."approvedAt" is not null or r."publishedAt" is not null or r."notificationQueuedAt" is not null)
-          group by p."parentsId", s."eaglesId"
-          order by count(r.id) desc, p."parentsId" asc, s."eaglesId" asc
-          limit 1
-        `
-        if (visibleRows.length > 0) return
-
-        const linkedStudents = await prisma.$queryRaw`
-          select s.id as "studentRefId"
-          from "Student" s
-          join "ParentPortalStudentLink" l on l."studentRefId" = s.id
-          join "ParentPortalAccount" p on p.id = l."parentAccountId"
-          where p.status = 'active'
-            and p."parentsId" = ${STANDARD_PARENT_LOGIN}
-            and s."eaglesId" = ${STANDARD_STUDENT_LOGIN}
-          limit 1
-        `
-        assert.ok(
-          linkedStudents.length > 0,
-          `report-flow requires the exact ${STANDARD_STUDENT_LOGIN}/${STANDARD_PARENT_LOGIN} account pairing in ${ENV_FILE}`,
-        )
         const now = new Date()
         const date = now.toISOString().slice(0, 10)
         const classDay = now.toLocaleDateString("en-US", { weekday: "long", timeZone: "Asia/Ho_Chi_Minh" })
-        const syntheticReport = await prisma.parentClassReport.create({
-          data: {
-            studentRefId: String(linkedStudents[0].studentRefId),
-            className: `Report Flow ${randomUUID()}`,
-            level: "A2 KET",
-            schoolYear: String(now.getFullYear()),
-            quarter: "q1",
-            workflowState: "published",
-            approvedAt: now,
-            approvedByUsername: "report-flow-test",
-            publishedAt: now,
-            notificationQueuedAt: now,
-            finalArtifactVersion: 1,
-            finalArtifactFrozenAt: now,
-            rubricPayload: { skillScores: { pt_skill_questions: "4" } },
-            metaPayload: { classDate: date, classDay },
-          },
-          select: { id: true },
+        const suffix = randomUUID().replaceAll("-", "").slice(0, 12).toLowerCase()
+        const parentPassword = `ReportFlow-${randomUUID()}!`
+        const studentPassword = `ReportFlow-${randomUUID()}!`
+        const mismatchParentPassword = `ReportFlow-${randomUUID()}!`
+        const mismatchStudentPassword = `ReportFlow-${randomUUID()}!`
+        const parentUser = `cmrf${suffix}`
+        const studentUser = `rf${suffix}`
+        const mismatchParentUser = `cmrm${suffix}`
+        const mismatchStudentUser = `rm${suffix}`
+        const maximumStudentNumber = await prisma.student.aggregate({ _max: { studentNumber: true } })
+        const firstStudentNumber = Number(maximumStudentNumber._max.studentNumber || 0) + 1
+        assert.ok(firstStudentNumber + 1 < 2147483647, "test student-number range must allow two synthetic report-flow students")
+        const fixture = await prisma.$transaction(async (tx) => {
+          const student = await tx.student.create({
+            data: {
+              externalKey: `report-flow:${suffix}`,
+              studentNumber: firstStudentNumber,
+              eaglesId: studentUser,
+            },
+            select: { id: true, eaglesId: true },
+          })
+          const mismatchStudent = await tx.student.create({
+            data: {
+              externalKey: `report-flow-mismatch:${suffix}`,
+              studentNumber: firstStudentNumber + 1,
+              eaglesId: mismatchStudentUser,
+            },
+            select: { id: true, eaglesId: true },
+          })
+          const parent = await tx.parentPortalAccount.create({
+            data: { parentsId: parentUser, passwordHash: hashScryptPassword(parentPassword), status: "active" },
+            select: { id: true },
+          })
+          const mismatchParent = await tx.parentPortalAccount.create({
+            data: { parentsId: mismatchParentUser, passwordHash: hashScryptPassword(mismatchParentPassword), status: "active" },
+            select: { id: true },
+          })
+          await tx.studentPortalAccount.create({
+            data: { eaglesId: student.eaglesId, passwordHash: hashScryptPassword(studentPassword), status: "active", studentRefId: student.id },
+          })
+          await tx.studentPortalAccount.create({
+            data: { eaglesId: mismatchStudent.eaglesId, passwordHash: hashScryptPassword(mismatchStudentPassword), status: "active", studentRefId: mismatchStudent.id },
+          })
+          await tx.parentPortalStudentLink.create({
+            data: { parentAccountId: parent.id, studentRefId: student.id },
+          })
+          const report = await tx.parentClassReport.create({
+            data: {
+              studentRefId: student.id,
+              className: `Report Flow ${suffix}`,
+              level: "A2 KET",
+              schoolYear: String(now.getFullYear()),
+              quarter: "q1",
+              workflowState: "published",
+              approvedAt: now,
+              approvedByUsername: "report-flow-test",
+              publishedAt: now,
+              notificationQueuedAt: now,
+              finalArtifactVersion: 1,
+              finalArtifactFrozenAt: now,
+              rubricPayload: { skillScores: { pt_skill_questions: "4" } },
+              metaPayload: { classDate: date, classDay },
+            },
+            select: { id: true },
+          })
+          return {
+            parentId: parent.id,
+            mismatchParentId: mismatchParent.id,
+            studentId: student.id,
+            mismatchStudentId: mismatchStudent.id,
+            reportId: report.id,
+          }
         })
-        reportFlowSyntheticReportId = syntheticReport.id
+        reportFlowFixture = fixture
+        return {
+          parentUser,
+          parentPass: parentPassword,
+          studentUser,
+          studentPass: studentPassword,
+          mismatchParentUser,
+          mismatchParentPass: mismatchParentPassword,
+          mismatchStudentUser,
+          mismatchStudentPass: mismatchStudentPassword,
+        }
       } finally {
         await prisma.$disconnect()
       }
@@ -149,52 +156,35 @@ async function ensureReportFlowFixture() {
 async function getReportFlowAccounts() {
   if (!reportFlowAccountsPromise) {
     reportFlowAccountsPromise = (async () => {
-      await ensureReportFlowFixture()
-      const { getSharedPrismaClient } = await import("../src/infra/db/prisma-client.mjs")
-      const prisma = await getSharedPrismaClient()
-      try {
-        const rows = await prisma.$queryRaw`
-          select
-            p."parentsId" as "parentsId",
-            s."eaglesId" as "eaglesId"
-          from "ParentPortalAccount" p
-          join "ParentPortalStudentLink" l on l."parentAccountId" = p.id
-          join "Student" s on s.id = l."studentRefId"
-          join "ParentClassReport" r on r."studentRefId" = s.id
-          where p.status = 'active'
-            and p."parentsId" = ${STANDARD_PARENT_LOGIN}
-            and s."eaglesId" = ${STANDARD_STUDENT_LOGIN}
-            and (r."approvedAt" is not null or r."publishedAt" is not null or r."notificationQueuedAt" is not null)
-          group by p."parentsId", s."eaglesId"
-          order by count(r.id) desc, p."parentsId" asc, s."eaglesId" asc
-          limit 1
-        `
-        assert.ok(rows.length > 0, "report-flow test database should expose at least one parent report fixture")
-        return {
-          parentUser: String(rows[0].parentsId || "").trim(),
-          parentPass: PARENT_CREDENTIALS.pass,
-          studentUser: String(rows[0].eaglesId || "").trim(),
-          studentPass: STUDENT_CREDENTIALS.pass,
-        }
-      } finally {
-        await prisma.$disconnect()
-      }
+      const accounts = await ensureReportFlowFixture()
+      assert.ok(reportFlowFixture, "report-flow synthetic fixture must be available after seeding")
+      return accounts
     })()
   }
   return reportFlowAccountsPromise
 }
 
 after(async () => {
-  if (!reportFlowSyntheticReportId) return
+  if (!reportFlowFixture) return
   const { getSharedPrismaClient } = await import("../src/infra/db/prisma-client.mjs")
   const prisma = await getSharedPrismaClient()
   try {
-    await prisma.parentClassReport.deleteMany({ where: { id: reportFlowSyntheticReportId } })
-    const remaining = await prisma.parentClassReport.findUnique({
-      where: { id: reportFlowSyntheticReportId },
-      select: { id: true },
+    await prisma.$transaction(async (tx) => {
+      await tx.parentClassReportEvent.deleteMany({ where: { reportId: reportFlowFixture.reportId } })
+      await tx.parentClassReport.deleteMany({ where: { id: reportFlowFixture.reportId } })
+      await tx.parentPortalStudentLink.deleteMany({ where: { parentAccountId: reportFlowFixture.parentId } })
+      await tx.studentPortalAccount.deleteMany({ where: { studentRefId: { in: [reportFlowFixture.studentId, reportFlowFixture.mismatchStudentId] } } })
+      await tx.parentPortalAccount.deleteMany({ where: { id: { in: [reportFlowFixture.parentId, reportFlowFixture.mismatchParentId] } } })
+      await tx.student.deleteMany({ where: { id: { in: [reportFlowFixture.studentId, reportFlowFixture.mismatchStudentId] } } })
     })
-    assert.equal(remaining, null, "report-flow synthetic report must be removed after browser coverage")
+    const [remainingReport, remainingParents, remainingStudents] = await Promise.all([
+      prisma.parentClassReport.findUnique({ where: { id: reportFlowFixture.reportId }, select: { id: true } }),
+      prisma.parentPortalAccount.findMany({ where: { id: { in: [reportFlowFixture.parentId, reportFlowFixture.mismatchParentId] } }, select: { id: true } }),
+      prisma.student.findMany({ where: { id: { in: [reportFlowFixture.studentId, reportFlowFixture.mismatchStudentId] } }, select: { id: true } }),
+    ])
+    assert.equal(remainingReport, null, "report-flow synthetic report must be removed after browser coverage")
+    assert.deepEqual(remainingParents, [], "report-flow synthetic parent accounts must be removed after browser coverage")
+    assert.deepEqual(remainingStudents, [], "report-flow synthetic students must be removed after browser coverage")
   } finally {
     await prisma.$disconnect()
   }
@@ -203,12 +193,6 @@ after(async () => {
 function resolvePlaywrightSkipReason() {
   if (!chromium) return "playwright package is not installed"
   if (!CHROMIUM_EXECUTABLE_PATH) return "playwright browser executable is not installed"
-  if (!STUDENT_CREDENTIALS.user || !STUDENT_CREDENTIALS.pass) {
-    return `student ${STANDARD_STUDENT_LOGIN} credentials are required from ${ENV_FILE}`
-  }
-  if (!PARENT_CREDENTIALS.user || !PARENT_CREDENTIALS.pass) {
-    return `parent ${STANDARD_PARENT_LOGIN} credentials are required from ${ENV_FILE}`
-  }
   return false
 }
 
@@ -650,12 +634,12 @@ test(
 
         for (const [role, page, mismatchCredentials] of [
           ["parent", parentPage, {
-            parentsId: process.env.STUDENT_PARENT_MISMATCH_USER || "cmalvin001",
-            password: process.env.STUDENT_PARENT_MISMATCH_PASS || "P1k@ch00",
+            parentsId: reportFlowAccounts.mismatchParentUser,
+            password: reportFlowAccounts.mismatchParentPass,
           }],
           ["student", studentPage, {
-            eaglesId: process.env.STUDENT_STUDENT_MISMATCH_USER || "suri004",
-            password: process.env.STUDENT_STUDENT_MISMATCH_PASS || "P1k@ch00",
+            eaglesId: reportFlowAccounts.mismatchStudentUser,
+            password: reportFlowAccounts.mismatchStudentPass,
           }],
         ]) {
           await openPerformanceReports(page, role)

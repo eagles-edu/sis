@@ -1,0 +1,24 @@
+[Unit]
+Description=Eagles SIS mailbox provisioning and SnappyMail SSO agent
+After=network-online.target mariadb.service dovecot.service postfix.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+EnvironmentFile=/etc/eagles-mail-host-agent.env
+ExecStart=/opt/eagles-mail-host-agent/venv/bin/python /opt/eagles-mail-host-agent/mail-host-agent.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/home/vmail
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

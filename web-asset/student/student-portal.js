@@ -5406,6 +5406,17 @@
         if (dashboardLoadPromise) return dashboardLoadPromise;
         dashboardLoadPromise = (async () => {
           state.dashboard = await api(STUDENT_DASHBOARD_PATH);
+          const mailbox = state.dashboard?.mailbox || {};
+          const mailboxStatus = String(mailbox.status || "pending").toLowerCase();
+          const mailStatus = field("studentMailStatus");
+          const mailAddress = field("studentMailAddress");
+          const mailLink = field("studentMailLink");
+          if (mailStatus) mailStatus.textContent = mailboxStatus === "active" ? "Ready" : mailboxStatus === "blocked" ? "Unavailable" : "Getting ready";
+          if (mailAddress) mailAddress.textContent = mailbox.email || "Your school mailbox is being prepared.";
+          if (mailLink instanceof HTMLAnchorElement) {
+            mailLink.classList.toggle("hidden", mailboxStatus !== "active");
+            mailLink.href = "/api/student/mail/launch";
+          }
           state.dashboardLoaded = true;
           renderDashboard();
           if (state.activeView === "home" && state.activePage !== "home") renderStudentDetailPage();

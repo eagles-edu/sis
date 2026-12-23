@@ -54,6 +54,9 @@ test("Library assignment email queueing is stable and idempotent", async () => {
     assert.equal(second.queueId, first.queueId)
     assert.equal(second.engagement.id, first.engagement.id)
     assert.equal(first.queueId, queueId)
+    const queuedRow = await prisma.adminNotificationQueue.findUnique({ where: { id: first.queueId }, select: { payloadJson: true } })
+    assert.deepEqual(queuedRow?.payloadJson?.studentRecipientRefIds, [studentId])
+    assert.deepEqual(queuedRow?.payloadJson?.parentRecipients, [])
     assert.equal(await prisma.libraryAssignmentEngagement.count({ where: { assignmentId } }), 1)
     assert.equal(await prisma.adminNotificationQueue.count({ where: { id: queueId } }), 1)
   } finally {

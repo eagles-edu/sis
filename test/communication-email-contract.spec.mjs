@@ -12,6 +12,7 @@ import {
 import {
   buildAnnouncementEmailContent,
   buildParentReportEmailContent,
+  resolveCurrentAnnouncementRecipients,
 } from "../src/modules/admin/announcement-email.mjs"
 import { invitationMessage } from "../src/modules/admin/parent-profile-invitations.mjs"
 import { buildAssignmentReminderMessage } from "../src/modules/admin/assignment-reminder-dispatcher.mjs"
@@ -84,9 +85,54 @@ test("assignment reminder body is Vietnamese and relies on the shared wrapper fo
   assert.match(body, /Mở bài tập:/u)
 })
 
+test("queued student mail resolves the latest SIS email and preserves parent and sent-history boundaries", async () => {
+  const libraryUpdates = []
+  const reminderUpdates = []
+  const prisma = {
+    student: {
+      findMany: async ({ where }) => {
+        assert.deepEqual(JSON.parse(JSON.stringify(where)), { id: { in: ["student-1"] } })
+        return [{ id: "student-1", eaglesId: "STUDENT-1", email: "LATEST.STUDENT@example.test" }]
+      },
+    },
+    libraryAssignmentEngagement: {
+      updateMany: async (args) => { libraryUpdates.push(args); return { count: 1 } },
+    },
+    assignmentReminderEngagement: {
+      updateMany: async (args) => { reminderUpdates.push(args); return { count: 1 } },
+    },
+  }
+  const queuedPayload = {
+    recipients: ["outdated.student@example.test"],
+    studentRecipientRefIds: ["student-1"],
+    parentRecipients: ["guardian@example.test"],
+    libraryAssignmentToken: "library-token",
+    reminderEngagementToken: "reminder-token",
+  }
+
+  const resolved = await resolveCurrentAnnouncementRecipients(queuedPayload, prisma)
+
+  assert.deepEqual(resolved.recipients, ["guardian@example.test", "latest.student@example.test"])
+  assert.deepEqual(queuedPayload.recipients, ["outdated.student@example.test"])
+  assert.deepEqual(libraryUpdates, [{
+    where: { trackingToken: "library-token", sentAt: null },
+    data: { recipientEmail: "latest.student@example.test" },
+  }])
+  assert.deepEqual(reminderUpdates, [{
+    where: { trackingToken: "reminder-token", sentAt: null },
+    data: { recipientEmail: "latest.student@example.test" },
+  }])
+})
+
 test("exercise mailer routes every generated message through the shared Vietnamese template", () => {
   const source = fs.readFileSync(path.resolve(rootDir, "server/exercise-mailer.mjs"), "utf8")
+  const store = fs.readFileSync(path.resolve(rootDir, "src/modules/exercises/exercise-store.mjs"), "utf8")
   assert.match(source, /import \{ buildVietnameseEmail \}/u)
+  assert.match(source, /import \{ studentNotificationEmail \}/u)
+  assert.match(source, /storeResult\.matched === true/u)
+  assert.match(source, /shouldSendLearnerNotification = !suppressNotifications && Boolean\(learnerNotificationEmail\)/u)
+  assert.match(source, /replyTo: learnerNotificationEmail \|\| undefined/u)
+  assert.match(store, /studentEmail: matchedStudent\.email/u)
   assert.match(source, /buildVietnameseEmail\(\{ bodyText: teacherBodyText/u)
   assert.match(source, /buildVietnameseEmail\(\{ bodyText: learnerBodyText/u)
 })

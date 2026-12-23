@@ -14,7 +14,7 @@ const monitoringCompose = fs.readFileSync(path.join(ROOT, "ops/monitoring/docker
 const alloyConfig = fs.readFileSync(path.join(ROOT, "ops/monitoring/alloy-config.alloy"), "utf8")
 const lokiConfig = fs.readFileSync(path.join(ROOT, "ops/monitoring/loki-config.yml"), "utf8")
 
-test("live and test operations dashboards keep identical page structure", () => {
+test("live and test operations dashboards keep their shared 32-panel layout", () => {
   assert.equal(live.panels.length, mirrorTest.panels.length)
   assert.equal(live.refresh, mirrorTest.refresh)
   assert.deepEqual(live.time, mirrorTest.time)
@@ -22,11 +22,16 @@ test("live and test operations dashboards keep identical page structure", () => 
     const paired = mirrorTest.panels[index]
     assert.equal(panel.id, paired.id)
     assert.equal(panel.type, paired.type)
-    assert.equal(panel.title, paired.title)
     assert.deepEqual(panel.gridPos, paired.gridPos)
-    assert.equal(panel.targets?.length || 0, paired.targets?.length || 0)
+    if (![22, 23].includes(panel.id)) assert.equal(panel.title, paired.title)
+    if (panel.id !== 23) assert.equal(panel.targets?.length || 0, paired.targets?.length || 0)
   }
-  assert.equal(live.panels.length, 31)
+  assert.equal(live.panels.length, 32)
+  assert.equal(live.panels.find((panel) => panel.id === 22).title, "IELTS health endpoint configuration")
+  assert.equal(mirrorTest.panels.find((panel) => panel.id === 22).title, "MEGS health endpoint configuration")
+  assert.equal(live.panels.find((panel) => panel.id === 23).title, "Nightly read-only admin smoke")
+  assert.equal(mirrorTest.panels.find((panel) => panel.id === 23).title, "Nightly no-send proof")
+  assert.equal(live.panels.find((panel) => panel.id === 32).title, "Satellite exercise and reading runtime health")
   assert.equal(live.panels.find((panel) => panel.id === 8).gridPos.h, 24)
   assert.equal(live.panels.find((panel) => panel.id === 10).gridPos.y, 16)
   const resultTable = live.panels.find((panel) => panel.id === 8)
@@ -116,7 +121,6 @@ test("both dashboards include real vendor, grade, Redis, and historical measurem
     ]) {
       assert.ok(serialized.includes(metric), `${dashboard.title} must include ${metric}`)
     }
-    assert.ok(dashboard.panels.some((panel) => panel.title === "MEGS health endpoint configuration"))
     assert.equal(dashboard.panels.find((panel) => panel.id === 27).title, "Redis aggregate diagnostics")
     assert.ok(dashboard.panels.find((panel) => panel.id === 27).targets.some((target) => target.expr.includes('container="redis"')))
     assert.equal(dashboard.panels.find((panel) => panel.id === 29).datasource.uid, "sis-loki")
@@ -125,6 +129,8 @@ test("both dashboards include real vendor, grade, Redis, and historical measurem
     assert.equal(dashboard.panels.find((panel) => panel.id === 31).title, "Loki ingestion and WAL guard")
     assert.ok(dashboard.panels.find((panel) => panel.id === 31).targets.some((target) => target.expr.includes("loki_distributor_lines_received_total")))
   }
+  assert.ok(live.panels.some((panel) => panel.title === "IELTS health endpoint configuration"))
+  assert.ok(mirrorTest.panels.some((panel) => panel.title === "MEGS health endpoint configuration"))
 })
 
 test("Google Forms grade connections observe the signed SIS path and Brevo shows endpoint state", () => {

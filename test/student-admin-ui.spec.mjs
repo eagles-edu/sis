@@ -8203,7 +8203,7 @@ test("profile payload mapping preserves mapped fields and custom form payload ke
   const payload = dom.window.collectStudentPayload()
   assert.equal(payload.studentNumber, 1225)
   assert.equal(payload.eaglesId, "1001")
-  assert.equal(payload.email, "seed@example.com")
+  assert.equal(payload.email, "updated-student@example.com")
   assert.equal(payload.profile.fullName, "Updated Student")
   assert.equal(payload.profile.studentEmail, "updated-student@example.com")
   assert.equal(payload.profile.sourceFormId, "admin-manual")
@@ -8295,7 +8295,7 @@ test("student creation shows a saved-profile warning when optional parent invita
 
   const document = dom.window.document
   assert.equal(document.getElementById("f_studentEmail")?.type, "email")
-  assert.equal(document.getElementById("f_studentEmail")?.required, true)
+  assert.equal(document.getElementById("f_studentEmail")?.required, false)
   document.getElementById("f_fullName").value = "Synthetic Keep Alive Student"
   document.getElementById("f_eaglesId").value = "KA103-UI-SYNTHETIC"
   document.getElementById("f_password").value = "SyntheticStudentPass123!"

@@ -3,6 +3,7 @@
 import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
 import { isParentReportPortalVisible, mapParentClassReport } from "./parent-reports.mjs"
 import { parentProctorEmails } from "./proctor-recipient-routing.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 import { courseWeekNumberForSchoolSetupDate } from "./course-week-calendar.mjs"
 import { getSisConfigSnapshotSync } from "./sis-config-store.mjs"
 import { isEngagementVisible } from "./engagement-retention.mjs"
@@ -51,8 +52,8 @@ function isEmail(value = "") {
 }
 
 function studentRecipientEmails(student = {}) {
-  const profile = student?.profile && typeof student.profile === "object" ? student.profile : {}
-  return uniqueText([student?.email, profile?.studentEmail]).filter(isEmail)
+  const recipient = studentNotificationEmail(student)
+  return recipient ? [recipient] : []
 }
 
 function parentRecipientEmails(student = {}) {

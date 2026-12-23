@@ -243,6 +243,7 @@ test("parent submission approval updates only its linked official profile and re
     status: "submitted",
     draftPayloadJson: {
       fullName: "Updated Synthetic Learner",
+      studentEmail: "  Learner.Email@Example.Invalid  ",
       signatureFullName: "Synthetic Parent",
       signatureEmail: "parent@example.invalid",
       signatureAgreed: ["yes"],
@@ -262,6 +263,8 @@ test("parent submission approval updates only its linked official profile and re
   let profileLookupWhere = null
   let profileUpdateCall = null
   let profileCreateCall = null
+  let studentUpdateCall = null
+  let moodleProvisioningCall = null
   let queueUpdate = null
   let responsePayload = null
   const prisma = {
@@ -279,15 +282,24 @@ test("parent submission approval updates only its linked official profile and re
         return args.data
       },
     },
+    student: {
+      update: async (args) => {
+        studentUpdateCall = args
+        return { id: args.where.id, eaglesId: "SYNTHETIC-021", studentNumber: 21021, email: args.data.email }
+      },
+    },
+    $transaction: async (handler) => handler(prisma),
   }
   const context = vm.createContext({
     Date,
     Error,
     PARENT_PROFILE_IMMUTABLE_FIELDS: new Set(["eaglesId", "studentNumber"]),
-    PARENT_PROFILE_EDITABLE_FIELDS: new Set(["fullName", "signatureFullName", "signatureEmail", "signatureAgreed", "eaglesId", "studentNumber"]),
+    PARENT_PROFILE_EDITABLE_FIELDS: new Set(["fullName", "studentEmail", "signatureFullName", "signatureEmail", "signatureAgreed", "eaglesId", "studentNumber"]),
     PARENT_PROFILE_QUEUE_STATUS_APPROVED: "approved",
     normalizeText: (value) => String(value ?? "").trim(),
     normalizeLower: (value) => String(value ?? "").trim().toLowerCase(),
+    isMoodleProvisioningEnabled: () => true,
+    queueStudentProvisioning: async (_tx, payload) => { moodleProvisioningCall = payload },
     normalizeParentProfilePatch: (patch) => ({ ...patch }),
     listParentProfileFieldLocks: async () => [],
     getParentProfileSubmissionById: async (id) => id === submission.id ? submission : null,
@@ -331,6 +343,13 @@ test("parent submission approval updates only its linked official profile and re
   assert.equal(profileUpdateCall.where.studentRefId, "synthetic-approval-student-021")
   assert.equal(profileCreateCall, null)
   assert.equal(profileUpdateCall.data.fullName, "Updated Synthetic Learner")
+  assert.equal(profileUpdateCall.data.studentEmail, "learner.email@example.invalid")
+  assert.deepEqual(JSON.parse(JSON.stringify(studentUpdateCall)), {
+    where: { id: "synthetic-approval-student-021" },
+    data: { email: "learner.email@example.invalid" },
+  })
+  assert.equal(moodleProvisioningCall.student.email, "learner.email@example.invalid")
+  assert.equal(moodleProvisioningCall.profile.studentEmail, "learner.email@example.invalid")
   assert.equal(profileUpdateCall.data.signatureFullName, "Synthetic Parent")
   assert.equal(profileUpdateCall.data.signatureEmail, "parent@example.invalid")
   assert.equal(Object.hasOwn(profileUpdateCall.data, "signatureAgreed"), false)

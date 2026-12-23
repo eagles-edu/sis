@@ -54,6 +54,7 @@ import {
   submitLibraryContribution,
   updateLibraryEntry,
 } from "../src/modules/admin/library-corpus.mjs"
+import { createStudentMailSsoTicket } from "../src/modules/admin/student-mail-provisioning.mjs"
 import { getDictionaryBuilderScoringMatrix, previewDictionaryBuilder, readDictionaryBuilderSnapshot, retryDictionaryBuilderSnapshot, updateDictionaryBuilderScoringSettings } from "../src/modules/admin/dictionary-builder.mjs"
 import { assignmentProgress } from "../src/modules/admin/assignment-progress.mjs"
 import { previewLdoceLibraryEntry, sanitizeLdocePreview } from "../src/modules/admin/ldoce-provider.mjs"
@@ -248,7 +249,7 @@ import {
   markStudentWriteRequestAuthenticated,
   recordStudentNewsCheckAuthRejection,
 } from "../src/infra/observability/student-write-metrics.mjs"
-import { disableMoodleStudent } from "../src/modules/admin/moodle-provisioning.mjs"
+import { disableMoodleStudent, isMoodleProvisioningEnabled, queueStudentProvisioning } from "../src/modules/admin/moodle-provisioning.mjs"
 
 const ADMIN_PAGE_PATH = normalizePathPrefix(process.env.STUDENT_ADMIN_PAGE_PATH, "/admin")
 const ADMIN_POINTS_PAGE_PATH = normalizePathPrefix(
@@ -6381,6 +6382,7 @@ async function buildStudentDashboardPayload({ studentRefId = "", eaglesId = "" }
           id: true,
           eaglesId: true,
           studentNumber: true,
+          studentMailLink: { select: { mailboxEmail: true, status: true } },
           profile: true,
         },
       }),
@@ -6449,6 +6451,9 @@ async function buildStudentDashboardPayload({ studentRefId = "", eaglesId = "" }
     return {
       ok: true,
       generatedAt: nowIso(),
+      mailbox: student?.studentMailLink
+        ? { email: student.studentMailLink.mailboxEmail, status: student.studentMailLink.status }
+        : { email: `${normalizeText(student?.eaglesId || eaglesId).toLowerCase()}@eagles.vn`, status: "pending" },
       child: {
         ...dashboard,
         studentNumber: child.studentNumber,
@@ -8193,37 +8198,73 @@ async function handleApiRequest(request, response, pathname, url) {
           error.statusCode = 503
           throw error
         }
-        const existing = await prisma.studentProfile.findUnique({
-          where: { studentRefId: submission.studentRefId },
-        })
-        const diffPayload = buildProfileDiffSnapshot(existing || {}, writablePatch)
-        const updateData = { ...writablePatch }
-        delete updateData.signatureAgreed
-        updateData.normalizedFormPayload = {
-          ...(existing?.normalizedFormPayload && typeof existing.normalizedFormPayload === "object"
-            ? existing.normalizedFormPayload
-            : {}),
-          ...writablePatch,
+        const hasStudentEmail = Object.prototype.hasOwnProperty.call(writablePatch, "studentEmail")
+        if (hasStudentEmail) {
+          const studentEmail = normalizeLower(writablePatch.studentEmail)
+          if (studentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(studentEmail)) {
+            const error = new Error("Student email is invalid")
+            error.statusCode = 400
+            throw error
+          }
+          writablePatch.studentEmail = studentEmail
         }
-        updateData.rawFormPayload = {
-          ...(existing?.rawFormPayload && typeof existing.rawFormPayload === "object" ? existing.rawFormPayload : {}),
-          ...writablePatch,
-        }
-        if (!existing) {
-          await prisma.studentProfile.create({
-            data: {
-              studentRefId: submission.studentRefId,
-              sourceFormId: "parent-portal",
-              sourceUrl: "parent-portal",
-              ...updateData,
-            },
-          })
-        } else {
-          await prisma.studentProfile.update({
+        const persistProfile = async (tx) => {
+          const existing = await tx.studentProfile.findUnique({
             where: { studentRefId: submission.studentRefId },
-            data: updateData,
           })
+          const profileDiff = buildProfileDiffSnapshot(existing || {}, writablePatch)
+          const updateData = { ...writablePatch }
+          delete updateData.signatureAgreed
+          updateData.normalizedFormPayload = {
+            ...(existing?.normalizedFormPayload && typeof existing.normalizedFormPayload === "object"
+              ? existing.normalizedFormPayload
+              : {}),
+            ...writablePatch,
+          }
+          updateData.rawFormPayload = {
+            ...(existing?.rawFormPayload && typeof existing.rawFormPayload === "object" ? existing.rawFormPayload : {}),
+            ...writablePatch,
+          }
+          let savedProfile
+          if (!existing) {
+            savedProfile = await tx.studentProfile.create({
+              data: {
+                studentRefId: submission.studentRefId,
+                sourceFormId: "parent-portal",
+                sourceUrl: "parent-portal",
+                ...updateData,
+              },
+            })
+          } else {
+            savedProfile = await tx.studentProfile.update({
+              where: { studentRefId: submission.studentRefId },
+              data: updateData,
+            })
+          }
+          let updatedStudent = null
+          if (hasStudentEmail) {
+            updatedStudent = await tx.student.update({
+              where: { id: submission.studentRefId },
+              data: { email: writablePatch.studentEmail || null },
+            })
+            if (isMoodleProvisioningEnabled()) {
+              await queueStudentProvisioning(tx, {
+                student: updatedStudent,
+                profile: savedProfile,
+                previousLevel: existing?.currentGrade,
+              })
+            }
+          }
+          return profileDiff
         }
+        if (hasStudentEmail && typeof prisma.$transaction !== "function") {
+          const error = new Error("Student profile transaction support is unavailable")
+          error.statusCode = 503
+          throw error
+        }
+        const diffPayload = hasStudentEmail
+          ? await prisma.$transaction(persistProfile)
+          : await persistProfile(prisma)
         const updated = await updateParentProfileSubmissionById(submissionId, {
           status: PARENT_PROFILE_QUEUE_STATUS_APPROVED,
           failurePoint: "",
@@ -9450,6 +9491,16 @@ async function handleStudentApiRequest(request, response, pathname, url) {
       eaglesId: normalizeText(session?.eaglesId || session?.username),
     })
     sendJson(response, 200, data)
+    return true
+  }
+
+  if (method === "GET" && pathname === "/api/student/mail/launch") {
+    const ticket = await createStudentMailSsoTicket(await getSharedPrismaClient(), studentRefId)
+    const destination = new URL("https://mail.eagles.vn/sso/launch")
+    destination.hash = new URLSearchParams({ ticket: ticket.ticket }).toString()
+    response.setHeader("Cache-Control", "no-store")
+    response.setHeader("Referrer-Policy", "no-referrer")
+    sendRedirect(response, 302, destination.toString())
     return true
   }
 

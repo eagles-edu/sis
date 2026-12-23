@@ -96,6 +96,8 @@ import {
 import { isBrevoEmailProvider, sendBrevoEmail } from "../email/brevo.mjs"
 import { recordBrevoEmailDeliverySafely } from "../email/brevo-delivery.mjs"
 import { buildVietnameseEmail, communicationRecipient } from "../email/communication-template.mjs"
+import { getSharedPrismaClient } from "../../infra/db/prisma-client.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 
 /** @type {Promise<{ createTransport: Function }> | null} */
 let nodemailerModule = null
@@ -406,7 +408,34 @@ function normalizeAnnouncementPayload(payload = {}, options = {}) {
  *   deliveryMode: "immediate",
  * }>}
  */
+export async function resolveCurrentAnnouncementRecipients(payload = {}, prismaClient = null) {
+  if (!Array.isArray(payload.studentRecipientRefIds) || !payload.studentRecipientRefIds.length) return payload
+  const prisma = prismaClient || await getSharedPrismaClient()
+  const students = await prisma.student.findMany({
+    where: { id: { in: Array.from(new Set(payload.studentRecipientRefIds.map(normalizeText).filter(Boolean))) } },
+    select: { id: true, eaglesId: true, email: true },
+  })
+  const recipients = [...(Array.isArray(payload.parentRecipients) ? payload.parentRecipients : []), ...students.map(studentNotificationEmail).filter(Boolean)]
+  const currentStudentEmail = students.length === 1 ? studentNotificationEmail(students[0]) : ""
+  const libraryToken = normalizeText(payload.libraryAssignmentToken)
+  const reminderToken = normalizeText(payload.reminderEngagementToken)
+  if (currentStudentEmail && libraryToken) {
+    await prisma.libraryAssignmentEngagement.updateMany({
+      where: { trackingToken: libraryToken, sentAt: null },
+      data: { recipientEmail: currentStudentEmail },
+    })
+  }
+  if (currentStudentEmail && reminderToken) {
+    await prisma.assignmentReminderEngagement.updateMany({
+      where: { trackingToken: reminderToken, sentAt: null },
+      data: { recipientEmail: currentStudentEmail },
+    })
+  }
+  return { ...payload, recipients }
+}
+
 export async function sendAnnouncementEmail(payload = {}) {
+  payload = await resolveCurrentAnnouncementRecipients(payload)
   const normalizedPayload = normalizeAnnouncementPayload(payload)
   const queueType = normalizeQueueType(payload.queueType)
 

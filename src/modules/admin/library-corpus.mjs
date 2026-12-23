@@ -6,6 +6,7 @@ import { checkVerbFormsTransitivity, getVerbTransitivity } from "./verb-transiti
 import { getVerbForms, getVerbRegularity } from "./verb-regularity.mjs"
 import { normalizeVocabularySyllabication, validateVocabularyEntry, vocabularyEnglishCapitalizationError, vocabularySyllabicationFormatAndSpellingError } from "./vocabulary-syllabication.mjs"
 import { engagementRetentionCutoff, isEngagementVisible } from "./engagement-retention.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 import { previewLdoceLibraryEntry } from "./ldoce-provider.mjs"
 import { previewOxfordLibraryEntry } from "./oxford-provider.mjs"
 import { previewBritannicaLibraryEntry } from "./britannica-provider.mjs"
@@ -843,7 +844,7 @@ export async function listLibraryReviewQueue(query = {}) {
 export async function listLibraryStudents() {
   const client = await prisma()
   const students = await client.student.findMany({ include: { profile: true }, orderBy: { eaglesId: "asc" } })
-  return { ok: true, items: students.map((student) => ({ id: student.id, eaglesId: student.eaglesId, name: text(student.profile?.englishName || student.profile?.fullName || student.eaglesId), email: text(student.email || student.profile?.studentEmail) })) }
+  return { ok: true, items: students.map((student) => ({ id: student.id, eaglesId: student.eaglesId, name: text(student.profile?.englishName || student.profile?.fullName || student.eaglesId), email: studentNotificationEmail(student) })) }
 }
 
 export async function sendLibraryAssignmentEmail(id, actor = {}) {
@@ -851,7 +852,7 @@ export async function sendLibraryAssignmentEmail(id, actor = {}) {
   const assignment = await client.libraryAssignment.findUnique({ where: { id }, include: { entry: true } })
   if (!assignment) throw statusError("Library assignment was not found", 404)
   const student = await client.student.findUnique({ where: { id: assignment.studentRefId }, include: { profile: true } })
-  const recipient = lower(student?.email || student?.profile?.studentEmail)
+  const recipient = studentNotificationEmail(student || {})
   if (!recipient) throw statusError("Assigned student has no email address")
   const existing = await client.libraryAssignmentEngagement.findUnique({ where: { assignmentId_recipientEmail: { assignmentId: id, recipientEmail: recipient } } })
   if (existing) return { ok: true, duplicate: true, queueId: existing.queueId || "", engagement: existing }
@@ -860,7 +861,7 @@ export async function sendLibraryAssignmentEmail(id, actor = {}) {
   const origin = text(process.env.STUDENT_ADMIN_PUBLIC_ORIGIN || process.env.PUBLIC_APP_ORIGIN || "https://eagles.edu.vn").replace(/\/+$/u, "")
   const actionUrl = `${origin}/api/library-assignments/track/click/${token}`
   const message = `Nhiệm vụ Thư viện: ${assignment.taskType}. ${assignment.instructions || "Vui lòng mở Thư viện và hoàn thành phần bài tập từ vựng được giao."}`
-  const queued = await queueAnnouncementEmail({ queueId, deliveryMode: "weekend-batch", queueType: "announcement", assignmentTitle: assignment.subject || `Library Vocabulary Assignment — Week ${assignment.weekNumber || weekNumber(assignment.createdAt)}`, exerciseTitle: assignment.entry?.english || "Library vocabulary", dueAt: assignment.dueAt?.toISOString?.() || "", message, recipients: [recipient], requestOrigin: origin, actionUrl, libraryAssignmentToken: token }, { queuedByUsername: actor.name || "library-admin" })
+  const queued = await queueAnnouncementEmail({ queueId, deliveryMode: "weekend-batch", queueType: "announcement", assignmentTitle: assignment.subject || `Library Vocabulary Assignment — Week ${assignment.weekNumber || weekNumber(assignment.createdAt)}`, exerciseTitle: assignment.entry?.english || "Library vocabulary", dueAt: assignment.dueAt?.toISOString?.() || "", message, recipients: [recipient], studentRecipientRefIds: [student.id], parentRecipients: [], requestOrigin: origin, actionUrl, libraryAssignmentToken: token }, { queuedByUsername: actor.name || "library-admin" })
   const engagement = await client.libraryAssignmentEngagement.upsert({
     where: { assignmentId_recipientEmail: { assignmentId: id, recipientEmail: recipient } },
     update: { queueId: queued.queueId },

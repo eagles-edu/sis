@@ -68,7 +68,7 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/admin/exercise-results/incoming` | Yes | `canManageUsers` | No | queue triage actions (`set...`, `resolve...`, `delete...`) |
 | GET | `/api/admin/profile-submissions` | Yes | `canManageUsers` | No | `listParentProfileSubmissions` |
 | PUT | `/api/admin/profile-submissions/{submissionId}` | Yes | `canManageUsers` | No | admin draft patch update (`updateParentProfileSubmissionById`) |
-| POST | `/api/admin/profile-submissions/{submissionId}` | Yes | `canManageUsers` | No | profile review actions (`approve`, `reject`); repeated same-decision requests are idempotent, conflicting decisions return 409 |
+| POST | `/api/admin/profile-submissions/{submissionId}` | Yes | `canManageUsers` | No | profile review actions (`approve`, `reject`); approving `studentEmail` writes both `StudentProfile.studentEmail` and canonical `Student.email` in one transaction and queues Moodle user synchronization when enabled; repeated same-decision requests are idempotent, conflicting decisions return 409 |
 | GET | `/api/admin/notifications/batch-status` | Yes | any readable role | No | `listQueuedAnnouncements` + `getEmailBatchQueueStatus` |
 | POST | `/api/admin/notifications/batch-status` | Yes | `canManageUsers` | No | batch actions (`send-all`, `hold`, `requeue`, `edit`) |
 | POST | `/api/admin/notifications/email` | Yes | write role (admin only) | No | `queueAnnouncementEmail` or `sendAnnouncementEmail` |
@@ -100,6 +100,14 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/moodle/provisioning/receipt` | Moodle HMAC signature, timestamp, and one-use nonce | command receipt processing |
 | POST | `/api/moodle/provisioning/link` | Moodle HMAC signature, timestamp, and one-use nonce | idempotent Moodle numeric-user-ID to SIS student identity link |
 
+## Signed Student Mail Routes
+
+| Method | Path | Auth Required | Handler |
+| --- | --- | --- | --- |
+| POST | `/api/student-mail/provisioning/poll` | Mail-host HMAC signature, timestamp, and one-use nonce | ordered SIS mailbox command polling; signed response identifies the SIS runtime environment |
+| POST | `/api/student-mail/provisioning/receipt` | Mail-host HMAC signature, timestamp, and one-use nonce | mailbox command receipt processing; signed response identifies the SIS runtime environment |
+| POST | `/api/student-mail/sso/redeem` | Mail-host HMAC signature, timestamp, and one-use nonce | consume a one-use student ticket; signed response identifies the SIS runtime environment |
+
 | GET | `/api/admin/students/{studentRefId}/report-card.pdf` | Yes | any readable role | Yes | `generateStudentReportCardPdf` |
 | POST | `/api/admin/students/{studentRefId}/attendance` | Yes | admin or teacher write role | Yes | `saveAttendanceRecord` in `src/modules/admin/student-records.mjs` |
 | DELETE | `/api/admin/students/{studentRefId}/attendance/{recordId}` | Yes | write role | Yes | `deleteAttendanceRecord` in `src/modules/admin/student-records.mjs` |
@@ -130,6 +138,7 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/student/auth/login` | No | None | student credential verify + session issue |
 | POST | `/api/student/auth/logout` | No | None | student logout + cookie clear |
 | GET | `/api/student/auth/me` | Yes (student session) | student session | student session identity payload |
+| GET | `/api/student/mail/launch` | Yes (student session) | linked student record with active mailbox | issue short-lived ticket and redirect to SnappyMail launch page |
 | GET | `/api/student/news-reports/calendar` | Yes (student session) | linked student record | Student News report calendar |
 | POST | `/api/student/news-reports` | Yes (student session) | linked student record | save and submit; validation failures persist with revision guidance |
 | POST | `/api/student/news-reports/draft` | Yes (student session) | linked student record | save a draft without running Check |

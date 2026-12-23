@@ -11,6 +11,7 @@ import {
 } from "./notification-queue.mjs"
 import { parentProctorEmails, studentProctorSelectionIsExplicit } from "./proctor-recipient-routing.mjs"
 import { assignmentProgress } from "./assignment-progress.mjs"
+import { studentNotificationEmail } from "./student-email.mjs"
 
 const FIXED_OFFSET_MS = 7 * 60 * 60 * 1000
 const WEDNESDAY_START_MINUTE = 9 * 60
@@ -193,7 +194,7 @@ async function queueOneReminder({ prisma, template, student, audience, kind, now
   const studentId = text(student.id)
   const localDate = localDateKey(now)
   const recipient = audience === "student"
-    ? email(student.email || student.profile?.studentEmail)
+    ? studentNotificationEmail(student)
     : email(recipientOverride || student.parentEmail)
   if (!recipient) return { skipped: true, reason: `missing-${audience}-email` }
   const dispatchKey = [text(template.id), studentId, audience, kind, localDate, recipient].join(":")
@@ -240,6 +241,7 @@ async function queueOneReminder({ prisma, template, student, audience, kind, now
       requestOrigin: reminderTrackingOrigin(),
       assignmentTemplateId: text(template.id),
       studentRefId: studentId,
+      studentRecipientRefIds: audience === "student" ? [studentId] : [],
     }, { queuedByUsername: "assignment-reminder-dispatcher" })
     const engagement = await prisma.assignmentReminderEngagement.upsert({
       where: { dispatchId_audience_recipientEmail: { dispatchId: dispatch.id, audience, recipientEmail: recipient } },

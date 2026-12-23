@@ -49,14 +49,14 @@ test("SIS Live nightly report keeps concise cards and trend headings", () => {
     "Admin page", "SIS API", "Auth guard", "SIS runtime", "Postgres container", "Postgres query",
     "Redis app", "Redis sessions", "Redis cache", "Grade feed", "CMUdict", "MW Collegiate",
     "MW Learner's", "LanguageTool 1", "LanguageTool 2", "Email", "Google Forms key",
-    "Moodle health", "MEGS health", "Vendor monitor",
+    "Moodle health", "IELTS health", "Vendor monitor",
   ]
   const expectedTrendNames = [
     "Admin page · daily", "SIS API · daily", "Auth guard · daily", "SIS runtime · daily",
     "Postgres container · daily", "Postgres query · daily", "Redis app · daily", "Redis sessions · daily",
     "Redis cache · daily", "Grade feed · daily", "CMUdict · daily", "MW Collegiate · daily",
     "MW Learner's · daily", "LanguageTool 1 · daily", "LanguageTool 2 · daily", "Email · daily",
-    "Google Forms key · daily", "Moodle health · daily", "MEGS · daily", "Vendor monitor · daily",
+    "Google Forms key · daily", "Moodle health · daily", "IELTS · daily", "Vendor monitor · daily",
   ]
   const checkPanels = dashboard.panels.filter(({ id }) => id >= 2 && id <= 59 && id % 3 === 2)
   const trendPanels = dashboard.panels.filter(({ id }) => id >= 4 && id <= 61 && id % 3 === 1)

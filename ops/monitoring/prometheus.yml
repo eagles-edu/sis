@@ -102,6 +102,35 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
+  - job_name: blackbox-student-mail
+    scrape_interval: 60s
+    scrape_timeout: 15s
+    metrics_path: /probe
+    static_configs:
+      - targets: [https://mail.eagles.vn/sso/launch]
+        labels:
+          service: sso-launch
+          check: sso-launch
+      - targets: [mail.eagles.vn:25, mail.eagles.vn:465, mail.eagles.vn:587, mail.eagles.vn:993]
+        labels:
+          service: mail-transport
+          check: tcp
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - source_labels: [check]
+        target_label: __param_module
+        regex: sso-launch
+        replacement: https_2xx_browser
+      - source_labels: [check]
+        target_label: __param_module
+        regex: tcp
+        replacement: tcp_connect
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
   - job_name: blackbox-website-app
     scrape_interval: 60s
     scrape_timeout: 15s

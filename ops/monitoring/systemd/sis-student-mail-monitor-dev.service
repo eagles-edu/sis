@@ -1,0 +1,26 @@
+[Unit]
+Description=Collect read-only dev SIS student-mail queue metrics
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=eagles
+Group=eagles
+WorkingDirectory=/home/eagles/dockerz/sis
+Environment=SIS_ENV_FILE=.env.dev
+Environment=DOTENV_CONFIG_PATH=.env.dev
+Environment=NODE_ENV=development
+ExecStart=/home/eagles/.nvm/versions/node/v22.22.1/bin/node tools/monitor-student-mail.mjs --environment dev
+TimeoutStartSec=30s
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/eagles/dockerz/sis/runtime-data/prometheus
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

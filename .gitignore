@@ -26,6 +26,8 @@ pnpm-debug.log*
 coverage/
 output/
 tmp/
+__pycache__/
+*.py[cod]
 
 # OS/editor metadata
 .DS_Store

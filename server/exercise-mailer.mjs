@@ -14,6 +14,7 @@ import {
   observeStudentWriteRequest,
 } from "../src/infra/observability/student-write-metrics.mjs"
 import { reconcileLibraryLifecycle } from "../src/modules/admin/library-corpus.mjs"
+import { studentNotificationEmail } from "../src/modules/admin/student-email.mjs"
 
 const require = createRequire(import.meta.url)
 const isDebugEnabled = () =>
@@ -266,6 +267,7 @@ const {
 } = await import("./student-admin-routes.mjs")
 const { ensureDefaultPortalAssets } = await import("../src/modules/portal/portal-asset-store.mjs")
 const { handleMoodleProvisioningRequest } = await import("../src/modules/admin/moodle-provisioning.mjs")
+const { handleStudentMailProvisioningRequest } = await import("../src/modules/admin/student-mail-provisioning.mjs")
 
 try {
   const portalAssetSeed = await ensureDefaultPortalAssets()
@@ -1704,6 +1706,7 @@ async function handleRequest(request, response, transporter, provider) {
   const url = new URL(request.url || "", `http://${request.headers.host || "localhost"}`)
 
   if (await handleMoodleProvisioningRequest(request, response)) return
+  if (await handleStudentMailProvisioningRequest(request, response)) return
 
   if ((method === "GET" || method === "HEAD") && url.pathname === "/robots.txt") {
     response.writeHead(200, {
@@ -1861,9 +1864,17 @@ async function handleRequest(request, response, transporter, provider) {
 
       try {
         storeResult = await persistExerciseSubmission(validated, { suppressNotifications })
+        let learnerNotificationEmail = validated.email
         if (storeResult?.saved) {
           STATUS.lastStoreOk = true
           STATUS.lastStoreAt = new Date().toISOString()
+          if (storeResult.matched === true) {
+            learnerNotificationEmail = studentNotificationEmail({
+              email: storeResult.studentEmail,
+              eaglesId: storeResult.eaglesId,
+            })
+            shouldSendLearnerNotification = !suppressNotifications && Boolean(learnerNotificationEmail)
+          }
           if (storeResult?.shouldNotify === false) {
             shouldSendTeacherNotification = false
             shouldSendLearnerNotification = false
@@ -1911,7 +1922,10 @@ async function handleRequest(request, response, transporter, provider) {
         return
       }
 
-      const emailData = createEmail(validated)
+      const learnerNotificationEmail = storeResult?.matched === true
+        ? studentNotificationEmail({ email: storeResult.studentEmail, eaglesId: storeResult.eaglesId })
+        : validated.email
+      const emailData = createEmail({ ...validated, email: learnerNotificationEmail })
       const from = process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@eaglesvn.online"
 
       if (shouldSendTeacherNotification) {
@@ -1937,7 +1951,7 @@ async function handleRequest(request, response, transporter, provider) {
           subject: emailData.teacherEmail.subject,
           text: emailData.teacherEmail.text,
           html: emailData.teacherEmail.html,
-          replyTo: validated.email || undefined,
+          replyTo: learnerNotificationEmail || undefined,
         }, provider)
       }
 

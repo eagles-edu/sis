@@ -1,0 +1,2 @@
+cryptography>=42,<47
+PyMySQL>=1.1,<2

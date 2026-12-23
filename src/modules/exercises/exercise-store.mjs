@@ -1507,6 +1507,8 @@ export async function persistExerciseSubmission(payload, options = {}) {
     updatedExisting: persisted.updatedExisting,
     shouldNotify: suppressNotifications ? false : persisted.shouldNotify,
     studentRefId: matchedStudent.id,
+    eaglesId: matchedStudent.eaglesId,
+    studentEmail: matchedStudent.email,
     submissionId: persisted.submissionRecord.id,
     gradeRecordId: persisted.gradeRecord.id,
     summary: persisted.summary,

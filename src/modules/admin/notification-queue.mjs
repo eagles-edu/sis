@@ -1141,6 +1141,8 @@ export async function sendAllQueuedAnnouncements({ queueType = "", reviewedByUse
           requestOrigin: normalizeText(item?.payloadJson?.requestOrigin),
           reminderEngagementToken: normalizeText(item?.payloadJson?.reminderEngagementToken),
           libraryAssignmentToken: normalizeText(item?.payloadJson?.libraryAssignmentToken),
+          studentRecipientRefIds: Array.isArray(item?.payloadJson?.studentRecipientRefIds) ? item.payloadJson.studentRecipientRefIds : [],
+          parentRecipients: Array.isArray(item?.payloadJson?.parentRecipients) ? item.payloadJson.parentRecipients : [],
         },
       },
       { dedupeKey: item.id }

@@ -617,7 +617,7 @@ function buildDashboard(config) {
         ],
       },
     }),
-    ...(env === "live" ? [panel(32, "Satellite exercise and reading runtime health", "table", 0, 123, 24, 12, [target([
+    panel(32, "Satellite exercise and reading runtime health", "table", 0, 123, 24, 12, [target([
       ['probe_success{job="blackbox-website-http",site="admin"}', "SIS live public site"],
       ['probe_success{job="blackbox-website-api",site="admin",check="sis-api"}', "SIS live API route"],
       ['probe_success{job="blackbox-test-mirror"}', "SIS test mirror"],
@@ -638,7 +638,7 @@ function buildDashboard(config) {
       fieldConfig: { defaults: { mappings: [{ type: "value", options: { "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }, overrides: [] },
       options: { showHeader: true, sortBy: [{ displayName: "Value", desc: true }] },
       transformations: [{ id: "organize", options: { excludeByName: { Time: true }, indexByName: { runtime_check: 0, Value: 1 }, renameByName: { Value: "Status" } } }],
-    })] : []),
+    }),
   ]
 
   return {

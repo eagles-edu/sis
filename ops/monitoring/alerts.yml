@@ -1026,3 +1026,93 @@ groups:
         annotations:
           summary: "Live SIS portal traffic and visitor metrics are stale"
           description: "The latest local request, visitor, and visit aggregates are older than three minutes."
+
+  - name: sis-student-mail
+    interval: 30s
+    rules:
+      - alert: StudentMailSsoLaunchUnavailable
+        expr: probe_success{job="blackbox-student-mail",check="sso-launch"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          environment: live
+        annotations:
+          summary: Student mail SSO launch page is unavailable
+          description: The public mail.eagles.vn SSO launch endpoint is not returning HTTP 200 over TLS.
+
+      - alert: StudentMailTransportPortUnavailable
+        expr: probe_success{job="blackbox-student-mail",check="tcp"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          environment: live
+        annotations:
+          summary: Student mail transport port {{ $labels.instance }} is unavailable
+          description: A configured public SMTP or IMAPS listener did not accept a TCP connection.
+
+      - alert: StudentMailMonitorFailed
+        expr: sis_student_mail_monitor_success{environment="live"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          environment: live
+        annotations:
+          summary: SIS student-mail database monitoring failed
+          description: The live read-only monitor could not verify the expected database and mail-provisioning tables.
+
+      - alert: StudentMailMonitorStale
+        expr: absent(sis_student_mail_monitor_last_check_timestamp_seconds{environment="live"}) or time() - sis_student_mail_monitor_last_check_timestamp_seconds{environment="live"} > 180
+        for: 1m
+        labels:
+          severity: warning
+          environment: live
+        annotations:
+          summary: SIS student-mail monitor has not reported for three minutes
+
+      - alert: StudentMailHostAgentStale
+        expr: (sis_student_mail_provisioning_enabled{environment="live"} == 1) and ((time() - sis_student_mail_host_last_request_timestamp_seconds{environment="live"} > 180) or absent(sis_student_mail_host_last_request_timestamp_seconds{environment="live"}))
+        for: 2m
+        labels:
+          severity: critical
+          environment: live
+        annotations:
+          summary: Mail host agent has not checked in with SIS
+          description: The live mail host polls and reports receipts every few seconds; systemd restarts it automatically, and this alert flags a sustained outage.
+
+      - alert: StudentMailProvisioningBacklogOld
+        expr: sis_student_mail_oldest_due_command_age_seconds{environment="live"} > 600
+        for: 2m
+        labels:
+          severity: warning
+          environment: live
+        annotations:
+          summary: Student mailbox command has waited over ten minutes
+          description: Check the mail host agent and the command receipt's bounded failure code; transient commands continue retrying.
+
+      - alert: StudentMailProvisioningRejected
+        expr: sis_student_mail_link_count{environment="live",status="blocked"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          environment: live
+        annotations:
+          summary: At least one student mailbox is blocked
+          description: Review the mailbox command receipt and resolve the mail-host failure before enabling the student's mailbox.
+
+      - alert: TestNightlyStudentMailContractFailed
+        expr: sis_keepalive_nightly_mail_contract_success{environment="test"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          environment: test
+        annotations:
+          summary: Test-mirror nightly student-mail contract failed
+
+      - alert: TestNightlyStudentMailContractStale
+        expr: absent(sis_keepalive_nightly_mail_contract_last_check_timestamp_seconds{environment="test"}) or time() - sis_keepalive_nightly_mail_contract_last_check_timestamp_seconds{environment="test"} > 93600
+        for: 1m
+        labels:
+          severity: warning
+          environment: test
+        annotations:
+          summary: Test-mirror nightly student-mail contract has not run within 26 hours
