@@ -222,6 +222,19 @@ def create_maildir(path):
         os.chmod(target, 0o750 if target == path.parent else 0o700)
 
 
+def dovecot_user_has_maildir(output, maildir):
+    fields = {}
+    for line in str(output).splitlines():
+        if "\t" in line:
+            name, value = line.split("\t", 1)
+        elif "=" in line:
+            name, value = line.split("=", 1)
+        else:
+            continue
+        fields[name.strip()] = value.strip()
+    return fields.get("mail") == f"maildir:{maildir}"
+
+
 def apply_command(command):
     action = command["action"]
     address, local = mailbox(command["payload"]["mailboxEmail"])
@@ -259,7 +272,7 @@ def apply_command(command):
         connection.commit()
         if action != "disable":
             user = subprocess.run(["doveadm", "user", address], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-            if user.returncode != 0 or f"mail=maildir:{maildir}" not in user.stdout:
+            if user.returncode != 0 or not dovecot_user_has_maildir(user.stdout, maildir):
                 raise RuntimeError("dovecot_userdb_verification_failed")
             domain = subprocess.run(["postmap", "-q", DOMAIN, "mysql:/etc/postfix/eagles-mail-domains.cf"], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
             target = subprocess.run(["postmap", "-q", address, "mysql:/etc/postfix/eagles-mail-users.cf"], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)

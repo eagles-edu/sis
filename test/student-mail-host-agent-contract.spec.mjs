@@ -35,6 +35,22 @@ test("mail host and MTA lookup contracts use active mailbox rows and retain disa
   assert.match(implementation, /preserves the password of a mailbox that already exists/u)
 })
 
+test("mail host verifies Dovecot's tab-separated user fields", () => {
+  const sourcePath = path.join(root, "ops/mail/mail-host-agent.py")
+  const python = [
+    "import ast, pathlib, sys",
+    "tree = ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))",
+    "function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'dovecot_user_has_maildir')",
+    "namespace = {}",
+    "exec(compile(ast.Module(body=[function], type_ignores=[]), sys.argv[1], 'exec'), namespace)",
+    "verify = namespace['dovecot_user_has_maildir']",
+    "assert verify('field\\tvalue\\nuid\\t5000\\ngid\\t5000\\nmail\\tmaildir:/home/vmail/eagles.vn/stu1/Maildir', '/home/vmail/eagles.vn/stu1/Maildir')",
+    "assert verify('mail=maildir:/home/vmail/eagles.vn/stu1/Maildir', '/home/vmail/eagles.vn/stu1/Maildir')",
+    "assert not verify('mail\\tmaildir:/home/vmail/eagles.vn/stu2/Maildir', '/home/vmail/eagles.vn/stu1/Maildir')",
+  ].join("\n")
+  assert.equal(execFileSync("python3", ["-c", python, sourcePath], { encoding: "utf8" }), "")
+})
+
 test("mail host validates the signed SIS response before accepting production commands", () => {
   assert.match(agent, /def decode_sis_response\(response_raw\):[\s\S]*?payload\.get\("environment"\) != "production"/u)
   assert.match(agent, /return decode_sis_response\(response_raw\)/u)
