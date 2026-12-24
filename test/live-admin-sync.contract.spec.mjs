@@ -199,10 +199,12 @@ test("strict runtime and public whitelists include every served admin B612 asset
     const publicEntries = new Set(extractQuotedEntries(script, publicMap))
     for (const source of ADMIN_B612_SYNC_SOURCES) {
       assert.ok(runtimeEntries.has(`${source}|${source}`), `${runtimeMap} missing ${source}`)
-      const publicTarget = source === "web-asset/admin/admin-b612-mono-loader.js"
-        ? "sis-admin/admin-b612-mono-loader.js"
-        : source
-      assert.ok(publicEntries.has(`${source}|${publicTarget}`), `${publicMap} missing ${source}`)
+      const publicTargets = source === "web-asset/admin/admin-b612-mono-loader.js"
+        ? [source, "sis-admin/admin-b612-mono-loader.js"]
+        : [source]
+      for (const publicTarget of publicTargets) {
+        assert.ok(publicEntries.has(`${source}|${publicTarget}`), `${publicMap} missing ${source} -> ${publicTarget}`)
+      }
     }
   }
 })

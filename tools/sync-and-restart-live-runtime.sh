@@ -270,6 +270,7 @@ LIVE_PUBLIC_WEBFILE_MAP=(
   "web-asset/admin/library-definitions.min.css|web-asset/admin/library-definitions.min.css"
   "web-asset/admin/library-definitions.min.js|web-asset/admin/library-definitions.min.js"
   "web-asset/admin/library-definitions.min.js.map|web-asset/admin/library-definitions.min.js.map"
+  "web-asset/admin/admin-b612-mono-loader.js|web-asset/admin/admin-b612-mono-loader.js"
   "web-asset/admin/admin-b612-mono-loader.js|sis-admin/admin-b612-mono-loader.js"
   "web-asset/admin/grades-tabulator.html|sis-admin/grades-tabulator.html"
   "web-asset/admin/grades-tabulator.min.css|web-asset/admin/grades-tabulator.min.css"
