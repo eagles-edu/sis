@@ -493,6 +493,7 @@ const ADMIN_REPORT_CARD_PREVIEW_PATH = normalizePathPrefix(
   "/admin/report-card-preview"
 )
 const PARENT_CHILD_PROFILE_PATH_RE = new RegExp(`^${escapeRegex(PARENT_CHILDREN_PATH)}/([^/]+)/profile$`)
+const PARENT_CHILD_MAIL_LAUNCH_PATH_RE = new RegExp(`^${escapeRegex(PARENT_CHILDREN_PATH)}/([^/]+)/mail/launch$`)
 const PARENT_CHILD_PROFILE_DRAFT_PATH_RE = new RegExp(`^${escapeRegex(PARENT_CHILDREN_PATH)}/([^/]+)/profile-draft$`)
 const PARENT_CHILD_PROFILE_SUBMIT_PATH_RE = new RegExp(`^${escapeRegex(PARENT_CHILDREN_PATH)}/([^/]+)/profile-submit$`)
 const PARENT_PROFILE_INVITATION_PATH_RE = new RegExp(`^${escapeRegex(PARENT_PORTAL_PAGE_PATH)}/profile-invitations/([^/]+)$`)
@@ -4469,6 +4470,9 @@ function mapStudentToParentChildSummary(student = {}) {
     englishName: normalizeText(profile?.englishName),
     currentGrade: normalizeText(profile?.currentGrade),
     parentsId: normalizeText(profile?.parentsId),
+    mailbox: student?.studentMailLink
+      ? { email: normalizeText(student.studentMailLink.mailboxEmail), status: normalizeText(student.studentMailLink.status) }
+      : { email: `${normalizeText(student?.eaglesId).toLowerCase()}@eagles.vn`, status: "pending" },
     profile,
   }
 }
@@ -4488,6 +4492,7 @@ async function listParentLinkedStudents({ parentsId = "", parentAccountId = "" }
                   id: true,
                   eaglesId: true,
                   studentNumber: true,
+                  studentMailLink: { select: { mailboxEmail: true, status: true } },
                   profile: true,
                 },
               },
@@ -4529,6 +4534,7 @@ async function listParentLinkedStudents({ parentsId = "", parentAccountId = "" }
               id: true,
               eaglesId: true,
               studentNumber: true,
+              studentMailLink: { select: { mailboxEmail: true, status: true } },
               profile: true,
             },
           },
@@ -9221,8 +9227,31 @@ async function handleParentApiRequest(request, response, pathname, url) {
         fullName: child.fullName,
         englishName: child.englishName,
         currentGrade: child.currentGrade,
+        mailbox: child.mailbox,
       })),
     })
+    return true
+  }
+
+  const childMailLaunchMatch = pathname.match(PARENT_CHILD_MAIL_LAUNCH_PATH_RE)
+  if (method === "GET" && childMailLaunchMatch) {
+    const requestedEaglesId = normalizeText(decodeURIComponent(childMailLaunchMatch[1]))
+    const children = await listParentLinkedStudents({
+      parentsId: parentContext.parentsId,
+      parentAccountId: parentContext.parentAccountId,
+    })
+    const child = children.find((entry) => normalizeLower(entry?.eaglesId) === normalizeLower(requestedEaglesId))
+    if (!child) {
+      const error = new Error("Child is not linked to this parent account")
+      error.statusCode = 403
+      throw error
+    }
+    const ticket = await createStudentMailSsoTicket(await getSharedPrismaClient(), child.studentRefId)
+    const destination = new URL("https://mail.eagles.vn/sso/launch")
+    destination.hash = new URLSearchParams({ ticket: ticket.ticket }).toString()
+    response.setHeader("Cache-Control", "no-store")
+    response.setHeader("Referrer-Policy", "no-referrer")
+    sendRedirect(response, 302, destination.toString())
     return true
   }
 

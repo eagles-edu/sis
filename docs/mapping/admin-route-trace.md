@@ -125,6 +125,7 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/parent/auth/logout` | No | None | parent logout + cookie clear |
 | GET | `/api/parent/auth/me` | Yes (parent session) | parent session | parent session identity payload |
 | GET | `/api/parent/children` | Yes (parent session) | linked-child scope | `listParentLinkedStudents` |
+| GET | `/api/parent/children/{eaglesId}/mail/launch` | Yes (parent session) | selected child must be linked and have an active mailbox | issue a short-lived ticket and redirect to the child's SnappyMail launch page |
 | GET | `/api/parent/dashboard` | Yes (parent session) | linked-child scope | `buildParentDashboardPayload` |
 | GET | `/api/parent/children/{eaglesId}/profile` | Yes (parent session) | linked-child scope | official child profile, latest saved draft payload, and lock/immutable metadata |
 | PUT | `/api/parent/children/{eaglesId}/profile-draft` | Yes (parent session) | linked-child scope + lock enforcement | `saveParentProfileDraftSubmission` |

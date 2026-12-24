@@ -3130,6 +3130,18 @@ test("GET /api/parent/children returns linked-children list payload", async () =
   assert.ok(Array.isArray(body.items))
 })
 
+test("parent mail launch requires a linked child", async () => {
+  const unauthenticated = await fetchLocal(port, "/api/parent/children/vi001/mail/launch")
+  assert.equal(unauthenticated.status, 401)
+
+  const unlinked = await fetchLocal(port, "/api/parent/children/not-linked/mail/launch", {
+    headers: { Cookie: parentSessionCookie },
+  })
+  assert.equal(unlinked.status, 403)
+  const body = await unlinked.json()
+  assert.match(body.error, /not linked/i)
+})
+
 test("GET /api/parent/dashboard returns dashboard payload", async () => {
   const res = await fetchLocal(port, "/api/parent/dashboard", {
     headers: { Cookie: parentSessionCookie },

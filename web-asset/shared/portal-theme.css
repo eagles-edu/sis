@@ -3525,6 +3525,23 @@ body.parent-portal-page .identity-item {
   min-height: 70px;
   padding: 10px;
 }
+body.student-portal-page .identity-mail-bar,
+body.parent-portal-page .identity-mail-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 4px;
+  min-width: 0;
+}
+.portal-button.portal-button-mail {
+  height: 36px;
+  min-height: 36px;
+  min-width: 0;
+  padding-block: 6px;
+  width: auto;
+}
 body.student-portal-page .detail-list,
 body.parent-portal-page .detail-list {
   display: grid;

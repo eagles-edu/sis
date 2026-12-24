@@ -167,9 +167,6 @@ test(
           element.style.display = ""
         }
       })
-      if (portalType === "student") {
-        document.getElementById("studentMailPanel")?.classList.add("hidden")
-      }
     }
 
     const captureGeometry = async () =>

@@ -5408,14 +5408,15 @@
           state.dashboard = await api(STUDENT_DASHBOARD_PATH);
           const mailbox = state.dashboard?.mailbox || {};
           const mailboxStatus = String(mailbox.status || "pending").toLowerCase();
-          const mailStatus = field("studentMailStatus");
-          const mailAddress = field("studentMailAddress");
-          const mailLink = field("studentMailLink");
-          if (mailStatus) mailStatus.textContent = mailboxStatus === "active" ? "Ready" : mailboxStatus === "blocked" ? "Unavailable" : "Getting ready";
-          if (mailAddress) mailAddress.textContent = mailbox.email || "Your school mailbox is being prepared.";
-          if (mailLink instanceof HTMLAnchorElement) {
-            mailLink.classList.toggle("hidden", mailboxStatus !== "active");
-            mailLink.href = "/api/student/mail/launch";
+          const mailButton = field("studentMailButton");
+          if (mailButton instanceof HTMLButtonElement) {
+            mailButton.disabled = mailboxStatus !== "active";
+            mailButton.dataset.launchHref = "/api/student/mail/launch";
+            mailButton.textContent = mailbox.email || `${String(state.dashboard?.child?.eaglesId || "").toLowerCase()}@eagles.vn`;
+            mailButton.title = mailboxStatus === "active" ? "Open your school mailbox" : "Your school mailbox is not ready yet";
+            mailButton.onclick = () => {
+              if (!mailButton.disabled) window.open(mailButton.dataset.launchHref, "_blank", "noopener,noreferrer");
+            };
           }
           state.dashboardLoaded = true;
           renderDashboard();

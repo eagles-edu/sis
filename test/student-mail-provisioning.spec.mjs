@@ -174,9 +174,24 @@ test("SnappyMail SSO rejects expired tickets and mailboxes that are not active",
   )
 })
 
-test("student mail card opens a separate tab through the authenticated SIS launch route", () => {
-  const html = fs.readFileSync(path.resolve("web-asset/student/student-portal.html"), "utf8")
-  assert.match(html, /id="studentMailLink"[^>]*href="\/api\/student\/mail\/launch"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/u)
-  assert.match(html, /id="studentMailStatus"/u)
-  assert.match(html, /id="studentMailAddress"/u)
+test("student EagleMail button opens a separate tab through the authenticated SIS launch route", () => {
+  const studentHtml = fs.readFileSync(path.resolve("web-asset/student/student-portal.html"), "utf8")
+  const parentHtml = fs.readFileSync(path.resolve("web-asset/parent/parent-portal.html"), "utf8")
+  const studentJs = fs.readFileSync(path.resolve("web-asset/student/student-portal.js"), "utf8")
+  assert.match(studentHtml, /<div class="identity-mail-bar">\s*<strong>EagleMail<\/strong>\s*<span aria-hidden="true">\|<\/span>\s*<button id="studentMailButton"[^>]*class="portal-button portal-button-primary portal-button-mail"/u)
+  assert.match(parentHtml, /<div class="identity-mail-bar">\s*<strong>EagleMail<\/strong>\s*<span aria-hidden="true">\|<\/span>\s*<button id="parentStudentMailButton"[^>]*class="portal-button portal-button-primary portal-button-mail"/u)
+  assert.doesNotMatch(studentHtml, /id="studentMailPanel"|id="studentMailStatus"|id="studentMailAddress"/u)
+  assert.doesNotMatch(parentHtml, /id="parentStudentMailAddress"|id="parentStudentMailStatus"/u)
+  assert.match(studentJs, /mailButton\.textContent = mailbox\.email/u)
+  assert.match(studentJs, /window\.open\(mailButton\.dataset\.launchHref, "_blank", "noopener,noreferrer"\)/u)
+  assert.match(fs.readFileSync(path.resolve("web-asset/shared/portal-theme.css"), "utf8"), /\.portal-button\.portal-button-mail\s*\{[^}]*height:\s*36px;[^}]*min-height:\s*36px;/u)
+})
+
+test("parent EagleMail button opens the selected linked child's mailbox in a separate tab", () => {
+  const js = fs.readFileSync(path.resolve("web-asset/parent/parent-portal.js"), "utf8")
+  assert.match(js, /parentMailButton\.dataset\.launchHref = `\$\{PARENT_CHILDREN_PATH\}\/\$\{encodeURIComponent\(displayEaglesId\)\}\/mail\/launch`/u)
+  assert.ok(js.includes("`${PARENT_CHILDREN_PATH}/${encodeURIComponent(displayEaglesId)}/mail/launch`"))
+  assert.ok(js.includes("parentMailButton.disabled = mailboxStatus !== \"active\""))
+  assert.ok(js.includes("parentMailButton.textContent = normalizeText(mailbox.email)"))
+  assert.ok(js.includes('window.open(parentMailButton.dataset.launchHref, "_blank", "noopener,noreferrer")'))
 })

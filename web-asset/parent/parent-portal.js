@@ -6385,6 +6385,18 @@ const DEFAULT_PARENT_API_PREFIX = "/api/parent"
             )
           : null
         const displayEaglesId = normalizeText(child.eaglesId)
+        const parentMailButton = document.getElementById("parentStudentMailButton")
+        const mailbox = linkedChild?.mailbox || child?.mailbox || {}
+        const mailboxStatus = normalizeText(mailbox.status || "pending").toLowerCase()
+        if (parentMailButton instanceof HTMLButtonElement) {
+          parentMailButton.disabled = mailboxStatus !== "active"
+          parentMailButton.dataset.launchHref = `${PARENT_CHILDREN_PATH}/${encodeURIComponent(displayEaglesId)}/mail/launch`
+          parentMailButton.textContent = normalizeText(mailbox.email) || `${displayEaglesId.toLowerCase()}@eagles.vn`
+          parentMailButton.title = mailboxStatus === "active" ? "Open the selected student's school mailbox" : "The selected student's school mailbox is not ready yet"
+          parentMailButton.onclick = () => {
+            if (!parentMailButton.disabled) window.open(parentMailButton.dataset.launchHref, "_blank", "noopener,noreferrer")
+          }
+        }
         const displayName = normalizeText(
           child.englishName ||
             linkedChild?.englishName ||

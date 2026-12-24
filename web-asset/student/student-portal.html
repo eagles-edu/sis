@@ -243,14 +243,6 @@
         <section id="studentHomeCard" class="content" data-surface-role="content">
           <div class="portal-grid">
             <div id="studentHomeGrid" class="portal-col">
-              <section id="studentMailPanel" class="panel" data-surface-role="panel">
-                <div class="section-head">
-                  <h2>School Email</h2>
-                  <span id="studentMailStatus" class="chip chip-neutral">Checking</span>
-                </div>
-                <p id="studentMailAddress" class="hint">Checking your school mailbox...</p>
-                <a id="studentMailLink" class="portal-button portal-button-info hidden" href="/api/student/mail/launch" target="_blank" rel="noopener noreferrer">Open Mail</a>
-              </section>
               <div id="studentOverviewSummary" class="panel" data-surface-role="panel">Loading student dashboard...
               </div>
 
@@ -280,6 +272,11 @@
                   <div class="identity-item portal-theme-card">
                     <span class="identity-label">Họ và tên</span>
                     <span id="studentNameValue" class="identity-value">-</span>
+                    <div class="identity-mail-bar">
+                      <strong>EagleMail</strong><span aria-hidden="true">|</span>
+                      <button id="studentMailButton" class="portal-button portal-button-primary portal-button-mail"
+                        type="button" disabled>Checking...</button>
+                    </div>
                   </div>
                   <div class="identity-item portal-theme-card">
                     <span class="identity-label">Lớp hiện tại</span>

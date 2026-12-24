@@ -344,6 +344,7 @@ test("parent portal initial auth paints the dashboard without probing /me", asyn
               fullName: "Student One",
               englishName: "Student One",
               currentGrade: "Eggs & Chicks",
+              mailbox: { email: "vi001@eagles.vn", status: "active" },
             },
           ],
         })
@@ -360,6 +361,15 @@ test("parent portal initial auth paints the dashboard without probing /me", asyn
               performance: { reportCount: 1 },
             },
           ],
+        })
+      }
+
+      if (pathname === "/api/parent/children/vi001/profile" && method === "GET") {
+        return jsonTextResponse(200, {
+          child: { eaglesId: "vi001", fullName: "Student One", currentGrade: "Eggs & Chicks" },
+          profile: {},
+          immutableFields: [],
+          lockedFields: [],
         })
       }
 
@@ -386,6 +396,12 @@ test("parent portal initial auth paints the dashboard without probing /me", asyn
   assert.equal(meCalls, 0)
   assert.ok(!calls.some((entry) => entry.includes("/api/parent/auth/me")))
   assert.match(document.documentElement.getAttribute("data-parent-auth-state") || "", /authenticated/i)
+  const mailButton = document.getElementById("parentStudentMailButton")
+  await waitFor(() => assert.equal(mailButton?.dataset.launchHref, "/api/parent/children/vi001/mail/launch"))
+  assert.equal(mailButton?.dataset.launchHref, "/api/parent/children/vi001/mail/launch")
+  assert.equal(mailButton?.disabled, false)
+  assert.equal(mailButton?.textContent, "vi001@eagles.vn")
+  assert.equal(mailButton?.closest(".identity-item")?.querySelector("strong")?.textContent, "EagleMail")
 
   dom.window.close()
 })

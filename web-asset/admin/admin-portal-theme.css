@@ -2616,6 +2616,13 @@ body.admin-portal-page .system-health-loading-pulse {
 html[data-theme="dark"] body.admin-portal-page .system-health-loading-pulse {
   color: var(--portal-dark-theme-toggle-ink);
 }
+.portal-button.portal-button-mail {
+  height: 36px;
+  min-height: 36px;
+  min-width: 0;
+  padding-block: 6px;
+  width: auto;
+}
 body.admin-portal-page .chip {
   --chip-height: 30px;
   --chip-min-ar: 0;
