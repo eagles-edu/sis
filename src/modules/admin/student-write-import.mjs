@@ -417,59 +417,6 @@ async function resolveNewStudentFamilyId(client, requestedFamilyId = "") {
 
 /**
  * @param {import("@prisma/client").PrismaClient | import("@prisma/client").Prisma.TransactionClient} client
- * @param {{ email?: string, familyId?: string, parentsId?: string, excludedStudentId?: string }} [options]
- * @returns {Promise<void>}
- */
-async function assertParentEmailFamilyBoundary(client, {
-  email = "",
-  familyId = "",
-  parentsId = "",
-  excludedStudentId = "",
-} = {}) {
-  const normalizedEmail = normalizeLower(email)
-  if (!normalizedEmail) return
-  const account = await client.parentPortalAccount.findUnique({
-    where: { email: normalizedEmail },
-    select: {
-      parentsId: true,
-      links: {
-        where: excludedStudentId ? { studentRefId: { not: excludedStudentId } } : undefined,
-        select: { student: { select: { profile: { select: { familyId: true } } } } },
-      },
-    },
-  })
-  let ownerParentsIds = []
-  let ownerFamilyIds = []
-  if (account) {
-    ownerParentsIds = [normalizeText(account.parentsId)].filter(Boolean)
-    ownerFamilyIds = account.links.map((link) => normalizeText(link?.student?.profile?.familyId)).filter(Boolean)
-  } else {
-    const profiles = await client.studentProfile.findMany({
-      where: {
-        motherEmail: normalizedEmail,
-        ...(excludedStudentId ? { studentRefId: { not: excludedStudentId } } : {}),
-      },
-      select: { familyId: true, parentsId: true },
-    })
-    ownerParentsIds = profiles.map((profile) => normalizeText(profile.parentsId)).filter(Boolean)
-    ownerFamilyIds = profiles.map((profile) => normalizeText(profile.familyId)).filter(Boolean)
-  }
-  ownerParentsIds = [...new Set(ownerParentsIds)]
-  ownerFamilyIds = [...new Set(ownerFamilyIds)]
-  if (!ownerParentsIds.length && !ownerFamilyIds.length) return
-  const requestedFamilyId = normalizeText(familyId)
-  const requestedParentsId = normalizeText(parentsId)
-  const familyMatches = ownerFamilyIds.length > 0 && ownerFamilyIds.includes(requestedFamilyId)
-  const parentMatches = ownerParentsIds.length === 0 || ownerParentsIds.includes(requestedParentsId)
-  assertWithStatus(
-    familyMatches && parentMatches,
-    409,
-    `Flagged parent email ${normalizedEmail} belongs to ${ownerFamilyIds.join(", ") || "an existing family"} (${ownerParentsIds.join(", ") || "existing Parents ID"}). Verbally verify the familial relationship and select that exact existing family before saving.`,
-  )
-}
-
-/**
- * @param {import("@prisma/client").PrismaClient | import("@prisma/client").Prisma.TransactionClient} client
  * @param {{ studentRefId?: string, parentsId?: string, familyId?: string }} [options]
  * @returns {Promise<void>}
  */
@@ -1155,11 +1102,6 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
     ].filter(Boolean)
     assertWithStatus(!missing.length, 400, `Required new-student fields missing: ${missing.join(", ")}`)
     assertWithStatus(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(motherEmail), 400, "mother/adult student email is invalid")
-    await assertParentEmailFamilyBoundary(client, {
-      email: motherEmail,
-      familyId: requestedFamilyId,
-      parentsId: normalizeText(profilePayload.parentsId),
-    })
     profilePayload.currentGrade = level
     profilePayload.familyId = await resolveNewStudentFamilyId(client, normalizeText(payload?.profile?.familyId))
   }
@@ -1190,12 +1132,6 @@ async function saveStudentWithClient(client, payload = {}, studentRefId = "", op
         moodlePasswordEncrypted = encryptMoodleProfilePassword(assertPortalPasswordPolicy(legacyPassword))
       }
     }
-    await assertParentEmailFamilyBoundary(client, {
-      email: normalizeText(profilePayload.motherEmail),
-      familyId: normalizeText(profilePayload.familyId),
-      parentsId: normalizeText(profilePayload.parentsId),
-      excludedStudentId: requestedId,
-    })
     assertWithStatus(
       normalizeLower(eaglesId) === normalizeLower(existing.eaglesId),
       409,

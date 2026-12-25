@@ -6,6 +6,7 @@ import vm from "node:vm"
 
 const scriptPath = path.resolve(process.cwd(), "web-asset/shared/portal-preferences.js")
 const scriptSource = fs.readFileSync(scriptPath, "utf8")
+const routeSource = fs.readFileSync(path.resolve(process.cwd(), "server/student-admin-routes.mjs"), "utf8")
 
 function createSandbox(authState = "unauthenticated", { initialStorage = {}, serverPreferences = {} } = {}) {
   const calls = []
@@ -57,14 +58,41 @@ test("does not write preferences before parent authentication", async () => {
   assert.equal(preferences.get("sis-theme"), "dark")
 })
 
-test("writes non-theme preferences after parent authentication", async () => {
+test("writes non-theme preferences with POST after authentication", async () => {
   const { calls, preferences } = createSandbox("authenticated")
   const saved = await preferences.save("sis.admin.textZoom", "1.1")
 
   assert.equal(saved, true)
   assert.equal(calls.length, 1)
   assert.equal(calls[0][0], "/api/parent/preferences")
-  assert.equal(calls[0][1].method, "PUT")
+  assert.equal(calls[0][1].method, "POST")
+})
+
+test("removes server-only SIS config from storage and rejects preference saves", async () => {
+  const { calls, preferences, store } = createSandbox("authenticated", {
+    initialStorage: { "sis.admin.sisConfig": JSON.stringify({ runtime: { databaseUrl: "redacted" } }) },
+  })
+
+  const saved = await preferences.save("sis.admin.sisConfig", { runtime: { databaseUrl: "redacted" } })
+
+  assert.equal(saved, false)
+  assert.equal(store.has("sis.admin.sisConfig"), false)
+  assert.equal(preferences.get("sis.admin.sisConfig"), null)
+  assert.equal(calls.length, 0)
+})
+
+test("does not hydrate or migrate the server-only SIS config preference", async () => {
+  const { calls, preferences, store } = createSandbox("authenticated", {
+    serverPreferences: { "sis.admin.sisConfig": { runtime: { databaseUrl: "redacted" } } },
+    initialStorage: { "sis.admin.sisConfig": JSON.stringify({ runtime: { databaseUrl: "redacted" } }) },
+  })
+
+  await preferences.load()
+  await preferences.migrate()
+
+  assert.equal(preferences.get("sis.admin.sisConfig"), null)
+  assert.equal(store.has("sis.admin.sisConfig"), false)
+  assert.equal(calls.filter((entry) => entry[1]?.method === "POST").length, 0)
 })
 
 test("marks a Settings privacy update so the server can create an admin alert for an opt-out", async () => {
@@ -165,11 +193,34 @@ test("migration never uploads or removes canonical and legacy theme keys", async
 
   await preferences.migrate()
 
-  const put = calls.find((entry) => entry[1]?.method === "PUT")
-  assert.ok(put)
-  const body = JSON.parse(put[1].body)
+  const post = calls.find((entry) => entry[1]?.method === "POST")
+  assert.ok(post)
+  const body = JSON.parse(post[1].body)
   assert.deepEqual(Object.keys(body.preferences), ["sis.admin.textZoom"])
   assert.equal(store.get("sis-theme"), "dark")
   assert.equal(store.get("sis-theme-admin"), "light")
   assert.equal(store.has("sis.admin.textZoom"), false)
+})
+
+test("preference client does not issue PUT requests", () => {
+  assert.doesNotMatch(scriptSource, /method:\s*"PUT"/u)
+})
+
+test("admin, parent, and student preference routes accept POST only", () => {
+  const routes = [
+    ["ADMIN_PREFERENCES_PATH", "if (method === \"GET\" && pathname === ADMIN_LIBRARY_ETYMONLINE_PATH) {"],
+    ["PARENT_PREFERENCES_PATH", "if (method === \"GET\" && pathname === PARENT_CHILDREN_PATH) {"],
+    ["STUDENT_PREFERENCES_PATH", "if (method === \"GET\" && pathname === STUDENT_DASHBOARD_PATH) {"],
+  ]
+
+  for (const [pathConstant, nextRoute] of routes) {
+    const start = routeSource.indexOf(`if (pathname === ${pathConstant}) {`)
+    assert.notEqual(start, -1, `${pathConstant} route exists`)
+    const end = routeSource.indexOf(nextRoute, start)
+    assert.ok(end > start, `${pathConstant} handler has a clear boundary`)
+    const handler = routeSource.slice(start, end)
+    assert.match(handler, /if \(method === "GET"\)/u, `${pathConstant} keeps GET`)
+    assert.match(handler, /if \(method === "POST"\)/u, `${pathConstant} accepts POST`)
+    assert.doesNotMatch(handler, /method === "PUT"/u, `${pathConstant} rejects PUT`)
+  }
 })

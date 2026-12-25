@@ -168,12 +168,19 @@ test("family options select the current family after async hydration", () => {
   assert.match(ADMIN_JS_SOURCE, /state\.familyOptionsLoaded = true;[\s\S]*?syncExistingFamilySelection\(\);/u)
 })
 
-test("new student form requires a password, derives Parents ID, and blocks flagged email reuse", () => {
+test("new student form warns about a reused parent email without blocking save", () => {
   assert.match(ADMIN_JS_SOURCE, /const PROFILE_NEW_REQUIRED_KEYS = new Set\(\[[\s\S]*?"password"/u)
   assert.match(ADMIN_JS_SOURCE, /const nextValue = eaglesId \? `cm\$\{eaglesId\}` : ""/u)
   assert.match(ADMIN_JS_SOURCE, /parentEmailInput\?\.addEventListener\("blur", \(\) => \{/u)
-  assert.match(ADMIN_JS_SOURCE, /Verbally verify the familial relationship/u)
+  assert.match(ADMIN_JS_SOURCE, /Warning: \$\{email\} is already associated with \$\{ownerLabels\}\. Saving will continue/u)
+  assert.match(ADMIN_JS_SOURCE, /function collectStudentPayload\(\) \{\s*syncNewStudentParentsId\(\);\s*updateParentEmailFamilyWarning\(\);/u)
+  assert.doesNotMatch(ADMIN_JS_SOURCE, /throw new Error\("Select the verified family/u)
+  assert.doesNotMatch(ADMIN_JS_SOURCE, /setAttribute\("aria-invalid", text \? "true"/u)
+  const studentWriteImportSource = fs.readFileSync(new URL("../src/modules/admin/student-write-import.mjs", import.meta.url), "utf8")
+  assert.doesNotMatch(studentWriteImportSource, /assertParentEmailFamilyBoundary/u)
+  assert.match(studentWriteImportSource, /async function saveStudentWithClient/u)
   assert.match(ADMIN_CSS_SOURCE, /input\.profile-family-email-conflict/u)
+  assert.match(ADMIN_CSS_SOURCE, /color: var\(--warning-color\)/u)
 })
 
 test("portal password policy requires 8 characters, letter case, a symbol, and safe characters", () => {
@@ -2816,6 +2823,8 @@ test("admin can persist and reload school setup ui settings", async () => {
   assert.equal(getBefore.status, 200)
   const beforeBody = await getBefore.json()
   assert.equal(beforeBody.ok, true)
+  assert.equal(Object.hasOwn(beforeBody.sisConfig.runtime, "databaseUrl"), false)
+  assert.equal(Object.hasOwn(beforeBody.sisConfig.runtime, "redisUrl"), false)
   persistedUiSettingsPath = String(beforeBody.filePath || "")
   const testRuntime = {
     databaseUrl: String(process.env.DATABASE_URL || ""),
@@ -2881,6 +2890,8 @@ test("admin can persist and reload school setup ui settings", async () => {
   assert.equal(putBody.uiSettings.schoolProfile.schoolName, "Eagles Live")
   assert.equal(putBody.uiSettings.schoolProfile.logoDataUrl, "data:image/png;base64,AAAA")
   assert.equal(putBody.sisConfig.runtime.sessionDriver, "memory")
+  assert.equal(Object.hasOwn(putBody.sisConfig.runtime, "databaseUrl"), false)
+  assert.equal(Object.hasOwn(putBody.sisConfig.runtime, "redisUrl"), false)
   assert.equal(putBody.sisConfig.newsReports.weeklyMinimumReports, 5)
   assert.equal(putBody.sisConfig.newsReports.autoApproveEnabled, false)
   assert.equal(putBody.sisConfig.newsReports.autoApproveDelayHours, 20)
@@ -2899,7 +2910,11 @@ test("admin can persist and reload school setup ui settings", async () => {
   assert.equal(afterBody.uiSettings.schoolSetup.letterGradeRanges[0].minPercent, 92)
   assert.equal(afterBody.uiSettings.schoolProfile.schoolName, "Eagles Live")
   assert.equal(afterBody.uiSettings.schoolProfile.logoDataUrl, "data:image/png;base64,AAAA")
-  assert.equal(afterBody.sisConfig.runtime.redisUrl, testRuntime.redisUrl)
+  assert.equal(Object.hasOwn(afterBody.sisConfig.runtime, "databaseUrl"), false)
+  assert.equal(Object.hasOwn(afterBody.sisConfig.runtime, "redisUrl"), false)
+  const persistedConfig = JSON.parse(fs.readFileSync(TEST_GENERATED_SIS_CONFIG_FILE, "utf8"))
+  assert.ok(persistedConfig.runtime?.databaseUrl === testRuntime.databaseUrl)
+  assert.ok(persistedConfig.runtime?.redisUrl === testRuntime.redisUrl)
   assert.equal(afterBody.sisConfig.newsReports.weeklyMinimumReports, 5)
   assert.equal(afterBody.sisConfig.newsReports.autoApproveEnabled, false)
   assert.equal(afterBody.sisConfig.newsReports.autoApproveDelayHours, 20)

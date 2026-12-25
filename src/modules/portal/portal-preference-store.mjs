@@ -13,7 +13,10 @@ function text(value) {
 }
 
 function safeObject(value) {
-  return value && typeof value === "object" && !Array.isArray(value) ? value : {}
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {}
+  const preferences = { ...value }
+  delete preferences["sis.admin.sisConfig"]
+  return preferences
 }
 
 function cacheKey(type, id) {

@@ -1,6 +1,7 @@
 # Documentation status and parameter audit
 
 **Audit date:** 2026-12-05
+
 **Scope:** The complete pertinent-document set in `docs/CODE-EDITING-DOCS-INDEX.md`, its supporting-document list and linked controlling plans, plus every parameter and open reconciliation already named in this audit or `docs/CORE-DESIGN-PARAMETERS.md`. Binary teaching/reference materials, captures, logs, backups, and unrelated scratch files are excluded; they are not code-editing authorities. This is a source-and-contract audit, not authenticated browser or mirror-runtime proof.
 
 This audit separates executable current requirements from historical plans, references, and active migration targets. It is the gate for deciding whether a number, color, function, selector, route, or workflow statement may be copied into a code change. When this audit records a gap, preserve the gap and verify the relevant source; do not treat a proposal or snapshot as implementation evidence.

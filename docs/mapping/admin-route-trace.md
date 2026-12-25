@@ -6,6 +6,7 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 
 - Login path(s): `POST /api/admin/auth/login` and legacy alias `POST /api/admin/login`.
 - Session check: `requireAuthenticatedSession`.
+- Admin, parent, and student session cookies use `STUDENT_PORTAL_SESSION_COOKIE_DOMAIN` when an environment configures an apex/`www` alias pair. The domain cookie is `HttpOnly`, retains each portal's configured `Secure` and `SameSite` attributes, and expires the previous host-only cookie during migration.
 - Role gate: `enforceRoleAccess`.
 - Teacher accounts retain write access to their permitted SIS workflows. Admin-only routes (user/permission management, service controls, review queues, exports, notifications, parent reports, and other restricted routes) return `403 Forbidden` before checking backing-store availability.
 - `/api/admin/preferences` stores the authenticated staff member's own portal preferences, keyed by that session's username; it does not grant access to user or permission management.
@@ -35,7 +36,7 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | Method | Path | Auth Required | Role Gate | Store Gate | Handler |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/api/admin/preferences` | Yes | any session with `canRead`; scoped to the session username | Yes | read the authenticated user's own portal preferences |
-| POST / PUT | `/api/admin/preferences` | Yes | any session with `canWrite`; scoped to the session username | Yes | save the authenticated user's own portal preferences |
+| POST | `/api/admin/preferences` | Yes | any session with `canWrite`; scoped to the session username | Yes | save the authenticated user's own portal preferences |
 
 ## Core Admin Routes
 

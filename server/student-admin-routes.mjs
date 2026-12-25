@@ -64,6 +64,7 @@ import { sanitizeMerriamWebsterPreview } from "../src/modules/admin/merriam-webs
 import { getLibraryMediaAsset } from "../src/modules/admin/library-media.mjs"
 import { fetchEtymonlinePreview } from "../src/modules/admin/library-origin.mjs"
 import { analyzeLibraryOrigin } from "../src/modules/admin/library-origin-analysis.mjs"
+import { buildSessionCookieHeaders } from "../src/modules/portal/session-cookie.mjs"
 import {
   deleteStudent,
   importStudentsFromRows,
@@ -527,6 +528,7 @@ const SESSION_COOKIE_SECURE = resolveBoolean(
   process.env.STUDENT_ADMIN_SESSION_COOKIE_SECURE,
   normalizeText(process.env.NODE_ENV).toLowerCase() !== "test"
 )
+const PORTAL_SESSION_COOKIE_DOMAIN = normalizeText(process.env.STUDENT_PORTAL_SESSION_COOKIE_DOMAIN)
 const PARENT_SESSION_TTL_SECONDS = Math.max(
   60,
   Number.parseInt(String(SIS_RUNTIME_CONFIG.parentSessionTtlSeconds || process.env.STUDENT_PARENT_SESSION_TTL_SECONDS || "28800"), 10) || 28800
@@ -2673,28 +2675,16 @@ function parseCookies(cookieHeader) {
   return cookieMap
 }
 
-function normalizeSameSite(value) {
-  const normalized = normalizeLower(value)
-  if (normalized === "lax") return "Lax"
-  if (normalized === "none") return "None"
-  return "Strict"
-}
-
 function makeSessionCookieValue(sessionId, maxAgeSeconds) {
-  const parts = [
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(sessionId)}`,
-    `Path=${SESSION_COOKIE_PATH}`,
-    "HttpOnly",
-    `SameSite=${normalizeSameSite(SESSION_COOKIE_SAME_SITE)}`,
-  ]
-
-  if (SESSION_COOKIE_SECURE) parts.push("Secure")
-  if (Number.isInteger(maxAgeSeconds)) {
-    parts.push(`Max-Age=${Math.max(0, maxAgeSeconds)}`)
-    parts.push(`Expires=${new Date(Date.now() + Math.max(0, maxAgeSeconds) * 1000).toUTCString()}`)
-  }
-
-  return parts.join("; ")
+  return buildSessionCookieHeaders({
+    cookieName: SESSION_COOKIE_NAME,
+    sessionId,
+    maxAgeSeconds,
+    path: SESSION_COOKIE_PATH,
+    sameSite: SESSION_COOKIE_SAME_SITE,
+    secure: SESSION_COOKIE_SECURE,
+    domain: PORTAL_SESSION_COOKIE_DOMAIN,
+  })
 }
 
 function clearSessionCookie(response) {
@@ -2727,20 +2717,15 @@ async function requireAuthenticatedSession(request, response) {
 }
 
 function makeParentSessionCookieValue(sessionId, maxAgeSeconds, { sameSite = PARENT_SESSION_COOKIE_SAME_SITE } = {}) {
-  const parts = [
-    `${PARENT_SESSION_COOKIE_NAME}=${encodeURIComponent(sessionId)}`,
-    `Path=${PARENT_SESSION_COOKIE_PATH}`,
-    "HttpOnly",
-    `SameSite=${normalizeSameSite(sameSite)}`,
-  ]
-
-  if (PARENT_SESSION_COOKIE_SECURE) parts.push("Secure")
-  if (Number.isInteger(maxAgeSeconds)) {
-    parts.push(`Max-Age=${Math.max(0, maxAgeSeconds)}`)
-    parts.push(`Expires=${new Date(Date.now() + Math.max(0, maxAgeSeconds) * 1000).toUTCString()}`)
-  }
-
-  return parts.join("; ")
+  return buildSessionCookieHeaders({
+    cookieName: PARENT_SESSION_COOKIE_NAME,
+    sessionId,
+    maxAgeSeconds,
+    path: PARENT_SESSION_COOKIE_PATH,
+    sameSite,
+    secure: PARENT_SESSION_COOKIE_SECURE,
+    domain: PORTAL_SESSION_COOKIE_DOMAIN,
+  })
 }
 
 function clearParentSessionCookie(response) {
@@ -2773,20 +2758,15 @@ async function requireAuthenticatedParentSession(request, response) {
 }
 
 function makeStudentSessionCookieValue(sessionId, maxAgeSeconds) {
-  const parts = [
-    `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(sessionId)}`,
-    `Path=${STUDENT_SESSION_COOKIE_PATH}`,
-    "HttpOnly",
-    `SameSite=${normalizeSameSite(STUDENT_SESSION_COOKIE_SAME_SITE)}`,
-  ]
-
-  if (STUDENT_SESSION_COOKIE_SECURE) parts.push("Secure")
-  if (Number.isInteger(maxAgeSeconds)) {
-    parts.push(`Max-Age=${Math.max(0, maxAgeSeconds)}`)
-    parts.push(`Expires=${new Date(Date.now() + Math.max(0, maxAgeSeconds) * 1000).toUTCString()}`)
-  }
-
-  return parts.join("; ")
+  return buildSessionCookieHeaders({
+    cookieName: STUDENT_SESSION_COOKIE_NAME,
+    sessionId,
+    maxAgeSeconds,
+    path: STUDENT_SESSION_COOKIE_PATH,
+    sameSite: STUDENT_SESSION_COOKIE_SAME_SITE,
+    secure: STUDENT_SESSION_COOKIE_SECURE,
+    domain: PORTAL_SESSION_COOKIE_DOMAIN,
+  })
 }
 
 function clearStudentSessionCookie(response) {
@@ -2994,6 +2974,17 @@ function uiSettingsMetaFromPayload(payload = {}) {
   }
 }
 
+function clientSafeSisConfig(snapshot = {}) {
+  const runtime = snapshot?.runtime && typeof snapshot.runtime === "object" ? snapshot.runtime : {}
+  const clientRuntime = { ...runtime }
+  delete clientRuntime.databaseUrl
+  delete clientRuntime.redisUrl
+  return {
+    runtime: clientRuntime,
+    newsReports: snapshot?.newsReports && typeof snapshot.newsReports === "object" ? snapshot.newsReports : {},
+  }
+}
+
 function readPersistedUiSettings() {
   const snapshot = getSisConfigSnapshotSync()
   const configSchoolSetup = snapshot?.uiSettings?.schoolSetup && typeof snapshot.uiSettings.schoolSetup === "object" ?
@@ -3006,10 +2997,7 @@ function readPersistedUiSettings() {
           schoolSetup: configSchoolSetup || snapshot.uiSettings.schoolSetup || null,
         }
       : null,
-    sisConfig: {
-      runtime: snapshot?.runtime || {},
-      newsReports: snapshot?.newsReports || {},
-    },
+    sisConfig: clientSafeSisConfig(snapshot),
     updatedAt: normalizeText(snapshot?.updatedAt),
     updatedBy: normalizeText(snapshot?.updatedBy),
     filePath: snapshot?.filePath || ADMIN_UI_SETTINGS_FILE_PATH,
@@ -3072,10 +3060,16 @@ async function writePersistedUiSettings(payload = {}, updatedByUsername = "") {
     }
   }
   const uiSettings = attachCourseWeekCalendarToSchoolSetup(normalizedUiSettings)
-  const runtimeSource =
+  const submittedRuntime =
     candidate?.sisConfig?.runtime && typeof candidate.sisConfig.runtime === "object" ?
       candidate.sisConfig.runtime :
       candidate?.runtime && typeof candidate.runtime === "object" ? candidate.runtime : {}
+  const serverRuntime = getSisConfigSnapshotSync()?.runtime || {}
+  const runtimeSource = {
+    ...submittedRuntime,
+    databaseUrl: normalizeText(serverRuntime.databaseUrl),
+    redisUrl: normalizeText(serverRuntime.redisUrl),
+  }
   const newsReportsSource =
     candidate?.sisConfig?.newsReports && typeof candidate.sisConfig.newsReports === "object" ?
       candidate.sisConfig.newsReports :
@@ -3092,10 +3086,7 @@ async function writePersistedUiSettings(payload = {}, updatedByUsername = "") {
 
   return {
     uiSettings: persisted.uiSettings,
-    sisConfig: {
-      runtime: persisted.runtime,
-      newsReports: persisted.newsReports,
-    },
+    sisConfig: clientSafeSisConfig(persisted),
     updatedAt: persisted.updatedAt,
     updatedBy: persisted.updatedBy || "",
     filePath: persisted.filePath || ADMIN_UI_SETTINGS_FILE_PATH,
@@ -6887,7 +6878,7 @@ async function handleApiRequest(request, response, pathname, url) {
       sendJson(response, 200, { ok: true, ...(await getPortalPreferences("admin", principalId)) })
       return true
     }
-    if (method === "PUT" || method === "POST") {
+    if (method === "POST") {
       const payload = await parseBody(request)
       const result = await savePortalPreferencesWithPrivacyAlert("admin", principalId, payload?.preferences || payload, {
         migrationVersion: payload?.migrationVersion,
@@ -9201,7 +9192,7 @@ async function handleParentApiRequest(request, response, pathname, url) {
       sendJson(response, 200, { ok: true, ...(await getPortalPreferences("parent", principalId)) })
       return true
     }
-    if (method === "PUT" || method === "POST") {
+    if (method === "POST") {
       const payload = await parseBody(request)
       const result = await savePortalPreferencesWithPrivacyAlert("parent", principalId, payload?.preferences || payload, {
         migrationVersion: payload?.migrationVersion,
@@ -9502,7 +9493,7 @@ async function handleStudentApiRequest(request, response, pathname, url) {
       sendJson(response, 200, { ok: true, ...(await getPortalPreferences("student", principalId)) })
       return true
     }
-    if (method === "PUT" || method === "POST") {
+    if (method === "POST") {
       const payload = await parseBody(request)
       const result = await savePortalPreferencesWithPrivacyAlert("student", principalId, payload?.preferences || payload, {
         migrationVersion: payload?.migrationVersion,

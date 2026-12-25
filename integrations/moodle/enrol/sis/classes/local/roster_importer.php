@@ -21,7 +21,7 @@ class roster_importer {
     private const NATIVE_HEADERS = [
         'username', 'firstname', 'lastname', 'email', 'password', 'auth', 'idnumber', 'institution', 'department',
         'city', 'country', 'timezone', 'lang', 'mailformat', 'maildisplay', 'maildigest', 'htmleditor', 'autosubscribe',
-        'emailstop', 'interests', 'theme', 'icq', 'msn', 'aim', 'yahoo', 'phone1', 'phone2', 'address', 'url',
+        'emailstop', 'interests', 'theme', 'phone1', 'phone2', 'address',
         'description', 'descriptionformat', 'oldusername', 'deleted', 'suspended', 'alternatename', 'lastnamephonetic',
         'firstnamephonetic', 'middlename',
     ];
@@ -260,6 +260,7 @@ class roster_importer {
 
     private function import_native_users(array $rows): array {
         global $CFG;
+        require_once($CFG->libdir . '/csvlib.class.php');
         require_once($CFG->dirroot . '/' . $CFG->admin . '/tool/uploaduser/locallib.php');
         $instanceid = \csv_import_reader::get_new_iid('enrol_sis_roster');
         $reader = new \csv_import_reader($instanceid, 'enrol_sis_roster');
@@ -372,6 +373,46 @@ class roster_importer {
         return $links;
     }
 
+    /** Record bounded exception metadata without logging roster values or exception messages. */
+    private function record_apply_failure(array &$diagnostics, string $phase, \Throwable $error): string {
+        $chain = [];
+        $current = $error;
+        for ($depth = 0; $current !== null && $depth < 5; $depth++, $current = $current->getPrevious()) {
+            $entry = [
+                'class' => get_class($current),
+                'file' => basename($current->getFile()),
+                'line' => (int)$current->getLine(),
+            ];
+            if ($current instanceof \moodle_exception) {
+                $entry['errorcode'] = substr(clean_param($current->errorcode, PARAM_ALPHANUMEXT), 0, 80);
+            }
+            $chain[] = $entry;
+        }
+        $signaturedata = ['phase' => $phase, 'chain' => $chain];
+        $signature = hash('sha256', json_encode($signaturedata, JSON_UNESCAPED_SLASHES));
+        if (!isset($diagnostics[$signature])) {
+            $diagnostics[$signature] = $signaturedata + ['count' => 0];
+        }
+        $diagnostics[$signature]['count']++;
+        if ($error instanceof \moodle_exception) {
+            $code = substr(clean_param($error->errorcode, PARAM_ALPHANUMEXT), 0, 80);
+            return $code !== '' ? $code : 'apply_failed';
+        }
+        return 'apply_failed';
+    }
+
+    /** Emit aggregate technical metadata only; never include student identifiers or exception messages. */
+    private function log_apply_diagnostics(string $importid, array $diagnostics): void {
+        foreach ($diagnostics as $diagnostic) {
+            error_log('[enrol_sis roster import] ' . json_encode([
+                'import' => $importid,
+                'failed_rows' => (int)$diagnostic['count'],
+                'phase' => $diagnostic['phase'],
+                'exceptions' => $diagnostic['chain'],
+            ], JSON_UNESCAPED_SLASHES));
+        }
+    }
+
     public function import_csv(array $rows): array {
         global $DB;
         $baseurl = rtrim((string)get_config('enrol_sis', 'sisbaseurl'), '/');
@@ -393,6 +434,7 @@ class roster_importer {
                 'pending' => 0,
                 'stats' => ['created' => 0, 'updated' => 0, 'unchanged' => 0],
                 'issues' => $issues,
+                'diagnostics' => [],
             ];
         }
         $lockfactory = \core\lock\lock_config::get_lock_factory('enrol_sis');
@@ -404,10 +446,13 @@ class roster_importer {
             $importid = bin2hex(random_bytes(6));
             $stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0];
             $links = [];
+            $diagnostics = [];
             foreach ($validrows as $row) {
                 $transaction = $DB->start_delegated_transaction();
+                $phase = 'native_user_import';
                 try {
                     $native = $this->import_native_users([$row]);
+                    $phase = 'sis_memberships';
                     $rowlinks = $this->apply_sis_memberships([$row], $secret, $importid);
                     $transaction->allow_commit();
                     foreach ($stats as $key => $count) {
@@ -417,14 +462,12 @@ class roster_importer {
                         $links[] = $link;
                     }
                 } catch (\Throwable $error) {
+                    $code = $this->record_apply_failure($diagnostics, $phase, $error);
                     try {
                         $transaction->rollback($error);
                     } catch (\Throwable $rolledback) {
                         $error = $rolledback;
                     }
-                    $code = $error instanceof \moodle_exception
-                        ? substr(clean_param($error->errorcode, PARAM_ALPHANUMEXT), 0, 80)
-                        : 'apply_failed';
                     $issues[] = [
                         'rowNumber' => (int)($row['rowNumber'] ?? 0),
                         'eaglesId' => (string)$row['eaglesId'],
@@ -432,6 +475,8 @@ class roster_importer {
                     ];
                 }
             }
+
+            $this->log_apply_diagnostics($importid, $diagnostics);
 
             $linked = 0;
             $pending = 0;
@@ -467,6 +512,7 @@ class roster_importer {
                 'pending' => $pending,
                 'stats' => $stats,
                 'issues' => $issues,
+                'diagnostics' => array_values($diagnostics),
             ];
         } finally {
             $lock->release();

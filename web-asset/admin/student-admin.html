@@ -19,7 +19,7 @@
   <script src="/web-asset/shared/portal-action-feedback.js"></script>
   <!-- globalThis.SIS_PORTAL_THEME is provided by the shared blocking theme state. -->
   <script src="/web-asset/shared/portal-navigation.js" defer></script>
-  <script src="/web-asset/shared/portal-preferences.js" defer></script>
+  <script src="/web-asset/shared/portal-preferences.js?v=20261225-post" defer></script>
   <script src="/web-asset/shared/portal-password-visibility.js" defer></script>
   <script>
     window.SIS_PORTAL_THEME?.initTheme("light")
@@ -936,10 +936,10 @@ body#top.menu-open #menuBackdrop.menu-backdrop {
       display: none !important;
     }
   </style>
-  <link rel="preload" href="/web-asset/admin/student-admin.min.css?v=sha256-046c15c2cef8919f" as="style"
+  <link rel="preload" href="/web-asset/admin/student-admin.min.css?v=sha256-60d8e9535f8c99a9" as="style"
     onload="this.onload=null;this.rel='stylesheet'">
   <noscript>
-    <link rel="stylesheet" href="/web-asset/admin/student-admin.min.css?v=sha256-046c15c2cef8919f">
+    <link rel="stylesheet" href="/web-asset/admin/student-admin.min.css?v=sha256-60d8e9535f8c99a9">
   </noscript>
 </head>
 
@@ -5171,7 +5171,7 @@ No family lookup yet.</pre>
           if (adminAppLoaded) return
           adminAppLoaded = true
           const script = document.createElement("script")
-          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-b0f652ce5e401091"
+          script.src = "/web-asset/admin/student-admin.min.js?v=sha256-87629bdd718a4de4"
           script.defer = true
           if (replaySubmit || replayClick || replayPage) {
             script.addEventListener("load", () => {

@@ -8766,23 +8766,8 @@
       }
 
       function loadSisConfigFromStorage() {
-        const stored = window.SIS_PORTAL_PREFERENCES?.get("sis.admin.sisConfig", null);
-        if (!stored) {
-          state.sisConfigMeta = null;
-          return normalizeSisConfig(DEFAULT_SIS_CONFIG);
-        }
-        try {
-          const parsed = typeof stored === "string" ? JSON.parse(stored) : stored;
-          state.sisConfigMeta = parsed && typeof parsed === "object" ? parsed.meta || null : null;
-          return normalizeSisConfig({
-            ...DEFAULT_SIS_CONFIG,
-            ...(parsed && typeof parsed === "object" ? parsed : {}),
-          });
-        } catch (error) {
-          void error;
-          state.sisConfigMeta = null;
-          return normalizeSisConfig(DEFAULT_SIS_CONFIG);
-        }
+        state.sisConfigMeta = null;
+        return normalizeSisConfig(DEFAULT_SIS_CONFIG);
       }
 
       function persistUiSettings(settings, metaOverride = null) {
@@ -8806,7 +8791,6 @@
         });
         state.sisConfig = normalized;
         state.sisConfigMeta = metaOverride && typeof metaOverride === "object" ? metaOverride : null;
-        void window.SIS_PORTAL_PREFERENCES?.save("sis.admin.sisConfig", { ...normalized, meta: state.sisConfigMeta });
         return normalized;
       }
 
@@ -19657,7 +19641,7 @@
         const text = normalizeText(message);
         if (input) {
           input.classList.toggle("profile-family-email-conflict", Boolean(text));
-          input.setAttribute("aria-invalid", text ? "true" : "false");
+          input.removeAttribute("aria-invalid");
           if (text) input.setAttribute("aria-describedby", "parentEmailFamilyWarning");
           else input.removeAttribute("aria-describedby");
         }
@@ -19667,16 +19651,16 @@
         }
       }
 
-      function validateParentEmailFamilySelection() {
+      function updateParentEmailFamilyWarning() {
         const email = normalizeLower(document.getElementById("f_motherEmail")?.value);
         if (!email) {
           setParentEmailFamilyWarning("");
-          return true;
+          return;
         }
         const owners = state.familyOptions.filter((entry) => entry.parentEmail === email);
         if (!owners.length) {
           setParentEmailFamilyWarning("");
-          return true;
+          return;
         }
         const selected = document.getElementById("familyIdExisting")?.selectedOptions?.[0];
         const selectedFamilyId = normalizeText(selected?.dataset.familyId);
@@ -19686,13 +19670,12 @@
         );
         if (validOwner) {
           setParentEmailFamilyWarning("");
-          return true;
+          return;
         }
         const ownerLabels = owners.map((owner) => `${owner.familyId} - ${owner.parentId}`).join(", ");
         setParentEmailFamilyWarning(
-          `Flagged email: ${email} belongs to ${ownerLabels}. Verbally verify the familial relationship, then choose that exact existing family before saving.`,
+          `Warning: ${email} is already associated with ${ownerLabels}. Saving will continue with the current family selection.`,
         );
-        return false;
       }
 
       function wireProfileIdentityGuards() {
@@ -19705,8 +19688,8 @@
         });
         parentEmailInput?.addEventListener("input", () => setParentEmailFamilyWarning(""));
         parentEmailInput?.addEventListener("blur", () => {
-          if (state.familyOptionsLoaded) validateParentEmailFamilySelection();
-          else loadFamilyIds().then(validateParentEmailFamilySelection).catch(handleError);
+          if (state.familyOptionsLoaded) updateParentEmailFamilyWarning();
+          else loadFamilyIds().then(updateParentEmailFamilyWarning).catch(handleError);
         });
         syncNewStudentParentsId();
       }
@@ -19917,7 +19900,7 @@
             const parentEmailInput = document.getElementById("f_motherEmail");
             const parentEmail = normalizeText(selected?.dataset.parentEmail);
             if (parentEmailInput && parentEmail) parentEmailInput.value = parentEmail;
-            validateParentEmailFamilySelection();
+            updateParentEmailFamilyWarning();
           });
           labelEl.htmlFor = controlId;
           wrapper.appendChild(labelEl);
@@ -19952,7 +19935,7 @@
           warning.id = "parentEmailFamilyWarning";
           warning.className = "profile-family-email-warning";
           warning.hidden = true;
-          warning.setAttribute("role", "alert");
+          warning.setAttribute("role", "status");
           wrapper.appendChild(warning);
           const previousInvitationCheckbox = document.getElementById("sendParentCompletionEmail");
           const inviteLabel = document.createElement("label");
@@ -20535,9 +20518,7 @@
 
       function collectStudentPayload() {
         syncNewStudentParentsId();
-        if (!validateParentEmailFamilySelection()) {
-          throw new Error("Select the verified family that owns the flagged parent email before saving.");
-        }
+        updateParentEmailFamilyWarning();
         const baseProfile =
           (
             state.currentStudent?.profile &&

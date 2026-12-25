@@ -8,6 +8,7 @@
 
   const VERSION = 1
   const LOCAL_ONLY_KEYS = new Set(["sis-theme", "sis-theme-admin", "sis-theme-parent", "sis-theme-student"])
+  const SERVER_ONLY_KEYS = new Set(["sis.admin.sisConfig"])
   const memory = Object.create(null)
   let loaded = false
   let loadPromise = null
@@ -36,6 +37,19 @@
 
   function safeObject(value) {
     return value && typeof value === "object" && !Array.isArray(value) ? value : {}
+  }
+
+  function removeServerOnlyPreference() {
+    delete memory["sis.admin.sisConfig"]
+    for (const storage of [window.localStorage, window.sessionStorage]) {
+      try { storage.removeItem("sis.admin.sisConfig") } catch (error) { void error }
+    }
+  }
+
+  function safePreferences(value) {
+    const preferences = { ...safeObject(value) }
+    for (const key of SERVER_ONLY_KEYS) delete preferences[key]
+    return preferences
   }
 
   function validConsentPreference(value) {
@@ -95,7 +109,7 @@
         const response = await fetch(path, { credentials: "include", headers: { Accept: "application/json" } })
         if (response.ok) {
           const payload = await response.json()
-          Object.assign(memory, safeObject(payload?.preferences))
+          Object.assign(memory, safePreferences(payload?.preferences))
           syncConsentPreference()
         }
       } catch (error) {
@@ -114,6 +128,8 @@
   }
 
   async function save(key, value, options = {}) {
+    removeServerOnlyPreference()
+    if (SERVER_ONLY_KEYS.has(key)) return false
     memory[key] = value
     if (key === "sis-theme" && (value === "dark" || value === "light")) {
       try { window.localStorage.setItem(key, value) } catch (error) { void error }
@@ -123,7 +139,7 @@
     if (!path || !isAuthenticated()) return false
     try {
       const response = await fetch(path, {
-        method: "PUT",
+        method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -140,6 +156,7 @@
   }
 
   async function migrate() {
+    removeServerOnlyPreference()
     await load({ forceAuthenticated: true })
     const imported = {}
     for (const key of legacyKeys()) {
@@ -148,7 +165,7 @@
       if (raw === null) continue
       let value = raw
       try { value = JSON.parse(raw) } catch (error) { void error }
-      if (!Object.prototype.hasOwnProperty.call(memory, key)) {
+      if (!SERVER_ONLY_KEYS.has(key) && !Object.prototype.hasOwnProperty.call(memory, key)) {
         memory[key] = value
         imported[key] = value
       }
@@ -156,7 +173,7 @@
     if (Object.keys(imported).length && endpoint()) {
       try {
         const response = await fetch(endpoint(), {
-          method: "PUT",
+          method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({ preferences: imported, migrationVersion: VERSION }),

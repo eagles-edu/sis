@@ -678,12 +678,12 @@ grid-template-areas:
   }
       .profile-field input.profile-family-email-conflict,
       .profile-field input.profile-family-email-conflict:focus {
-        border-color: #c62828;
-        box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.2);
-        outline-color: #c62828;
+        border-color: var(--warning-border);
+        box-shadow: 0 0 0 2px var(--warning-bg);
+        outline-color: var(--warning-border);
   }
       .profile-family-email-warning {
-        color: #b71c1c;
+        color: var(--warning-color);
         font-size: 13px;
         font-weight: 700;
         line-height: 1.4;

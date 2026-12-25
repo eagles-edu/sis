@@ -64,6 +64,35 @@ $showRowIssues = static function (array $issues): void {
     echo $OUTPUT->notification(count($issues) . ' row issue(s) found. Other valid student rows can continue.', 'notifywarning');
     echo html_writer::table($table);
 };
+$showApplyDiagnostics = static function (array $diagnostics): void {
+    global $OUTPUT;
+    if (!$diagnostics) {
+        return;
+    }
+    $table = new html_table();
+    $table->head = ['Phase', 'Failed rows', 'Technical detail'];
+    $table->data = [];
+    foreach ($diagnostics as $diagnostic) {
+        $details = [];
+        foreach (($diagnostic['chain'] ?? []) as $exception) {
+            $detail = s((string)($exception['class'] ?? 'Throwable'));
+            if (!empty($exception['errorcode'])) {
+                $detail .= ' [' . s((string)$exception['errorcode']) . ']';
+            }
+            if (!empty($exception['file'])) {
+                $detail .= ' at ' . s((string)$exception['file']) . ':' . (int)($exception['line'] ?? 0);
+            }
+            $details[] = $detail;
+        }
+        $table->data[] = [
+            s((string)($diagnostic['phase'] ?? 'apply')),
+            (int)($diagnostic['count'] ?? 0),
+            implode(html_writer::empty_tag('br'), $details),
+        ];
+    }
+    echo $OUTPUT->notification('Safe importer diagnostics (technical details only):', 'notifywarning');
+    echo html_writer::table($table);
+};
 
 if (!$draftvalid && is_array($draft)) {
     $deleteDraft($draft);
@@ -122,6 +151,7 @@ if ($data && $confirmmode) {
         }
         echo html_writer::tag('p', s('Imported: ' . (int)$result['count'] . ' | Skipped: ' . (int)$result['skipped']));
         $showRowIssues($result['issues'] ?? []);
+        $showApplyDiagnostics($result['diagnostics'] ?? []);
         if (!empty($result['pending'])) {
             echo $OUTPUT->notification(get_string('sislinkfailed', 'enrol_sis'), 'notifyproblem');
         }
