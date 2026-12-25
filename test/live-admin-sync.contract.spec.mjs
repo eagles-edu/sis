@@ -64,7 +64,8 @@ test("live admin sync wrapper is pinned to the live admin host and refreshes Pri
   assert.match(liveScript, /check-only/)
   assert.match(liveScript, /full\|public\|restart-only\|boot-prep\|backup-only\|check-only/)
   assert.match(liveScript, /full/)
-  assert.match(liveScript, /https:\/\/admin\.eagles\.edu\.vn\/\|200\|Cổng Thông Tin Sinh Viên\|/)
+  assert.match(liveScript, /https:\/\/admin\.eagles\.edu\.vn\/\|403\|\|/)
+  assert.match(liveScript, /https:\/\/admin\.eagles\.edu\.vn\/admin\|403\|\|/)
   assert.match(liveScript, /maintenance\.svg/)
   assert.match(liveScript, /web-asset\/images\/caret-down\.svg\|web-asset\/images\/caret-down\.svg/)
   assert.match(testScript, /web-asset\/images\/caret-down\.svg\|web-asset\/images\/caret-down\.svg/)
@@ -149,6 +150,19 @@ test("test and live route contracts preserve the canonical parent path and legac
   assert.deepEqual(parentLegacyRoute, { path: "/parent/portal", status: 308, location: "/parent" })
   assert.match(liveScript, /https:\/\/admin\.eagles\.edu\.vn\/parent\|200\|dành cho phụ huynh\|/)
   assert.match(liveScript, /https:\/\/admin\.eagles\.edu\.vn\/parent\/portal\|308\|\|\/parent/)
+})
+
+test("live sync verifies the origin IP gate and compresses a public portal route", () => {
+  assert.match(liveScript, /outside the admin trusted-IP list/)
+  assert.match(liveScript, /https:\/\/admin\.eagles\.edu\.vn\/parent\|200\|dành cho phụ huynh\|/)
+  assert.match(liveScript, /ADMIN_URL="\$\{LIVE_ORIGIN\}\/parent" tools\/precompress-web-assets\.sh admin/)
+})
+
+test("public live sync reinstalls runtime dependencies and generates Prisma without migrations", () => {
+  assert.match(liveScript, /refresh_runtime_prisma_client_without_migrations\(\)/)
+  assert.match(liveScript, /elif \[\[ "\$\{MODE\}" == "public" \]\]; then\s+refresh_runtime_prisma_client_without_migrations/s)
+  assert.match(liveScript, /refreshing Prisma client without applying migrations/)
+  assert.doesNotMatch(liveScript.match(/refresh_runtime_prisma_client_without_migrations\(\) \{([\s\S]*?)\n\}/u)?.[1] || "", /db:migrate:deploy/u)
 })
 
 test("test and live sync wrappers share the same strict whitelist sources except test-only assets", () => {

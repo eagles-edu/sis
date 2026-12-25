@@ -373,9 +373,11 @@ LIVE_PUBLIC_WEBFILE_MAP=(
 )
 
 LIVE_ROUTE_MATRIX=(
-  "https://admin.eagles.edu.vn/|200|Cổng Thông Tin Sinh Viên|"
-  "https://admin.eagles.edu.vn/admin|200|Administration Login|"
-  "https://admin.eagles.edu.vn/admin/enrollment|200|The Eagles Club Student Enrollment|"
+  # The sync runner is on the origin host, outside the admin trusted-IP list.
+  # Verify that its admin requests are denied while public parent/student routes work.
+  "https://admin.eagles.edu.vn/|403||"
+  "https://admin.eagles.edu.vn/admin|403||"
+  "https://admin.eagles.edu.vn/admin/enrollment|403||"
   "https://admin.eagles.edu.vn/parent|200|dành cho phụ huynh|"
   "https://admin.eagles.edu.vn/student|200|Student Portal|"
   "https://admin.eagles.edu.vn/admin/students|308||/admin"
@@ -1258,6 +1260,12 @@ refresh_runtime_prisma_client() {
   (cd "${LIVE_ROOT}" && env SIS_ENV_FILE=.env DOTENV_CONFIG_PATH=.env NODE_ENV=production npm run db:generate && env SIS_ENV_FILE=.env DOTENV_CONFIG_PATH=.env NODE_ENV=production npm run db:migrate:deploy)
 }
 
+refresh_runtime_prisma_client_without_migrations() {
+  ensure_live_dependencies
+  log "refreshing Prisma client without applying migrations in ${LIVE_ROOT}"
+  (cd "${LIVE_ROOT}" && env SIS_ENV_FILE=.env DOTENV_CONFIG_PATH=.env NODE_ENV=production npm run db:generate)
+}
+
 should_refresh_prisma() {
   [[ "${MODE}" == "full" || "${MODE}" == "restart-only" || "${MODE}" == "boot-prep" ]]
 }
@@ -1381,7 +1389,7 @@ verify_live_routes() {
 
 precompress_live_assets() {
   log "precompressing and verifying live admin mirror"
-  (cd "${REPO_ROOT}" && tools/precompress-web-assets.sh admin)
+  (cd "${REPO_ROOT}" && ADMIN_URL="${LIVE_ORIGIN}/parent" tools/precompress-web-assets.sh admin)
 }
 
 verify_lighthouse_performance() {
@@ -1422,6 +1430,8 @@ run_apply() {
   pin_live_env_contract
   if should_refresh_prisma; then
     refresh_runtime_prisma_client
+  elif [[ "${MODE}" == "public" ]]; then
+    refresh_runtime_prisma_client_without_migrations
   else
     log "skip Prisma refresh for mode=${MODE}"
   fi
