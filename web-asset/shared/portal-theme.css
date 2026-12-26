@@ -3569,10 +3569,13 @@ body.parent-portal-page .identity-mail-bar {
   }
 }
 body:is(.student-portal-page, .parent-portal-page) .portal-overview-namebar .identity-mail-bar {
+  box-sizing: border-box;
   display: flex;
   flex: 0 0 auto;
   flex-wrap: nowrap;
   justify-content: flex-end;
+  max-inline-size: 100%;
+  min-inline-size: 0;
 }
 @media (max-width: 380px) {
   body:is(.student-portal-page, .parent-portal-page) .portal-overview-namebar .identity-mail-bar {
@@ -3589,11 +3592,15 @@ body:is(.student-portal-page, .parent-portal-page) .portal-overview-namebar .ide
   }
 }
 .portal-button.portal-button-mail {
+  box-sizing: border-box;
   height: 36px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   min-height: 36px;
-  min-width: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   padding-block: 6px;
-  width: auto;
+  white-space: normal;
 }
 body.student-portal-page .detail-list,
 body.parent-portal-page .detail-list {

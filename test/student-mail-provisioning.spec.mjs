@@ -186,8 +186,9 @@ test("student EagleMail button opens a separate tab through the authenticated SI
   assert.match(studentJs, /window\.open\(mailButton\.dataset\.launchHref, "_blank", "noopener,noreferrer"\)/u)
   const sharedTheme = fs.readFileSync(path.resolve("web-asset/shared/portal-theme.css"), "utf8")
   assert.match(sharedTheme, /\.portal-button\.portal-button-mail\s*\{[^}]*height:\s*36px;[^}]*min-height:\s*36px;/u)
+  assert.match(sharedTheme, /\.portal-button\.portal-button-mail\s*\{[^}]*inline-size:\s*fit-content;[^}]*max-inline-size:\s*100%;[^}]*overflow-wrap:\s*anywhere;[^}]*white-space:\s*normal;/u)
   assert.match(sharedTheme, /\.portal-overview-namebar\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*justify-content:\s*space-between;/u)
-  assert.match(sharedTheme, /\.portal-overview-namebar \.identity-mail-bar\s*\{[^}]*flex:\s*0 0 auto;[^}]*flex-wrap:\s*nowrap;/u)
+  assert.match(sharedTheme, /\.portal-overview-namebar \.identity-mail-bar\s*\{[^}]*flex:\s*0 0 auto;[^}]*flex-wrap:\s*nowrap;[^}]*max-inline-size:\s*100%;/u)
   assert.match(sharedTheme, /@media \(max-width:\s*380px\)\s*\{\s*body:is\(\.student-portal-page, \.parent-portal-page\) \.portal-overview-namebar \.identity-mail-bar\s*\{[^}]*display:\s*grid;[^}]*flex:\s*1 1 100%;/u)
 })
 

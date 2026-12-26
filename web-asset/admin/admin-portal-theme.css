@@ -2617,11 +2617,15 @@ html[data-theme="dark"] body.admin-portal-page .system-health-loading-pulse {
   color: var(--portal-dark-theme-toggle-ink);
 }
 .portal-button.portal-button-mail {
+  box-sizing: border-box;
   height: 36px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   min-height: 36px;
-  min-width: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   padding-block: 6px;
-  width: auto;
+  white-space: normal;
 }
 body.admin-portal-page .chip {
   --chip-height: 30px;
