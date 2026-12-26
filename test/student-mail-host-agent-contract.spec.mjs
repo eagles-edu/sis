@@ -221,6 +221,8 @@ test("mail Nginx keeps the auth endpoint internal and overwrites browser identit
   assert.match(vhost, /proxy_set_header Remote-User \$mail_remote_user;/u)
   assert.doesNotMatch(vhost, /listen\s+8090\b/u)
   assert.match(apiLocation, /location \^~ \/api\/student-mail\//u)
+  assert.match(apiLocation, /location \^~ \/api\/student-mail\/provisioning\/\s*\{\s*allow 103\.56\.163\.145\/32;\s*deny all;/u)
+  assert.match(apiLocation, /location = \/api\/student-mail\/sso\/redeem\s*\{\s*allow all;/u)
   assert.match(apiLocation, /proxy_pass http:\/\/sis_api_upstream;/u)
   assert.match(apiLocation, /sis-api-proxy-common\.conf/u)
 })
