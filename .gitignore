@@ -76,6 +76,9 @@ docs/mapping/out/*
 nginx
 !config/nginx/
 config/nginx/*
+!config/nginx/public-portal-country-filter.map.conf
+!config/nginx/public-portal-country-filter.server.conf
+!config/nginx/public-portal-http-redirects.location.conf
 !config/nginx/test-moodle-provisioning.location.conf
 !deploy/nginx/
 deploy/nginx/*

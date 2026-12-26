@@ -118,6 +118,10 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/admin/students/{studentRefId}/reports/generate` | Yes | admin only | Yes | `generateParentClassReportFromGrades` |
 | DELETE | `/api/admin/students/{studentRefId}/reports/{reportId}` | Yes | admin only | Yes | `deleteParentClassReport` |
 
+## Global Parent and Student Access
+
+The admin and test mirror Nginx vhosts keep the country filter for all requests except the public parent and student portal surfaces. The narrow exceptions cover `/parent`, `/student`, `/api/parent/*`, `/api/student/*`, and shared `/web-asset/*` or `/favicon.ico` requests whose same-origin referrer is a parent or student page. Parent and student API authentication and record-scope checks remain in the SIS application. Admin routes, Moodle provisioning, intake submission, and other site paths continue to use the country filter.
+
 ## Parent Portal API Routes
 
 | Method | Path | Auth Required | Role Gate | Handler |
