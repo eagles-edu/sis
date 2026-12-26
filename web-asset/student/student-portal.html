@@ -259,7 +259,14 @@
                       title="Đăng xuất khỏi cổng học sinh">Log Out</button>
                   </div>
                 </div>
-                <p id="studentIdentity" class="hint">Loading student metrics...</p>
+                <div class="identity-name-bar">
+                  <p id="studentIdentity" class="hint">Loading student metrics...</p>
+                  <div class="identity-mail-bar">
+                    <strong>EagleMail</strong><span aria-hidden="true">|</span>
+                    <button id="studentMailButton" class="portal-button portal-button-primary portal-button-mail"
+                      type="button" disabled>Checking...</button>
+                  </div>
+                </div>
                 <div class="identity-list">
                   <div class="identity-item portal-theme-card">
                     <span class="identity-label">Eagles ID</span>
@@ -272,11 +279,6 @@
                   <div class="identity-item portal-theme-card">
                     <span class="identity-label">Họ và tên</span>
                     <span id="studentNameValue" class="identity-value">-</span>
-                    <div class="identity-mail-bar">
-                      <strong>EagleMail</strong><span aria-hidden="true">|</span>
-                      <button id="studentMailButton" class="portal-button portal-button-primary portal-button-mail"
-                        type="button" disabled>Checking...</button>
-                    </div>
                   </div>
                   <div class="identity-item portal-theme-card">
                     <span class="identity-label">Lớp hiện tại</span>

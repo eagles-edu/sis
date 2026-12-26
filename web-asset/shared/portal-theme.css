@@ -3525,6 +3525,22 @@ body.parent-portal-page .identity-item {
   min-height: 70px;
   padding: 10px;
 }
+body.student-portal-page .identity-name-bar,
+body.parent-portal-page .identity-name-bar {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--portal-content-gap);
+  justify-content: space-between;
+  min-width: 0;
+  padding: 10px 12px;
+}
+body.student-portal-page .identity-name-bar > #studentIdentity,
+body.parent-portal-page .identity-name-bar > #studentIdentity {
+  flex: 1 1 220px;
+  min-width: 0;
+}
 body.student-portal-page .identity-mail-bar,
 body.parent-portal-page .identity-mail-bar {
   align-items: center;
@@ -3532,8 +3548,25 @@ body.parent-portal-page .identity-mail-bar {
   flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
-  margin-top: 4px;
   min-width: 0;
+}
+@media (max-width: 640px) {
+  body.student-portal-page .identity-name-bar,
+  body.parent-portal-page .identity-name-bar {
+    min-height: 92px;
+  }
+  body.student-portal-page .identity-mail-bar,
+  body.parent-portal-page .identity-mail-bar {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    justify-content: start;
+    row-gap: 6px;
+  }
+  body.student-portal-page .identity-mail-bar > .portal-button-mail,
+  body.parent-portal-page .identity-mail-bar > .portal-button-mail {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 .portal-button.portal-button-mail {
   height: 36px;
