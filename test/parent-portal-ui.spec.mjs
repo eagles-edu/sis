@@ -401,7 +401,7 @@ test("parent portal initial auth paints the dashboard without probing /me", asyn
   assert.equal(mailButton?.dataset.launchHref, "/api/parent/children/vi001/mail/launch")
   assert.equal(mailButton?.disabled, false)
   assert.equal(mailButton?.textContent, "vi001@eagles.vn")
-  assert.equal(mailButton?.closest(".identity-name-bar")?.querySelector("strong")?.textContent, "EagleMail")
+  assert.equal(mailButton?.closest(".portal-overview-namebar")?.querySelector("strong")?.textContent, "EagleMail")
   assert.equal(mailButton?.closest(".identity-item"), null)
 
   dom.window.close()

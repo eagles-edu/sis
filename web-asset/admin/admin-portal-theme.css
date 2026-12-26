@@ -2988,6 +2988,24 @@ html[data-theme="dark"] body.admin-portal-page .wrap .panel {
   background: var(--portal-neutral-panel-dark);
   border-color: var(--portal-dark-border);
 }
+.portal-overview-namebar {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--portal-content-gap);
+  justify-content: space-between;
+  min-width: 0;
+  width: 100%;
+}
+.portal-overview-namebar > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.portal-overview-namebar .identity-mail-bar {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
 body.student-portal-page select,
 body.parent-portal-page select,
 body.admin-portal-page select {

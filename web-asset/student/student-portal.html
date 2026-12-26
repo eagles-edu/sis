@@ -243,7 +243,15 @@
         <section id="studentHomeCard" class="content" data-surface-role="content">
           <div class="portal-grid">
             <div id="studentHomeGrid" class="portal-col">
-              <div id="studentOverviewSummary" class="panel" data-surface-role="panel">Loading student dashboard...
+              <div id="studentOverviewSummary" class="panel" data-surface-role="panel">
+                <span class="portal-overview-namebar">
+                  <span id="studentOverviewName">Loading student dashboard...</span>
+                  <span class="identity-mail-bar">
+                    <strong>EagleMail</strong><span aria-hidden="true">|</span>
+                    <button id="studentMailButton" class="portal-button portal-button-primary portal-button-mail"
+                      type="button" disabled>Checking...</button>
+                  </span>
+                </span>
               </div>
 
               <section id="identityPanel" class="panel" data-surface-role="panel">
@@ -261,11 +269,6 @@
                 </div>
                 <div class="identity-name-bar">
                   <p id="studentIdentity" class="hint">Loading student metrics...</p>
-                  <div class="identity-mail-bar">
-                    <strong>EagleMail</strong><span aria-hidden="true">|</span>
-                    <button id="studentMailButton" class="portal-button portal-button-primary portal-button-mail"
-                      type="button" disabled>Checking...</button>
-                  </div>
                 </div>
                 <div class="identity-list">
                   <div class="identity-item portal-theme-card">

@@ -3244,7 +3244,7 @@
         const root = field("dashboardMetrics");
         const identity = field("studentIdentity");
         const snapshotBadge = field("snapshotBadge");
-        const overview = field("studentOverviewSummary");
+        const overview = field("studentOverviewName");
         if (!root || !identity) return;
         const child = state.dashboard?.child || null;
         const news = state.dashboard?.newsReports || {};

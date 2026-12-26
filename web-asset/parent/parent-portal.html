@@ -251,7 +251,14 @@
         <div class="portal-grid">
           <div class="portal-col">
             <h2 id="parentOverviewSummary" class="panel parent-overview-title-head" data-surface-role="panel">
-              Đang tải bảng điều khiển học sinh...
+              <span class="portal-overview-namebar">
+                <span id="parentOverviewName">Đang tải bảng điều khiển học sinh...</span>
+                <span class="identity-mail-bar">
+                  <strong>EagleMail</strong><span aria-hidden="true">|</span>
+                  <button id="parentStudentMailButton" class="portal-button portal-button-primary portal-button-mail"
+                    type="button" disabled>Đang kiểm tra...</button>
+                </span>
+              </span>
             </h2>
 
             <section class="panel" id="identityPanel" data-surface-role="panel">
@@ -285,11 +292,6 @@
                 <p id="studentIdentity" class="hint">
                   Đang tải thông tin học sinh...
                 </p>
-                <div class="identity-mail-bar">
-                  <strong>EagleMail</strong><span aria-hidden="true">|</span>
-                  <button id="parentStudentMailButton" class="portal-button portal-button-primary portal-button-mail"
-                    type="button" disabled>Đang kiểm tra...</button>
-                </div>
               </div>
               <div class="identity-list">
                 <div class="identity-item portal-theme-card">

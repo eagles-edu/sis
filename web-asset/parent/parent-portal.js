@@ -6324,7 +6324,7 @@ const DEFAULT_PARENT_API_PREFIX = "/api/parent"
         const root = document.getElementById("dashboardMetrics")
         const identity = document.getElementById("studentIdentity")
         const snapshotBadge = document.getElementById("snapshotBadge")
-        const overview = document.getElementById("parentOverviewSummary")
+        const overview = document.getElementById("parentOverviewName")
         const child = selectedDashboardChild()
         if (!child) {
           if (identity)

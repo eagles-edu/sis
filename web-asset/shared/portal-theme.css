@@ -3568,6 +3568,26 @@ body.parent-portal-page .identity-mail-bar {
     justify-self: start;
   }
 }
+body:is(.student-portal-page, .parent-portal-page) .portal-overview-namebar .identity-mail-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+@media (max-width: 380px) {
+  body:is(.student-portal-page, .parent-portal-page) .portal-overview-namebar .identity-mail-bar {
+    display: grid;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    grid-template-columns: max-content max-content;
+    justify-content: start;
+    row-gap: 6px;
+  }
+  body:is(.student-portal-page, .parent-portal-page) .portal-overview-namebar .identity-mail-bar > .portal-button-mail {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
 .portal-button.portal-button-mail {
   height: 36px;
   min-height: 36px;
@@ -5002,6 +5022,24 @@ body.parent-portal-page #parentOverviewSummary {
 }
 body.parent-portal-page #parentOverviewSummary {
   color: var(--portal-text);
+}
+.portal-overview-namebar {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--portal-content-gap);
+  justify-content: space-between;
+  min-width: 0;
+  width: 100%;
+}
+.portal-overview-namebar > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.portal-overview-namebar .identity-mail-bar {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 html[data-theme="dark"] body.student-portal-page #studentOverviewSummary,
 html[data-theme="dark"] body.parent-portal-page #parentOverviewSummary {
