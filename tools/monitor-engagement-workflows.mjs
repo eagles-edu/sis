@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url"
 import { getSharedPrismaClient, closeSharedPrismaClient } from "../src/infra/db/prisma-client.mjs"
 import { verifyScryptPassword } from "../src/modules/admin/users.mjs"
 import { renderKeepaliveCheckMetrics } from "../src/infra/observability/keepalive-check-metrics.mjs"
+import { getSessionCookieHeader } from "./monitor-session-cookie.mjs"
 
 const DEV_ORIGIN = "http://127.0.0.1:8788"
 const TEST_ORIGIN = "http://127.0.0.1:8786"
@@ -116,7 +117,7 @@ export function renderEngagementMetrics({
     ["sis_engagement_workflow_last_success_timestamp_seconds", "Unix timestamp of the latest successful dev engagement workflow monitor.", lastSuccessTimestamp],
     ["sis_engagement_report_api_available", "Whether the authenticated dev engagement report API returned its expected response.", reportApiSuccess ? 1 : 0],
     ["sis_parent_authentication_available", "Whether the exact configured cmmark001 dev parent account authenticated successfully.", parentAuthSuccess ? 1 : 0],
-    ["sis_parent_report_dashboard_available", "Whether the authenticated dev parent dashboard returned linked children and report archive data.", parentReportApiSuccess ? 1 : 0],
+    ["sis_parent_report_dashboard_available", "Whether the authenticated dev parent dashboard returned a valid children and report archive payload.", parentReportApiSuccess ? 1 : 0],
     ["sis_parent_linked_children", "Number of linked children returned to the authenticated dev parent monitor account.", parentChildCount],
     ["sis_parent_visible_reports", "Aggregate number of parent-visible reports returned by the authenticated dev dashboard.", parentReportCount],
     ["sis_parent_authentication_duration_seconds", "Duration of the latest dev parent login request.", parentLoginDurationSeconds],
@@ -206,7 +207,7 @@ async function checkReportApi(environment) {
       signal: controller.signal,
     })
     if (!login.ok) return false
-    const cookie = String(login.headers.get("set-cookie") || "").split(";", 1)[0]
+    const cookie = getSessionCookieHeader(login, "student_admin_sid")
     if (!cookie) return false
     const reportResponse = await fetch(`${origin}/api/admin/performance-engagement?dateFrom=2999-01-01&dateTo=2999-01-02`, {
       headers: { cookie },
@@ -280,7 +281,7 @@ export async function checkParentReportApi(environment = process.env, fetchImpl 
     if (!login.ok) {
       return { authSuccess: false, dashboardSuccess: false, childCount: 0, reportCount: 0, loginDurationSeconds, dashboardDurationSeconds }
     }
-    const cookie = String(login.headers.get("set-cookie") || "").split(";", 1)[0]
+    const cookie = getSessionCookieHeader(login, "parent_portal_sid")
     if (!cookie) {
       return { authSuccess: false, dashboardSuccess: false, childCount: 0, reportCount: 0, loginDurationSeconds, dashboardDurationSeconds }
     }
@@ -295,7 +296,7 @@ export async function checkParentReportApi(environment = process.env, fetchImpl 
     }
     const payload = await dashboardResponse.json()
     const children = Array.isArray(payload?.children) ? payload.children : []
-    const validShape = children.length > 0 && children.every((child) => Array.isArray(child?.details?.reportArchive))
+    const validShape = Array.isArray(payload?.children) && children.every((child) => Array.isArray(child?.details?.reportArchive))
     const reportCount = validShape
       ? children.reduce((total, child) => total + child.details.reportArchive.length, 0)
       : 0

@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url"
 import { closeSharedPrismaClient, getSharedPrismaClient } from "../src/infra/db/prisma-client.mjs"
 import { renderKeepaliveCheckMetrics } from "../src/infra/observability/keepalive-check-metrics.mjs"
 import { resolveKeepaliveMonitorEnvironment } from "./keepalive-monitor-environment.mjs"
+import { getSessionCookieHeader } from "./monitor-session-cookie.mjs"
 
 const METRICS_DIRECTORY = path.join(process.cwd(), "runtime-data/prometheus")
 const CHECK_TIMEOUT_MS = 10000
@@ -154,7 +155,7 @@ async function checkAdminTableApi(environment, origin) {
       signal: controller.signal,
     })
     if (!login.ok) return false
-    const cookie = text(login.headers.get("set-cookie")).split(";", 1)[0]
+    const cookie = getSessionCookieHeader(login, "student_admin_sid")
     if (!cookie) return false
     const response = await fetch(`${origin}/api/admin/students?take=1`, {
       headers: { cookie, accept: "application/json" },
@@ -184,7 +185,7 @@ async function checkAttendanceApi(environment, origin) {
       signal: controller.signal,
     })
     if (!login.ok) return { reportingAvailable: false, schoolSetupValid: false }
-    const cookie = text(login.headers.get("set-cookie")).split(";", 1)[0]
+    const cookie = getSessionCookieHeader(login, "student_admin_sid")
     if (!cookie) return { reportingAvailable: false, schoolSetupValid: false }
 
     const [settingsResponse, dashboardResponse] = await Promise.all([

@@ -250,7 +250,7 @@ test("parent workflow monitor uses only the exact cmmark001 account and checks i
     STUDENT_PARENT_PASS: "parent-password",
   }, async (url, options = {}) => {
     requests.push({ url: String(url), options })
-    if (requests.length === 1) return { ok: true, headers: { get: () => "parent-session=synthetic; Path=/; HttpOnly" } }
+    if (requests.length === 1) return { ok: true, headers: { get: () => "parent_portal_sid=synthetic; Path=/; HttpOnly" } }
     return { ok: true, json: async () => ({ children: [
       { details: { reportArchive: [{ id: "private-id" }] } },
       { details: { reportArchive: [] } },
@@ -260,7 +260,7 @@ test("parent workflow monitor uses only the exact cmmark001 account and checks i
   assert.equal(result.dashboardSuccess, true)
   assert.equal(result.childCount, 2)
   assert.equal(result.reportCount, 1)
-  assert.match(requests[1].options.headers.cookie, /^parent-session=synthetic$/u)
+  assert.match(requests[1].options.headers.cookie, /^parent_portal_sid=synthetic$/u)
   assert.doesNotMatch(JSON.stringify(result), /private-id|password|cookie/u)
 })
 
@@ -274,12 +274,35 @@ test("test parent monitor uses the test mirror origin and exact cmmark001 accoun
     STUDENT_PARENT_PASS: "synthetic-test-password",
   }, async (url, options = {}) => {
     requests.push({ url: String(url), options })
-    if (requests.length === 1) return { ok: true, headers: { get: () => "test-session=synthetic; Path=/; HttpOnly" } }
+    if (requests.length === 1) return { ok: true, headers: { get: () => "parent_portal_sid=synthetic; Path=/; HttpOnly" } }
     return { ok: true, json: async () => ({ children: [{ details: { reportArchive: [] } }] }) }
   })
   assert.equal(result.authSuccess, true)
   assert.equal(result.dashboardSuccess, true)
   assert.match(requests[0].url, /^http:\/\/127\.0\.0\.1:8786\//u)
   assert.match(requests[1].url, /^http:\/\/127\.0\.0\.1:8786\//u)
-  assert.match(requests[1].options.headers.cookie, /^test-session=synthetic$/u)
+  assert.match(requests[1].options.headers.cookie, /^parent_portal_sid=synthetic$/u)
+})
+
+test("parent dashboard availability accepts an empty child list and reports the zero child count", async () => {
+  const requests = []
+  const result = await checkParentReportApi({
+    NODE_ENV: "test",
+    SIS_ENV_FILE: ".env.test",
+    DOTENV_CONFIG_PATH: ".env.test",
+    STUDENT_PARENT_USER: "cmmark001",
+    STUDENT_PARENT_PASS: "synthetic-test-password",
+  }, async (url, options = {}) => {
+    requests.push({ url: String(url), options })
+    if (requests.length === 1) {
+      return { ok: true, headers: { get: () => "parent_portal_sid=synthetic; Path=/; HttpOnly" } }
+    }
+    return { ok: true, json: async () => ({ children: [] }) }
+  })
+
+  assert.equal(result.authSuccess, true)
+  assert.equal(result.dashboardSuccess, true)
+  assert.equal(result.childCount, 0)
+  assert.equal(result.reportCount, 0)
+  assert.match(requests[1].options.headers.cookie, /^parent_portal_sid=synthetic$/u)
 })
