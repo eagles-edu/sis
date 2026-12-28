@@ -2,10 +2,8 @@
 Description=Refresh SIS dev Student News workflow health metrics
 
 [Timer]
-OnBootSec=120s
-OnUnitActiveSec=5m
-AccuracySec=10s
-Persistent=true
+OnCalendar=*-*-* *:02/5
+AccuracySec=1s
 Unit=sis-news-monitor-dev.service
 
 [Install]

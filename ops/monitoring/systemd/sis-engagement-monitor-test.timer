@@ -2,10 +2,8 @@
 Description=Refresh SIS test engagement workflow health metrics
 
 [Timer]
-OnBootSec=60s
-OnUnitActiveSec=60s
-AccuracySec=5s
-Persistent=true
+OnCalendar=*-*-* *:*:40
+AccuracySec=1s
 Unit=sis-engagement-monitor-test.service
 
 [Install]

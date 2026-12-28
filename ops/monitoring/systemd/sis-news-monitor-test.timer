@@ -2,10 +2,8 @@
 Description=Refresh SIS test Student News health metrics every five minutes
 
 [Timer]
-OnBootSec=90s
-OnUnitActiveSec=5m
-AccuracySec=10s
-Persistent=true
+OnCalendar=*-*-* *:03/5
+AccuracySec=1s
 Unit=sis-news-monitor-test.service
 
 [Install]

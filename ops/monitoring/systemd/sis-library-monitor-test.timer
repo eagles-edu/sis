@@ -2,10 +2,8 @@
 Description=Refresh SIS test Library and Dictionary Builder health metrics every five minutes
 
 [Timer]
-OnBootSec=90s
-OnUnitActiveSec=5m
-AccuracySec=10s
-Persistent=true
+OnCalendar=*-*-* *:01/5
+AccuracySec=1s
 Unit=sis-library-monitor-test.service
 
 [Install]

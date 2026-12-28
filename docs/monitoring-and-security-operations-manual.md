@@ -161,6 +161,11 @@ The installed source timer definitions specify these cadences; `systemctl list-t
 | SIS live admin read-only edge smoke | Nightly 04:30 host local time |
 | Security country/network set refresh | Daily around 03:17 plus up to 30-minute randomized delay |
 
+The SIS dev/test engagement monitors run at second 10 and second 40 of each
+minute. The five-minute Library and Student News monitors run at minutes 00,
+01, 02, and 03 of each five-minute cycle so their browser checks do not launch
+together. `AccuracySec=1s` keeps systemd from coalescing those runs.
+
 Always inspect timer state as well as source files. A checked-in `.timer` file does not mean systemd has loaded or enabled it.
 
 ## 5. Automated SIS reports and CrowdSec reputation reporting
