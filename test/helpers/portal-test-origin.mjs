@@ -8,6 +8,7 @@ const ENVIRONMENTS = Object.freeze({
     file: ".env.test",
     localOrigin: "http://127.0.0.1:8786",
     allowedOverrides: new Set(["http://127.0.0.1:8786", "https://test.eagles.edu.vn"]),
+    authenticatedOrigin: "https://test.eagles.edu.vn",
   },
 })
 
@@ -21,7 +22,7 @@ export function resolvePortalTestOrigin({ environment = process.env, overrideNam
   }
 
   const override = overrideName ? String(environment[overrideName] || "").trim() : ""
-  if (!override) return ownedEnvironment.localOrigin
+  if (!override) return ownedEnvironment.authenticatedOrigin || ownedEnvironment.localOrigin
   let normalized
   try {
     normalized = new URL(override).origin

@@ -436,6 +436,16 @@ function pageState(page) {
   }))
 }
 
+function readSessionCookie(headers, cookieName) {
+  const setCookies = typeof headers.getSetCookie === "function"
+    ? headers.getSetCookie()
+    : String(headers.get("set-cookie") || "").split(/,(?=\s*[^=;,\s]+=)/u)
+  return setCookies
+    .map((cookie) => String(cookie).split(";")[0].trim())
+    .find((cookie) => cookie.startsWith(`${cookieName}=`) && cookie.slice(cookieName.length + 1).length > 0)
+    ?.slice(cookieName.length + 1) || ""
+}
+
 async function loginAdmin(page, origin, credentials) {
   let response = null
   let lastStatus = 0
@@ -463,15 +473,14 @@ async function loginAdmin(page, origin, credentials) {
       `admin login failed with ${lastStatus || response?.status || "unknown"}${bodyText ? `: ${bodyText}` : ""}`,
     )
   }
-  const setCookie = response.headers.get("set-cookie") || ""
-  const match = setCookie.match(/^student_admin_sid=([^;]+)/i)
-  if (!match) {
+  const sessionId = readSessionCookie(response.headers, "student_admin_sid")
+  if (!sessionId) {
     throw new Error("admin login did not return a session cookie")
   }
   await page.context().addCookies([
     {
       name: "student_admin_sid",
-      value: match[1],
+      value: sessionId,
       url: origin,
     },
   ])
@@ -496,15 +505,14 @@ async function loginStudent(page, origin, credentials) {
   if (!response.ok) {
     throw new Error(`student login failed with ${response.status}`)
   }
-  const setCookie = response.headers.get("set-cookie") || ""
-  const match = setCookie.match(/^student_portal_sid=([^;]+)/i)
-  if (!match) {
+  const sessionId = readSessionCookie(response.headers, "student_portal_sid")
+  if (!sessionId) {
     throw new Error("student login did not return a session cookie")
   }
   await page.context().addCookies([
     {
       name: "student_portal_sid",
-      value: match[1],
+      value: sessionId,
       url: origin,
     },
   ])
@@ -528,15 +536,14 @@ async function loginParent(page, origin, credentials) {
   if (!response.ok) {
     throw new Error(`parent login failed with ${response.status}`)
   }
-  const setCookie = response.headers.get("set-cookie") || ""
-  const match = setCookie.match(/^parent_portal_sid=([^;]+)/i)
-  if (!match) {
+  const sessionId = readSessionCookie(response.headers, "parent_portal_sid")
+  if (!sessionId) {
     throw new Error("parent login did not return a session cookie")
   }
   await page.context().addCookies([
     {
       name: "parent_portal_sid",
-      value: match[1],
+      value: sessionId,
       url: origin,
     },
   ])

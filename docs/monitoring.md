@@ -1,5 +1,9 @@
 # SIS Monitoring Operations
 
+## Grade tabulator coverage
+
+The live site-dependency monitor publishes read-only exercise-submission and grade-row aggregates. `LiveGradeFeedAggregateUnavailable` alerts when the aggregate query is missing or fails; these counts prove database-query availability, not that the admin tabulator rendered the rows. The separate live admin smoke remains an unauthenticated page/login-form check and does not read student records. The test-mirror nightly suite runs the signed grade-submission/retry integration against synthetic data, verifies the student-detail data source returns one grade, and runs a DOM-level tabulator regression for single-school profiles with blank school names. This is not authenticated-browser proof of the complete tabulator page. Live monitoring does not submit or change grades.
+
 ## Current pared profile
 
 The monitoring profile includes Prometheus, Alertmanager, node-exporter, blackbox-exporter, cAdvisor, Loki, Grafana Alloy, and Grafana on loopback. Process-exporter is enabled for SIS process diagnostics. PostgreSQL exporter and Redis exporter are not active. cAdvisor records Docker resource metrics; Alloy forwards only allowlisted monitoring-container logs to the seven-day local Loki store, with persistent Docker read offsets and stale-backlog filtering. Loki pauses WAL writes at 95% filesystem use; a paired dashboard shows current WAL filesystem pressure, accepted log throughput, and guard events. The 60-second dependency monitor records shared PostgreSQL and Redis container CPU and memory from `docker stats --no-stream`, plus environment-owned authenticated database and Redis probe status and latency.

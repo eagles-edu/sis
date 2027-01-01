@@ -37,7 +37,7 @@ test("shared consent state exposes both integrations and versioned persistence",
 test("student boot defers consent integrations until after the first authenticated shell paint", () => {
   const studentJs = fs.readFileSync(path.resolve(rootDir, "web-asset/student/student-portal.js"), "utf8")
   assert.match(studentHtml, /deferIntegrations: true/)
-  assert.match(studentHtml, /<script defer src="\/web-asset\/shared\/portal-preferences\.js"><\/script>/)
+  assert.match(studentHtml, /<script defer src="\/web-asset\/shared\/portal-preferences\.js(?:\?v=[^"]+)?"><\/script>/)
   assert.doesNotMatch(studentHtml, /<script[^>]+src="\/web-asset\/shared\/vocabulary-esl-editor\.js"/)
   assert.match(studentHtml, /<script defer src="\/web-asset\/student\/student-portal\.min\.js\?v=[^"]+"><\/script>/)
   assert.match(studentJs, /function scheduleStudentPrivacyConsent\(\)/)

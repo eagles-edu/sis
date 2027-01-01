@@ -41,6 +41,15 @@ async function fetchLocal(port, pathname, init = {}) {
   return fetch(`http://127.0.0.1:${port}${pathname}`, init)
 }
 
+function readSessionCookie(headers, cookieName) {
+  const setCookies = typeof headers.getSetCookie === "function"
+    ? headers.getSetCookie()
+    : String(headers.get("set-cookie") || "").split(/,(?=\s*[^=;,\s]+=)/u)
+  return setCookies
+    .map((cookie) => String(cookie).split(";")[0].trim())
+    .find((cookie) => cookie.startsWith(`${cookieName}=`) && cookie.slice(cookieName.length + 1).length > 0) || ""
+}
+
 async function assertUnauthorized(res) {
   assert.equal(res.status, 401)
   const body = await res.json()
@@ -75,7 +84,7 @@ test("establish admin/teacher/parent/student sessions", async () => {
     body: JSON.stringify({ username: "admin", password: "admin-pass-123" }),
   })
   assert.equal(adminLogin.status, 200)
-  adminSessionCookie = (adminLogin.headers.get("set-cookie") || "").split(";")[0]
+  adminSessionCookie = readSessionCookie(adminLogin.headers, "student_admin_sid")
   assert.match(adminSessionCookie, /student_admin_sid=/i)
 
   const teacherLogin = await fetchLocal(port, "/api/admin/login", {
@@ -84,7 +93,7 @@ test("establish admin/teacher/parent/student sessions", async () => {
     body: JSON.stringify({ username: "teacher", password: "teacher-pass-123" }),
   })
   assert.equal(teacherLogin.status, 200)
-  teacherSessionCookie = (teacherLogin.headers.get("set-cookie") || "").split(";")[0]
+  teacherSessionCookie = readSessionCookie(teacherLogin.headers, "student_admin_sid")
   assert.match(teacherSessionCookie, /student_admin_sid=/i)
 
   const parentLogin = await fetchLocal(port, "/api/parent/auth/login", {
@@ -93,7 +102,7 @@ test("establish admin/teacher/parent/student sessions", async () => {
     body: JSON.stringify({ parentsId: "cmvi001", password: "family-pass-123" }),
   })
   assert.equal(parentLogin.status, 200)
-  parentSessionCookie = (parentLogin.headers.get("set-cookie") || "").split(";")[0]
+  parentSessionCookie = readSessionCookie(parentLogin.headers, "parent_portal_sid")
   assert.match(parentSessionCookie, /parent_portal_sid=/i)
 
   const studentLogin = await fetchLocal(port, "/api/student/auth/login", {
@@ -102,7 +111,7 @@ test("establish admin/teacher/parent/student sessions", async () => {
     body: JSON.stringify({ eaglesId: "flyers01", password: "student-pass-123" }),
   })
   assert.equal(studentLogin.status, 200)
-  studentSessionCookie = (studentLogin.headers.get("set-cookie") || "").split(";")[0]
+  studentSessionCookie = readSessionCookie(studentLogin.headers, "student_portal_sid")
   assert.match(studentSessionCookie, /student_portal_sid=/i)
 })
 

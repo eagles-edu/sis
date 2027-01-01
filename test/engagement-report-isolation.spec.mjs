@@ -23,6 +23,19 @@ function mockTransporter() {
   }
 }
 
+function readSessionCookie(headers) {
+  const setCookies = typeof headers.getSetCookie === "function"
+    ? headers.getSetCookie()
+    : String(headers.get("set-cookie") || "").split(/,(?=\s*[^=;,\s]+=)/u)
+  return setCookies
+    .map((cookie) => String(cookie).split(";")[0].trim())
+    .filter((cookie) => {
+      const separator = cookie.indexOf("=")
+      return separator > 0 && cookie.slice(separator + 1).trim().length > 0
+    })
+    .at(-1) || ""
+}
+
 test("report engagement enforces account scope and records one acknowledgement with privacy-safe IP", { skip: !RUNTIME }, async () => {
   applyKeepaliveTestEnvironment(RUNTIME)
   const { getSharedPrismaClient, closeSharedPrismaClient } = await import(
@@ -220,7 +233,9 @@ test("report engagement enforces account scope and records one acknowledgement w
         body: JSON.stringify(body),
       })
       assert.equal(response.status, 200)
-      return response.headers.get("set-cookie")?.split(";")[0] || ""
+      const sessionCookie = readSessionCookie(response.headers)
+      assert.match(sessionCookie, /^(?:student_admin|parent_portal|student_portal)_sid=.+$/u)
+      return sessionCookie
     }
     const unrelatedParentCookie = await login("/api/parent/auth/login", {
       parentsId: unrelatedParentId,

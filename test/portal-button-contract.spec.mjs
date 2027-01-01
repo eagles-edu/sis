@@ -156,7 +156,7 @@ test("admin portal sources use the shared semantic button contract", () => {
 
 test("short portal button labels retain their full tooltip and accessible explanation", () => {
   const contracts = [
-    ["web-asset/admin/student-admin.html", "levelReminderSendAllBtn", "Send All", "Send to All Listed"],
+    ["web-asset/admin/student-admin.html", "levelReminderSendAllBtn", "Send All", "Send to All Listed", "Send All to All Listed"],
     ["web-asset/admin/student-admin.html", "overviewNewsQueueShowAllBtn", "Show Pending", "Show All Pending"],
     ["web-asset/admin/student-admin.html", "overviewNewsQueueOpenBtn", "News Reports", "Open News Reports Page"],
     ["web-asset/admin/student-admin.html", "overviewNewsQueueQueueHubBtn", "Queue Hub", "Open Queue Hub"],
@@ -187,7 +187,7 @@ test("short portal button labels retain their full tooltip and accessible explan
     ["web-asset/student/student-portal.html", "newNewsFormBtn", "Mẫu mới", "Bắt đầu một biểu mẫu báo cáo tin tức mới"],
   ]
 
-  for (const [file, id, shortLabel, fullLabel] of contracts) {
+  for (const [file, id, shortLabel, fullLabel, accessibleName = fullLabel] of contracts) {
     const html = readPortal(file)
     const match = html.match(new RegExp(`<button\\b(?=[^>]*\\bid="${id}")[^>]*>([\\s\\S]*?)</button>`))
     assert.ok(match, `${file} missing ${id}`)
@@ -195,6 +195,6 @@ test("short portal button labels retain their full tooltip and accessible explan
     const visibleLabel = match[1].replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim()
     assert.equal(visibleLabel, shortLabel, `${id} visible label`)
     assert.match(attrs, new RegExp(`\\btitle="${fullLabel}"`), `${id} tooltip`)
-    assert.match(attrs, new RegExp(`\\baria-label="${fullLabel}"`), `${id} aria-label`)
+    assert.match(attrs, new RegExp(`\\baria-label="${accessibleName}"`), `${id} aria-label`)
   }
 })

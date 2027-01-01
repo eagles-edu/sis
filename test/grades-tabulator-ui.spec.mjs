@@ -58,6 +58,9 @@ function makeTabulatorFetchHandler({
   authenticated = true,
   gradeRecords,
   settingsSchoolYear = "2026-2027",
+  settingsSchoolName = "",
+  settingsMultiSchool = false,
+  profileSchoolName = "Main",
   settingsMeta = null,
 } = {}) {
   const records = Array.isArray(gradeRecords) && gradeRecords.length
@@ -99,6 +102,10 @@ function makeTabulatorFetchHandler({
     if (pathname === "/api/admin/settings/ui" && method === "GET") {
       return jsonResponse(200, {
         uiSettings: {
+          schoolProfile: {
+            schoolName: settingsSchoolName,
+          },
+          multiSchool: settingsMultiSchool,
           schoolSetup: {
             schoolYear: settingsSchoolYear,
             startDate: "2026-08-10",
@@ -138,7 +145,7 @@ function makeTabulatorFetchHandler({
           profile: {
             englishName: "Starter Student",
             currentGrade: "Pre-A1 Starters",
-            schoolName: "Main",
+            ...(profileSchoolName ? { schoolName: profileSchoolName } : {}),
           },
           gradeRecords: records,
         },
@@ -206,6 +213,56 @@ test("tabulator query filters override persisted preferences for school-year and
     true,
   )
 
+  dom.window.close()
+})
+
+test("single-school tabulator keeps grades when profile school names are blank", async () => {
+  const dom = await createTabulatorDom(
+    makeTabulatorFetchHandler({
+      authenticated: true,
+      settingsSchoolName: "The Eagles Club",
+      profileSchoolName: "",
+    }),
+    "http://127.0.0.1/web-asset/admin/grades-tabulator.html?apiOrigin=http://127.0.0.1&schoolYear=2026-2027&period=sytd",
+  )
+
+  await waitFor(() => {
+    const statusText = String(dom.window.document.getElementById("statusLine")?.textContent || "")
+    assert.match(statusText, /SIS load complete/i)
+  }, 5000)
+
+  const document = dom.window.document
+  assert.equal(String(document.getElementById("metricRows")?.textContent || ""), "1")
+  assert.equal(String(document.getElementById("schoolFilter")?.value || ""), "The Eagles Club")
+  assert.equal(
+    Array.from(document.getElementById("classFilter")?.options || []).some((entry) => entry.textContent === "Pre-A1 Starters"),
+    true,
+  )
+
+  dom.window.close()
+})
+
+test("tabulator reports failed student detail requests as incomplete", async () => {
+  const baseHandler = makeTabulatorFetchHandler({ authenticated: true })
+  const fetchHandler = async (resource, init = {}) => {
+    const urlText = typeof resource === "string" ? resource : String(resource?.url || "")
+    if (new URL(urlText, "http://127.0.0.1").pathname === "/api/admin/students/student-1") {
+      return jsonResponse(503, { error: "Student detail unavailable" })
+    }
+    return baseHandler(resource, init)
+  }
+  const dom = await createTabulatorDom(
+    fetchHandler,
+    "http://127.0.0.1/web-asset/admin/grades-tabulator.html?apiOrigin=http://127.0.0.1",
+  )
+
+  await waitFor(() => {
+    const statusText = String(dom.window.document.getElementById("statusLine")?.textContent || "")
+    assert.match(statusText, /SIS load incomplete/i)
+    assert.match(statusText, /1 student detail request failed/i)
+  }, 5000)
+
+  assert.equal(dom.window.document.getElementById("statusLine")?.classList.contains("is-error"), true)
   dom.window.close()
 })
 

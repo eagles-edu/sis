@@ -11,6 +11,7 @@
         tableResizeObserver: null,
         responsiveCollapseEnabled: false,
         loading: false,
+        detailLoadFailureCount: 0,
         compactMode: false,
         distributionModalPayload: null,
         distributionModalPoints: [],
@@ -2028,7 +2029,9 @@
           String(source.studentNumber)
         const fullName = normalizeText(profile.fullName)
         const englishName = normalizeText(profile.englishName)
-        const schoolName = normalizeText(profile.schoolName) || "Unspecified"
+        const configuredSchoolName = normalizeText(state.schoolSetup?.schoolName)
+        const singleSchoolMode = state.schoolSetup?.multiSchool !== true && Boolean(configuredSchoolName)
+        const schoolName = singleSchoolMode ? configuredSchoolName : normalizeText(profile.schoolName) || "Unspecified"
         const level = normalizeText(profile.currentGrade)
         const studentLabel = formatStudentDisplay(eaglesId, englishName, fullName) || studentRefId
         const studentDisplayCompact = formatStudentDisplayCompact(eaglesId, englishName, fullName) || studentLabel
@@ -2857,6 +2860,7 @@
       }
       async function loadGradeRows() {
         state.loading = true
+        state.detailLoadFailureCount = 0
         setStatus("Loading student roster...")
         const roster = await apiJson("/api/admin/students?take=1000")
         const students = Array.isArray(roster?.items) ? roster.items : []
@@ -2866,6 +2870,7 @@
         })
         const targetStudents = withGradeCounts.length ? withGradeCounts : students
         const allRows = []
+        let detailLoadFailureCount = 0
         const chunks = chunkArray(targetStudents, 10)
         for (let index = 0; index < chunks.length; index += 1) {
           const batch = chunks[index]
@@ -2873,14 +2878,19 @@
           const details = await Promise.all(
             batch.map(async (student) => {
               const id = normalizeText(student?.id)
-              if (!id) return null
+              if (!id) {
+                detailLoadFailureCount += 1
+                return null
+              }
               try {
                 const detail = await apiJson(`/api/admin/students/${encodeURIComponent(id)}`)
                 if (detail?.student && typeof detail.student === "object") return detail.student
                 if (detail && typeof detail === "object" && normalizeText(detail.id)) return detail
+                detailLoadFailureCount += 1
                 return null
               } catch (error) {
                 void error
+                detailLoadFailureCount += 1
                 return null
               }
             })
@@ -2891,6 +2901,7 @@
           })
         }
         state.allRows = allRows
+        state.detailLoadFailureCount = detailLoadFailureCount
         state.loading = false
       }
 
@@ -3461,7 +3472,13 @@
             ` | ${viewportHint}`
         }
         if (!state.loading) {
-          setStatus(`Loaded ${state.filteredRows.length} grade rows into ${matrix.studentCount} students x ${matrix.assignmentCount} exercise columns.`)
+          const detailWarning = state.detailLoadFailureCount
+            ? ` ${state.detailLoadFailureCount} student detail ${state.detailLoadFailureCount === 1 ? "request" : "requests"} failed; results may be incomplete.`
+            : ""
+          setStatus(
+            `Loaded ${state.filteredRows.length} grade rows into ${matrix.studentCount} students x ${matrix.assignmentCount} exercise columns.${detailWarning}`,
+            state.detailLoadFailureCount > 0,
+          )
         }
       }
 
@@ -3628,7 +3645,11 @@
           applyFilterControlState()
           renderTable()
           persistUiPreferences()
-          setStatus(`SIS load complete. ${state.allRows.length} grade rows ready.`)
+          const failureCount = state.detailLoadFailureCount
+          const loadStatus = failureCount
+            ? `SIS load incomplete. ${state.allRows.length} grade rows ready; ${failureCount} student detail ${failureCount === 1 ? "request" : "requests"} failed.`
+            : `SIS load complete. ${state.allRows.length} grade rows ready.`
+          setStatus(loadStatus, failureCount > 0)
         } finally {
           state.loading = false
         }

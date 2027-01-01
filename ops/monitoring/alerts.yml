@@ -342,6 +342,18 @@ groups:
         annotations:
           summary: The live admin read-only edge smoke has not reported within 26 hours
 
+  - name: sis-live-grade-feed
+    rules:
+      - alert: LiveGradeFeedAggregateUnavailable
+        expr: absent(sis_grade_feed_readonly_data_available{environment="live"}) or sis_grade_feed_readonly_data_available{environment="live"} == 0
+        for: 2m
+        labels:
+          environment: live
+          severity: warning
+        annotations:
+          summary: The live SIS read-only grade-feed aggregate is unavailable
+          description: The live dependency monitor could not read exercise-submission and grade-row aggregates; this does not indicate a write or repair was attempted.
+
   - name: sis-student-records-and-engagement-test
     rules:
       - alert: TestKeepaliveCheckFailed

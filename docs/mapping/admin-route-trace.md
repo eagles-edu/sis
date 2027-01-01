@@ -89,7 +89,7 @@ Source of truth: `server/student-admin-routes.mjs` (`handleApiRequest` + preview
 | POST | `/api/admin/users` | Yes | `canManageUsers` | Yes | `createAdminUser` |
 | PUT | `/api/admin/users/{userId}` | Yes | `canManageUsers` | Yes | `updateAdminUserById` |
 | DELETE | `/api/admin/users/{userId}` | Yes | `canManageUsers` | Yes | `deleteAdminUserById` |
-| GET | `/api/admin/students/{studentRefId}` | Yes | any readable role | Yes | `getStudentById` (`src/modules/admin/student-roster.mjs`) |
+| GET | `/api/admin/students/{studentRefId}` | Yes | any readable role | Yes | `getStudentByIdWithReportBackfill` (`server/student-admin-routes.mjs`), then `getStudentById` (`src/modules/admin/student-roster.mjs`); the route runs report-metadata and enrollment-link backfills before returning detail |
 | PUT | `/api/admin/students/{studentRefId}` | Yes | write role | Yes | `saveStudent` (update) |
 | DELETE | `/api/admin/students/{studentRefId}` | Yes | write role | Yes | `deleteStudent`; returns 409 and preserves all SIS records while a Moodle account link exists |
 

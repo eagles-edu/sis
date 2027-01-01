@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { resolvePortalTestOrigin } from "./helpers/portal-test-origin.mjs"
 
-test("portal browser tests default to the local API owned by their environment", () => {
+test("portal browser tests use the environment-owned authenticated origin", () => {
   assert.equal(resolvePortalTestOrigin({ environment: {
     NODE_ENV: "development",
     SIS_ENV_FILE: ".env.dev",
@@ -12,7 +12,13 @@ test("portal browser tests default to the local API owned by their environment",
     NODE_ENV: "test",
     SIS_ENV_FILE: ".env.test",
     DOTENV_CONFIG_PATH: ".env.test",
-  } }), "http://127.0.0.1:8786")
+  } }), "https://test.eagles.edu.vn")
+  assert.equal(resolvePortalTestOrigin({ environment: {
+    NODE_ENV: "test",
+    SIS_ENV_FILE: ".env.test",
+    DOTENV_CONFIG_PATH: ".env.test",
+    PORTAL_ORIGIN: "http://127.0.0.1:8786",
+  }, overrideName: "PORTAL_ORIGIN" }), "http://127.0.0.1:8786")
 })
 
 test("portal browser tests reject cross-environment origin overrides and mismatched env files", () => {
