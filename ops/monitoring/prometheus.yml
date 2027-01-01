@@ -35,6 +35,11 @@ scrape_configs:
   - job_name: node
     static_configs:
       - targets: [node-exporter:9100]
+    metric_relabel_configs:
+      - source_labels: [service]
+        regex: megs_endpoint
+        target_label: service
+        replacement: ielts_endpoint
 
   - job_name: blackbox-test-mirror
     scrape_interval: 60s
