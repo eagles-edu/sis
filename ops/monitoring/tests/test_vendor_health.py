@@ -26,7 +26,7 @@ class VendorHealthTests(unittest.TestCase):
                 'SMTP_PORT="465"\n'
                 "DATABASE_URL=postgresql://must-not-be-read\n"
                 'STUDENT_ADMIN_PASS="admin-password"\n'
-                "MEGS_HEALTH_URL='https://megs.example.test/healthz'\n",
+                "IELTS_HEALTH_URL='https://ielts.example.test/healthz'\n",
                 encoding="utf-8",
             )
             values = vendor_health.read_environment(env_path)
@@ -36,7 +36,7 @@ class VendorHealthTests(unittest.TestCase):
             "EMAIL_PROVIDER": "brevo",
             "SMTP_HOST": "smtp.example.test",
             "SMTP_PORT": "465",
-            "MEGS_HEALTH_URL": "https://megs.example.test/healthz",
+            "IELTS_HEALTH_URL": "https://ielts.example.test/healthz",
             "STUDENT_ADMIN_PASS": "admin-password",
         })
 
@@ -153,7 +153,7 @@ class VendorHealthTests(unittest.TestCase):
         self.assertEqual(result[3], 250)
         connect.assert_called_once_with("smtp.example.test", 465, timeout=vendor_health.REQUEST_TIMEOUT_SECONDS)
 
-    def test_live_optional_endpoint_uses_ielts_id_while_test_keeps_megs_only(self) -> None:
+    def test_live_and_test_optional_endpoints_use_ielts_identity(self) -> None:
         with patch.object(vendor_health, "check_moodle_endpoint", return_value=(1, 1, 0.1, 200)), patch.object(
             vendor_health,
             "check_optional_endpoint",
@@ -166,15 +166,15 @@ class VendorHealthTests(unittest.TestCase):
             test_urls = {call.args[1] for call in optional.call_args_list}
 
         self.assertEqual(live_urls, {"IELTS_HEALTH_URL"})
-        self.assertEqual(test_urls, {"MEGS_HEALTH_URL"})
-        self.assertIn("ielts_endpoint", {service for service, *_ in live})
-        self.assertNotIn("megs_endpoint", {service for service, *_ in live})
-        self.assertEqual({service for service, *_ in test} & {"ielts_endpoint", "megs_endpoint"}, {"megs_endpoint"})
+        self.assertEqual(test_urls, {"IELTS_HEALTH_URL"})
+        endpoint_labels = {"ielts_endpoint", "megs_endpoint"}
+        self.assertEqual({service for service, *_ in live if service in endpoint_labels}, {"ielts_endpoint"})
+        self.assertEqual({service for service, *_ in test if service in endpoint_labels}, {"ielts_endpoint"})
 
         with patch.object(vendor_health, "http_get") as request:
             result = vendor_health.check_optional_endpoint(
-                {"MEGS_HEALTH_URL": "http://127.0.0.1:8789/healthz"},
-                "MEGS_HEALTH_URL",
+                {"IELTS_HEALTH_URL": "http://127.0.0.1:8789/healthz"},
+                "IELTS_HEALTH_URL",
             )
 
         self.assertEqual(result, (1, 0, 0.0, 0))

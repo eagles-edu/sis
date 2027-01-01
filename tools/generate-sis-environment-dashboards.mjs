@@ -112,7 +112,7 @@ function externalServiceChecks(environment) {
     },
     { name: "Google Forms grade endpoint key", ...(environment === "live" ? { cardName: "Google Forms key", trendName: "Google Forms key · daily" } : {}), service: "google_forms_grade_secret", serviceEnvironment: environment, configOnly: true },
     { name: "Moodle health endpoint", ...(environment === "live" ? { cardName: "Moodle health", trendName: "Moodle health · daily" } : {}), service: "moodle_endpoint", serviceEnvironment: environment },
-    { name: `${environment === "live" ? "IELTS" : "MEGS"} health endpoint`, ...(environment === "live" ? { cardName: "IELTS health", trendName: "IELTS · daily" } : {}), service: environment === "live" ? "ielts_endpoint" : "megs_endpoint", serviceEnvironment: environment },
+    { name: "IELTS health endpoint", ...(environment === "live" ? { cardName: "IELTS health", trendName: "IELTS · daily" } : {}), service: "ielts_endpoint", serviceEnvironment: environment },
     { name: "Vendor monitor", ...(environment === "live" ? { trendName: "Vendor monitor · daily" } : {}), serviceEnvironment: environment, aggregate: true },
   ]
 }
@@ -433,7 +433,7 @@ function buildDashboard(config) {
     { name: emailServiceName, service: emailService, serviceEnvironment: env },
     { name: "Google Forms grade endpoint key", service: "google_forms_grade_secret", serviceEnvironment: env, configOnly: true },
     { name: "Moodle health endpoint", service: "moodle_endpoint", serviceEnvironment: env },
-    { name: `${env === "live" ? "IELTS" : "MEGS"} health endpoint`, service: env === "live" ? "ielts_endpoint" : "megs_endpoint", serviceEnvironment: env },
+    { name: "IELTS health endpoint", service: "ielts_endpoint", serviceEnvironment: env },
   ].map(({ name, service, serviceEnvironment, configOnly }, index) => {
     const labels = `environment="${serviceEnvironment}",service="${service}"`
     const configured = `sis_external_service_configured{${labels}}`
@@ -567,12 +567,12 @@ function buildDashboard(config) {
       target('probe_success{job="blackbox-website-http",site="thuvien"}', "A", "Thuvien public page"),
       target('probe_success{job="blackbox-thuvien-media"}', "B", "{{check}}"),
     ]),
-    panel(22, `${env === "live" ? "IELTS" : "MEGS"} health endpoint configuration`, "stat", 12, 71, 12, 8, [
-      target(`sis_external_service_configured{environment="${env}",service="${env === "live" ? "ielts_endpoint" : "megs_endpoint"}"}`, "A", `${env === "live" ? "IELTS" : "MEGS"} endpoint configured`, undefined, true),
-      target(`(sis_external_service_available{environment="${env}",service="${env === "live" ? "ielts_endpoint" : "megs_endpoint"}"} or (sis_external_service_configured{environment="${env}",service="${env === "live" ? "ielts_endpoint" : "megs_endpoint"}"} - 1))`, "B", `${env === "live" ? "IELTS" : "MEGS"} endpoint health / not configured`, undefined, true),
-    ], "short", { fieldConfig: { defaults: { noValue: `${env === "live" ? "IELTS" : "MEGS"} endpoint not configured`, mappings: [] }, overrides: [
-      { matcher: { id: "byName", options: `${env === "live" ? "IELTS" : "MEGS"} endpoint configured` }, properties: [{ id: "mappings", value: [{ type: "value", options: { "0": { text: "NOT CONFIGURED", color: "gray" }, "1": { text: "CONFIGURED", color: "green" } } }] }] },
-      { matcher: { id: "byName", options: `${env === "live" ? "IELTS" : "MEGS"} endpoint health / not configured` }, properties: [{ id: "mappings", value: [{ type: "value", options: { "-1": { text: "NOT CONFIGURED", color: "gray" }, "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }] },
+    panel(22, `${"IELTS"} health endpoint configuration`, "stat", 12, 71, 12, 8, [
+      target(`sis_external_service_configured{environment="${env}",service="${"ielts_endpoint"}"}`, "A", "IELTS endpoint configured", undefined, true),
+      target(`(sis_external_service_available{environment="${env}",service="${"ielts_endpoint"}"} or (sis_external_service_configured{environment="${env}",service="${"ielts_endpoint"}"} - 1))`, "B", "IELTS endpoint health / not configured", undefined, true),
+    ], "short", { fieldConfig: { defaults: { noValue: "IELTS endpoint not configured", mappings: [] }, overrides: [
+      { matcher: { id: "byName", options: "IELTS endpoint configured" }, properties: [{ id: "mappings", value: [{ type: "value", options: { "0": { text: "NOT CONFIGURED", color: "gray" }, "1": { text: "CONFIGURED", color: "green" } } }] }] },
+      { matcher: { id: "byName", options: "IELTS endpoint health / not configured" }, properties: [{ id: "mappings", value: [{ type: "value", options: { "-1": { text: "NOT CONFIGURED", color: "gray" }, "0": { text: "DOWN", color: "red" }, "1": { text: "UP", color: "green" } } }] }] },
     ] } }),
     panel(23, env === "live" ? "Nightly read-only admin smoke" : "Nightly no-send proof", "stat", 0, 87, 6, 4, [
       target(env === "live" ? 'sis_live_admin_smoke_success{environment="live"}' : `sis_keepalive_nightly_smoke_success{environment="${env}"}`, "A"),

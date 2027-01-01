@@ -781,6 +781,26 @@
           "expr": "sis_external_service_http_status{environment=\"live\",service=~\"merriam_webster_.*\"}",
           "refId": "C",
           "legendFormat": "{{service}} HTTP status"
+        },
+        {
+          "expr": "sis_live_dictionary_builder_provider_checked{environment=\"live\"}",
+          "refId": "D",
+          "legendFormat": "{{provider}} checked"
+        },
+        {
+          "expr": "sis_live_dictionary_builder_provider_available{environment=\"live\"}",
+          "refId": "E",
+          "legendFormat": "{{provider}} available"
+        },
+        {
+          "expr": "sis_live_dictionary_builder_definition_providers_available{environment=\"live\"}",
+          "refId": "F",
+          "legendFormat": "definition results available"
+        },
+        {
+          "expr": "sis_live_dictionary_builder_definition_providers_checked{environment=\"live\"}",
+          "refId": "G",
+          "legendFormat": "definition sources checked"
         }
       ],
       "fieldConfig": {
@@ -804,7 +824,7 @@
         },
         "overrides": []
       },
-      "description": "Test emits fixed-ID Dictionary Builder provider checks from its environment-owned workflow monitor. Live vendor health uses direct read-only Merriam-Webster endpoint checks and does not run a synthetic Dictionary Builder preview against production."
+      "description": "Both environments emit fixed-ID Dictionary Builder provider checks from the same read-only preview contract. Live uses a fixed sample word and exports only checked/available status; the preview does not write Library or student records."
     },
     {
       "id": 18,

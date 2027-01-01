@@ -30,7 +30,7 @@ MOODLE_ENDPOINTS = {
 }
 OPTIONAL_ENDPOINT_CHECKS = {
     "live": (("ielts_endpoint", "IELTS_HEALTH_URL"),),
-    "test": (("megs_endpoint", "MEGS_HEALTH_URL"),),
+    "test": (("ielts_endpoint", "IELTS_HEALTH_URL"),),
 }
 def read_environment(path: Path) -> dict[str, str]:
     values: dict[str, str] = {}
@@ -55,7 +55,6 @@ def read_environment(path: Path) -> dict[str, str]:
                 "MERRIAM_WEBSTER_LEARNERS_API_KEY",
                 "GOOGLE_FORMS_GRADES_SECRET",
                 "MOODLE_SIS_PROVISIONING_SECRET",
-                "MEGS_HEALTH_URL",
                 "IELTS_HEALTH_URL",
                 "STUDENT_ADMIN_USER",
                 "STUDENT_ADMIN_PASS",
