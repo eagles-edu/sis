@@ -9,6 +9,7 @@ Environment=SIS_ENV_FILE=.env.test
 Environment=DOTENV_CONFIG_PATH=.env.test
 Environment=NODE_ENV=test
 Environment=SIS_REQUEST_METRICS_FILE=runtime-data/prometheus/sis-test-request-metrics.prom
+Environment=PATH=/home/eagles/.nvm/versions/node/v22.22.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=/bin/bash -lc 'cd /home/eagles/dockerz/sis && npm run monitor:grades:test'
 TimeoutStartSec=60s
 UMask=0027
