@@ -47,8 +47,8 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "02 · Dictionary sources",
-      "description": "Index: 2 (Workflows and Endpoints). Portal: Admin. Subsystem: Library Dictionary Builder provider availability, used by New Words tooling. Origin: live read-only provider preview from the vendor-health monitor. Termination: whether each configured source is available in that preview. Frequency: every 15 minutes. This does not count Student Library New Words saves.",
+      "title": "02 · Vendor monitor",
+      "description": "Index: 2 (Workflows and Endpoints). Portal: shared SIS operations. Subsystem: configured live vendor checks. Origin: vendor-health monitor. Termination: all configured external checks completed successfully. Frequency: every 15 minutes. This is not a customer workflow result.",
       "gridPos": {
         "h": 4,
         "w": 8,
@@ -57,8 +57,8 @@
       },
       "targets": [
         {
-          "expr": "sis_live_library_dictionary_builder_check_success{environment=\"live\"}",
-          "legendFormat": "{{instance}} · Dictionary Builder sources available",
+          "expr": "sis_external_service_monitor_success{environment=\"live\"}",
+          "legendFormat": "Live vendor monitor",
           "refId": "A",
           "instant": true
         }
@@ -148,7 +148,7 @@
       "id": 7,
       "type": "timeseries",
       "title": "07 · Dictionary check time",
-      "description": "Index: 7 (Workflows and Endpoints). Portal: Admin. Subsystem: live read-only Library Dictionary Builder provider preview. Origin: vendor-health monitor. Termination: elapsed time to complete the preview check. Frequency: every 15 minutes. This is not the duration of a Student Library New Words save.",
+      "description": "Index: 7 (Workflows and Endpoints). Portal: external vendor. Subsystem: Merriam-Webster Collegiate availability request. Origin: vendor-health monitor. Termination: elapsed time for the direct read-only HTTP request. Frequency: every 15 minutes. This is not the duration of a Student Library New Words save.",
       "gridPos": {
         "h": 7,
         "w": 12,
@@ -157,8 +157,8 @@
       },
       "targets": [
         {
-          "expr": "sis_live_library_dictionary_builder_check_duration_seconds{environment=\"live\"}",
-          "legendFormat": "Dictionary Builder preview time (seconds)",
+          "expr": "sis_external_service_check_duration_seconds{environment=\"live\",service=\"merriam_webster_collegiate\"}",
+          "legendFormat": "Merriam-Webster Collegiate request time (seconds)",
           "refId": "A"
         }
       ]

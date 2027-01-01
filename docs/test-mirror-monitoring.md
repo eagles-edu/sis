@@ -114,6 +114,8 @@ Process matching is configured in [process-exporter.yml](../ops/monitoring/proce
 
 The static-service group reports three processes by design. Do not alert simply because it is greater than one.
 
+The test async worker runs with the unmatched `test-heartbeat-only` job type. It updates worker health metrics without consuming outbound jobs copied from production. `tools/restore-test-db-from-live-dump.sh` holds copied announcement and parent-invitation jobs and queued notification rows in the test database before starting the worker.
+
 Useful process metrics:
 
 ```promql
@@ -190,7 +192,7 @@ Prometheus evaluates these alerts and the active Alertmanager route delivers fir
 
 The test API (`exercise-mailer-test.service`), static server (`sis-web-test.service`), and async worker (`sis-async-side-effects-test.service`) use the same bounded systemd policy from `ops/systemd/keepalive-test-restart-guard.conf`: `Restart=on-failure`, a 30-second delay, and at most four executed starts (initial start plus three automatic restarts) in 15 minutes. On the limit, systemd leaves the unit failed and performs no host-level action. On this host the journal recorded `Start request repeated too quickly` for the rejected next attempt while `systemctl show` reported `Result=exit-code` from the last executed process failure; inspect both the unit properties and journal. Apply the allowlisted test-only drop-ins with `sudo tools/install-test-restart-guards.sh`; it validates each unit's `/home/test.eagles.edu.vn` runtime path and `.env.test` ownership before installing, then runs `systemctl daemon-reload` without restarting active services. The install output reports each effective limit.
 
-The dev API is managed separately as the user service `sis-dev-api.service` with bounded process-failure restarts: a 30-second delay and at most four starts in 15 minutes. Its automatic start executes only the dev Node service entrypoint and does not run build, Prisma, migration, sync, or worker commands. Install it with `npm run dev:install-restart-guard`; the installer verifies `/home/eagles/dockerz/sis`, `.env.dev`, and the pinned Node runtime and does not restart the active API. `npm run dev:restart` remains operator initiated because it rebuilds assets and runs dev-owned Prisma generation/migration checks before starting the managed service. The dev unit is user-scoped and separate from the live/admin and test system units; no live/admin unit is in either restart-guard installer allowlist.
+The dev API is managed separately as the user service `sis-dev-api.service` with bounded process-failure restarts: a 30-second delay and at most four starts in 15 minutes. On `SIGTERM` or `SIGINT`, it stops background loops, closes the HTTP listener, and releases Redis and PostgreSQL clients; shutdown is bounded by a 10-second application timeout and a 15-second systemd stop timeout. Its automatic start executes only the dev Node service entrypoint and does not run build, Prisma, migration, sync, or worker commands. Install it with `npm run dev:install-restart-guard`; the installer verifies `/home/eagles/dockerz/sis`, `.env.dev`, and the pinned Node runtime and does not restart the active API. `npm run dev:restart` remains operator initiated because it rebuilds assets and runs dev-owned Prisma generation/migration checks before starting the managed service. The dev unit is user-scoped and separate from the live/admin and test system units; no live/admin unit is in either restart-guard installer allowlist.
 
 ## Normal operating baseline
 

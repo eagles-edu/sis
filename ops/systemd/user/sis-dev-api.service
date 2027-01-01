@@ -12,9 +12,13 @@ Environment=NODE_ENV=development
 Environment=SIS_ENV_FILE=.env.dev
 Environment=DOTENV_CONFIG_PATH=.env.dev
 Environment=SIS_REQUEST_METRICS_FILE=runtime-data/prometheus/sis-dev-request-metrics.prom
+Environment=MERRIAM_WEBSTER_BROWSER_EXECUTABLE_PATH=/home/eagles/dockerz/sis/tools/dev-provider-browser.sh
+Environment=BRITANNICA_BROWSER_EXECUTABLE_PATH=/home/eagles/dockerz/sis/tools/dev-provider-browser.sh
+Environment=WORDHELP_BROWSER_EXECUTABLE_PATH=/home/eagles/dockerz/sis/tools/dev-provider-browser.sh
 ExecStart=/home/eagles/.nvm/versions/node/v22.22.1/bin/node server/exercise-mailer.mjs
 Restart=on-failure
 RestartSec=30s
+TimeoutStopSec=15s
 UMask=0022
 NoNewPrivileges=true
 PrivateTmp=true

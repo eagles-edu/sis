@@ -2,7 +2,7 @@
 Description=Refresh SIS dev Library workflow health metrics
 
 [Timer]
-OnCalendar=*-*-* *:00/5
+OnCalendar=*-*-* *:29:20
 AccuracySec=1s
 Unit=sis-library-monitor-dev.service
 

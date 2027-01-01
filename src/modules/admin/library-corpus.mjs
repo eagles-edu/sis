@@ -655,13 +655,13 @@ export async function reconcileStudentLibraryLifecycle(studentRefId, now = new D
       const current = await tx.libraryContribution.findUnique({ where: { id: contribution.id } })
       if (!current || !["approved", "canonicalized", PENDING_CANONICAL_REPLACEMENT].includes(current.status) || !current.dueAt || current.dueAt > now) return
       const payload = current.payloadJson && typeof current.payloadJson === "object" ? current.payloadJson : {}
-      const preservedCanonical = current.status === PENDING_CANONICAL_REPLACEMENT && current.entryId
+      const preservedCanonical = ["canonicalized", PENDING_CANONICAL_REPLACEMENT].includes(current.status) && current.entryId
         ? await tx.libraryEntry.findUnique({ where: { id: current.entryId } })
         : null
       const { entry, existing } = preservedCanonical
         ? { entry: preservedCanonical, existing: true }
         : await canonicalEntryForContribution(tx, payload, { name: "Library lifecycle", role: "system" })
-      const updated = await tx.libraryContribution.update({ where: { id: current.id }, data: { entryId: entry.id, status: "canonicalized", canonicalizedAt: now, reviewedAt: now, reviewedByName: "Library lifecycle", dueAt: current.dueAt } })
+      const updated = await tx.libraryContribution.update({ where: { id: current.id }, data: { entryId: entry.id, status: "canonicalized", canonicalizedAt: now, reviewedAt: now, reviewedByName: "Library lifecycle", dueAt: null } })
       await writeContributionRevision(tx, updated, current.status === PENDING_CANONICAL_REPLACEMENT ? "expired_canonical_replacement" : "expired_canonicalization")
       if (!existing) await writeRevision(tx, entry, "expired_canonicalization", "Library lifecycle", "system")
       if (current.sourceKind === "student_new_words" && current.sourceId) {

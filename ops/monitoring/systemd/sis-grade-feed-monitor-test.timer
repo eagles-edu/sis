@@ -2,9 +2,8 @@
 Description=Refresh SIS test grade, feed, and attendance metrics every five minutes
 
 [Timer]
-OnBootSec=90s
-OnUnitActiveSec=5m
-AccuracySec=10s
+OnCalendar=*-*-* *:4/5:45
+AccuracySec=1s
 Persistent=true
 Unit=sis-grade-feed-monitor-test.service
 

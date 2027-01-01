@@ -4,8 +4,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_ROOT="${SIS_TEST_ROOT:-/home/test.eagles.edu.vn/sis}"
 TEST_SERVICE="${SIS_TEST_SERVICE:-exercise-mailer-test.service}"
+TEST_WORKER_SERVICE="${SIS_TEST_WORKER_SERVICE:-sis-async-side-effects-test.service}"
 HEALTH_URL="${SIS_TEST_HEALTH_URL:-http://127.0.0.1:8786/healthz}"
-DUMP_PATH="${SIS_TEST_DUMP_PATH:-$REPO_ROOT/.sto/sis-live.dump}"
+DUMP_PATH="${SIS_TEST_DUMP_PATH:-}"
+LIVE_BACKUP_METADATA="${SIS_LIVE_BACKUP_METADATA:-/home/eagles/dockerz/backups/postgres/latest.json}"
 DATABASE_URL="${SIS_TEST_DATABASE_URL:-}"
 VERIFY_ONLY=0
 YES=0
@@ -20,10 +22,11 @@ usage() {
 Usage: restore-test-db-from-live-dump.sh [options]
 
 Options:
-  --dump <path>          Dump file path (default: .sto/sis-live.dump under repo root)
+  --dump <path>          Explicit dump file path (default: verified latest live backup metadata)
   --test-root <path>     Test runtime root (default: /home/test.eagles.edu.vn/sis)
   --database-url <url>   Test DATABASE_URL (default: read from <test-root>/.env.test)
   --service <name>       Systemd service to restart (default: exercise-mailer-test.service)
+  --worker-service <name> Systemd isolated test worker to stop during restore and restart after outbound work is held (default: sis-async-side-effects-test.service)
   --health-url <url>     Health probe URL (default: http://127.0.0.1:8786/healthz)
   --verify-only          Verify dump only; do not restore
   --skip-prisma          Skip npm run db:generate + db:migrate:deploy
@@ -59,6 +62,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --service)
       TEST_SERVICE="$2"
+      shift 2
+      ;;
+    --worker-service)
+      TEST_WORKER_SERVICE="$2"
       shift 2
       ;;
     --health-url)
@@ -107,6 +114,24 @@ if [[ "$MIGRATION_PHASE" == "post-cutover" ]]; then
     exit 1
   fi
 else
+  if [[ -z "$DUMP_PATH" ]]; then
+    if [[ ! -f "$LIVE_BACKUP_METADATA" ]]; then
+      echo "Latest live backup metadata not found: $LIVE_BACKUP_METADATA" >&2
+      exit 1
+    fi
+    DUMP_PATH="$(LIVE_BACKUP_METADATA="$LIVE_BACKUP_METADATA" node --input-type=module <<'EOF'
+import fs from "node:fs"
+import path from "node:path"
+const metadata = JSON.parse(fs.readFileSync(process.env.LIVE_BACKUP_METADATA, "utf8"))
+const outputDir = path.resolve(String(metadata.outputDir || ""))
+const backupPath = path.resolve(String(metadata.backupPath || ""))
+if (metadata.verified !== true || !backupPath.startsWith(`${outputDir}/`)) {
+  throw new Error("Latest live backup metadata is unverified or points outside its backup directory")
+}
+process.stdout.write(backupPath)
+EOF
+)"
+  fi
   if [[ "${DUMP_PATH}" != /* ]]; then
     DUMP_PATH="${REPO_ROOT}/${DUMP_PATH}"
   fi
@@ -165,9 +190,8 @@ EOF
 }
 
 stop_test_runtime_for_restore() {
-  if [[ "$MIGRATION_PHASE" != "pre-cutover" ]]; then
-    return 0
-  fi
+  log "stopping test async worker before replacing sis-test"
+  sudo systemctl stop "$TEST_WORKER_SERVICE"
   log "stopping test runtime before replacing sis-test"
   sudo systemctl stop "$TEST_SERVICE"
 }
@@ -376,6 +400,11 @@ if [[ "$RUN_PRISMA" -eq 1 ]]; then
   fi
 fi
 
+if [[ "$MIGRATION_PHASE" != "post-cutover" ]]; then
+  log "holding copied production outbound work in the isolated test database"
+  TEST_DATABASE_ENV_FILE="${TEST_ROOT}/.env.test" node "$REPO_ROOT/tools/isolate-test-outbound-side-effects.mjs"
+fi
+
 if [[ "$RESTART_RUNTIME" -eq 1 ]]; then
   log "restarting test runtime service: ${TEST_SERVICE}"
   if [[ "$MIGRATION_PHASE" == "pre-cutover" ]]; then
@@ -388,6 +417,9 @@ if [[ "$RESTART_RUNTIME" -eq 1 ]]; then
   fi
   sudo systemctl restart "$TEST_SERVICE"
   sudo systemctl is-active --quiet "$TEST_SERVICE"
+  log "starting isolated test async worker with outbound job processing disabled: ${TEST_WORKER_SERVICE}"
+  sudo systemctl start "$TEST_WORKER_SERVICE"
+  sudo systemctl is-active --quiet "$TEST_WORKER_SERVICE"
   for _ in $(seq 1 30); do
     if curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then
       log "health check ok: ${HEALTH_URL}"

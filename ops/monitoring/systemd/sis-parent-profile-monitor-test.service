@@ -8,7 +8,8 @@ WorkingDirectory=/home/eagles/dockerz/sis
 Environment=SIS_ENV_FILE=.env.test
 Environment=DOTENV_CONFIG_PATH=.env.test
 Environment=NODE_ENV=test
-ExecStart=/bin/bash -lc 'cd /home/eagles/dockerz/sis && npm run monitor:parent-profile:test'
+Environment=PARENT_PROFILE_E2E_ORIGIN=https://test.eagles.edu.vn
+ExecStart=/bin/bash -lc 'cd /home/eagles/dockerz/sis && PARENT_PROFILE_E2E_ORIGIN=https://test.eagles.edu.vn npm run monitor:parent-profile:test'
 TimeoutStartSec=120s
 UMask=0027
 NoNewPrivileges=true

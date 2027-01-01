@@ -964,7 +964,7 @@ function startLibraryLifecycleLoop() {
     if (isDebugEnabled()) console.warn(`[library] lifecycle reconciliation failed: ${normalizeEnvText(error?.message || error)}`)
   })
   void run()
-  const timer = setInterval(() => { void run() }, 60_000)
+  const timer = setInterval(() => { void run() }, 180_000)
   if (typeof timer.unref === "function") timer.unref()
   return { stop: () => clearInterval(timer) }
 }
@@ -2010,6 +2010,7 @@ async function handleRequest(request, response, transporter, provider) {
  *   transporter?: import("nodemailer").Transporter
  *   port?: number | string | null
  *   host?: string | null
+ *   handleProcessSignals?: boolean
  * }} [options={}]
  */
 export function startExerciseMailer(options = {}) {
@@ -2065,8 +2066,11 @@ export function startExerciseMailer(options = {}) {
     )
   })
 
-  server.once("close", () => {
-    void closeStudentAdminRuntimeResources().catch(() => {})
+  let runtimeCleanupPromise = null
+  let backgroundLoopsStopped = false
+  const stopBackgroundLoops = () => {
+    if (backgroundLoopsStopped) return
+    backgroundLoopsStopped = true
     if (selfHealLoop && typeof selfHealLoop.stop === "function") {
       selfHealLoop.stop()
     }
@@ -2076,7 +2080,49 @@ export function startExerciseMailer(options = {}) {
     if (libraryLifecycleLoop && typeof libraryLifecycleLoop.stop === "function") {
       libraryLifecycleLoop.stop()
     }
+  }
+  const closeRuntimeResources = () => {
+    if (!runtimeCleanupPromise) {
+      runtimeCleanupPromise = closeStudentAdminRuntimeResources()
+    }
+    return runtimeCleanupPromise
+  }
+
+  server.once("close", () => {
+    stopBackgroundLoops()
+    void closeRuntimeResources().catch(() => {})
   })
+
+  if (options.handleProcessSignals === true) {
+    let shutdownPromise = null
+    const shutdown = (signal) => {
+      if (shutdownPromise) return
+      console.log(`[exercise-mailer] received ${signal}; closing server and runtime clients`)
+      const forceTimer = setTimeout(() => {
+        server.closeAllConnections()
+        process.exit(1)
+      }, 10_000)
+
+      shutdownPromise = (async () => {
+        stopBackgroundLoops()
+        if (server.listening) {
+          await new Promise((resolve) => {
+            server.close(() => resolve())
+          })
+        }
+        await closeRuntimeResources()
+        clearTimeout(forceTimer)
+        process.exit(0)
+      })().catch((error) => {
+        clearTimeout(forceTimer)
+        console.error(`[exercise-mailer] shutdown failed: ${normalizeEnvText(error?.message || error)}`)
+        process.exit(1)
+      })
+    }
+
+    process.once("SIGTERM", () => shutdown("SIGTERM"))
+    process.once("SIGINT", () => shutdown("SIGINT"))
+  }
 
   return server
 }
@@ -2086,5 +2132,5 @@ const entryArg = process.argv[1] ? path.resolve(process.argv[1]) : ""
 const invokedDirectly = entryArg && entryArg === modulePath
 
 if (invokedDirectly) {
-  startExerciseMailer()
+  startExerciseMailer({ handleProcessSignals: true })
 }

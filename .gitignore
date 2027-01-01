@@ -54,6 +54,7 @@ docs/
 docs/**
 !docs/
 !docs/chips.md
+!docs/LAG.md
 !docs/chips.xlsx
 !docs/CODE-EDITING-DOCS-INDEX.md
 !docs/CORE-DESIGN-PARAMETERS.md

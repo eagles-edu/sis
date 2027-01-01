@@ -35,6 +35,19 @@ export function parseTestReport(output) {
   }
 }
 
+export function summarizeTestFailure(output) {
+  const text = String(output || "").replace(/\u001b\[[0-9;]*m/gu, "")
+  if (/page\.goto: Timeout \d+ms exceeded/u.test(text)) return "navigation_timeout"
+  if (/locator\.waitFor: Timeout \d+ms exceeded/u.test(text)) {
+    const selector = text.match(/waiting for locator\(['"]([#.[\]A-Za-z0-9_-]+)['"]\)/u)?.[1]
+    return selector ? `locator_timeout:${selector}` : "locator_timeout"
+  }
+  if (/AssertionError/u.test(text)) return "assertion_failed"
+  if (/browserType\.launch/u.test(text)) return "browser_launch_failed"
+  if (/ERR_TEST_FAILURE/u.test(text)) return "test_failure"
+  return "workflow_failed"
+}
+
 function safeMetricNumber(value) {
   const number = Number(value)
   if (!Number.isFinite(number) || number < 0) throw new TypeError("Metric values must be finite non-negative numbers")
@@ -92,7 +105,7 @@ export function runParentProfileWorkflowMonitor({ environment = process.env, met
       NODE_ENV: context.label === "dev" ? "development" : "test",
       SIS_ENV_FILE: context.label === "dev" ? ".env.dev" : ".env.test",
       DOTENV_CONFIG_PATH: context.label === "dev" ? ".env.dev" : ".env.test",
-      PARENT_PROFILE_E2E_ORIGIN: context.origin,
+      PARENT_PROFILE_E2E_ORIGIN: String(environment.PARENT_PROFILE_E2E_ORIGIN || context.origin).trim(),
     },
     maxBuffer: 4 * 1024 * 1024,
     timeout: TEST_TIMEOUT_MS,
@@ -101,6 +114,7 @@ export function runParentProfileWorkflowMonitor({ environment = process.env, met
   const checkedAt = Date.now() / 1000
   const report = parseTestReport(`${result.stdout || ""}\n${result.stderr || ""}`)
   const success = !result.error && result.status === 0 && report.success
+  const failureHint = success ? "none" : summarizeTestFailure(`${result.stdout || ""}\n${result.stderr || ""}`)
   const previousSuccess = readLastSuccessTimestamp(metricsFile, context.label)
   const lastSuccessTimestamp = success ? checkedAt : previousSuccess
   const previousMetrics = fs.existsSync(metricsFile) ? fs.readFileSync(metricsFile, "utf8") : ""
@@ -117,15 +131,19 @@ export function runParentProfileWorkflowMonitor({ environment = process.env, met
     },
   })
   writeMetricsAtomically(metricsFile, metrics)
-  process.stdout.write(`parent_profile_workflow_monitor environment=${context.label} result=${success ? "pass" : "fail"} duration_seconds=${durationSeconds.toFixed(3)}\n`)
+  process.stdout.write(`parent_profile_workflow_monitor environment=${context.label} result=${success ? "pass" : "fail"} duration_seconds=${durationSeconds.toFixed(3)} failure_hint=${failureHint}\n`)
   return success
 }
 
 function main() {
   try {
     process.exitCode = runParentProfileWorkflowMonitor() ? 0 : 1
-  } catch {
-    process.stderr.write("parent_profile_workflow_monitor result=fail reason=configuration_or_metrics_error\n")
+  } catch (error) {
+    const errorType = error instanceof Error ? error.name.replace(/[^A-Za-z0-9_-]/gu, "").slice(0, 48) : "UnknownError"
+    const errorCode = error && typeof error === "object" && "code" in error
+      ? String(error.code).replace(/[^A-Za-z0-9_-]/gu, "").slice(0, 48)
+      : "none"
+    process.stderr.write(`parent_profile_workflow_monitor result=fail reason=configuration_or_metrics_error error_type=${errorType} error_code=${errorCode}\n`)
     process.exitCode = 1
   }
 }

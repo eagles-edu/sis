@@ -115,27 +115,12 @@ stop_runtime() {
 }
 
 stop_worker() {
-  if [[ ! -f "$DEV_WORKER_PID_FILE" ]]; then
-    return 0
+  local load_state
+  load_state="$(systemctl --user show sis-async-side-effects-dev.service --property=LoadState --value 2>/dev/null || true)"
+  if [[ "$load_state" == "loaded" ]]; then
+    log "stopping managed dev async side-effects worker"
+    systemctl --user stop sis-async-side-effects-dev.service
   fi
-
-  local pid
-  pid="$(tr -dc '0-9' < "$DEV_WORKER_PID_FILE")"
-  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-    log "stopping async side-effects worker pid=$pid"
-    kill "$pid" 2>/dev/null || true
-    for _ in $(seq 1 10); do
-      if ! kill -0 "$pid" 2>/dev/null; then
-        break
-      fi
-      sleep 1
-    done
-    if kill -0 "$pid" 2>/dev/null; then
-      log "forcing async side-effects worker stop pid=$pid"
-      kill -9 "$pid" 2>/dev/null || true
-    fi
-  fi
-  rm -f "$DEV_WORKER_PID_FILE"
 }
 
 start_runtime() {
@@ -174,46 +159,16 @@ start_runtime() {
 }
 
 start_worker() {
-  mkdir -p "$(dirname "$DEV_WORKER_LOG_FILE")"
-  : > "$DEV_WORKER_LOG_FILE"
-
-  log "starting dev parent-profile invitation worker"
-  __SIS_DEV_ROOT="$REPO_ROOT" \
-  __SIS_DEV_WORKER_LOG_FILE="$DEV_WORKER_LOG_FILE" \
-  __SIS_DEV_WORKER_PID_FILE="$DEV_WORKER_PID_FILE" \
-  node --input-type=module - <<'NODE'
-import fs from "node:fs"
-import { spawn } from "node:child_process"
-
-const devRoot = process.env.__SIS_DEV_ROOT
-const logFile = process.env.__SIS_DEV_WORKER_LOG_FILE
-const pidFile = process.env.__SIS_DEV_WORKER_PID_FILE
-if (!devRoot || !logFile || !pidFile) {
-  console.error("missing dev worker launch env")
-  process.exit(1)
-}
-
-const logFd = fs.openSync(logFile, "a")
-const child = spawn(process.execPath, ["--env-file=.env.dev", "tools/async-side-effects-worker.mjs"], {
-  cwd: devRoot,
-  env: {
-    ...process.env,
-    NODE_ENV: "development",
-    SIS_ENV_FILE: ".env.dev",
-    DOTENV_CONFIG_PATH: ".env.dev",
-    ASYNC_SIDE_EFFECTS_WORKER_JOB_TYPES: "parent-profile-invitation",
-  },
-  detached: true,
-  stdio: ["ignore", logFd, logFd],
-})
-fs.closeSync(logFd)
-if (!child.pid) {
-  console.error("unable to start dev worker process")
-  process.exit(1)
-}
-fs.writeFileSync(pidFile, `${child.pid}\n`, "utf8")
-child.unref()
-NODE
+  local load_state
+  load_state="$(systemctl --user show sis-async-side-effects-dev.service --property=LoadState --value 2>/dev/null || true)"
+  if [[ "$load_state" != "loaded" ]]; then
+    log "dev async worker service is not installed; run npm run dev:install-restart-guard first"
+    return 1
+  fi
+  log "starting managed dev parent-profile invitation worker"
+  systemctl --user reset-failed sis-async-side-effects-dev.service
+  systemctl --user start sis-async-side-effects-dev.service
+  systemctl --user is-active --quiet sis-async-side-effects-dev.service
 }
 
 main() {

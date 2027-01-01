@@ -1,10 +1,9 @@
 [Unit]
-Description=Refresh SIS dev parent profile workflow health metrics every fifteen minutes
+Description=Refresh SIS dev parent profile workflow health metrics every fifteen minutes starting at minute one
 
 [Timer]
-OnBootSec=3m
-OnUnitActiveSec=15m
-AccuracySec=30s
+OnCalendar=*-*-* *:1/15:07
+AccuracySec=1s
 Persistent=true
 Unit=sis-parent-profile-monitor-dev.service
 

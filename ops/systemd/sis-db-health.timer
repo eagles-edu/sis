@@ -3,6 +3,7 @@ Description=Run SIS Database Health Snapshot Every 15 Minutes
 
 [Timer]
 OnCalendar={{HEALTH_SCHEDULE}}
+AccuracySec=1s
 Persistent=true
 Unit=sis-db-health.service
 

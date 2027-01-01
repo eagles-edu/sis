@@ -6,6 +6,7 @@ import {
   assertLiveEnvironment,
   classifyLiveProbe,
   LIVE_READ_ONLY_PROBES,
+  LIVE_SMOKE_STEPS,
   renderLiveAdminSmokeMetrics,
 } from "../tools/run-live-admin-smoke.mjs"
 
@@ -67,6 +68,39 @@ test("live admin smoke metrics are low-cardinality and retain the previous succe
     success: false,
     lastSuccessTimestamp: 0,
     failureCode: "raw edge response",
+  }), /bounded vocabulary/u)
+})
+
+test("live admin smoke emits step gauges for every step, with skipped steps at zero", () => {
+  const metrics = renderLiveAdminSmokeMetrics({
+    checkedAt: 200,
+    durationSeconds: 3.5,
+    success: false,
+    lastSuccessTimestamp: 100,
+    failureCode: "timeout",
+    steps: [
+      { name: "browser_launch", success: true, durationSeconds: 1.25 },
+      { name: "admin_page_navigation", success: false, durationSeconds: 20.5 },
+    ],
+  })
+  assert.deepEqual(LIVE_SMOKE_STEPS, ["browser_launch", "admin_page_navigation", "admin_page_content", "login_form_render"])
+  const expected = {
+    browser_launch: { success: 1, duration: "1.250000" },
+    admin_page_navigation: { success: 0, duration: "20.500000" },
+    admin_page_content: { success: 0, duration: "0.000000" },
+    login_form_render: { success: 0, duration: "0.000000" },
+  }
+  for (const [step, { success, duration }] of Object.entries(expected)) {
+    assert.match(metrics, new RegExp(`^sis_live_admin_smoke_step_success\\{environment="live",step="${step}"\\} ${success}$`, "mu"))
+    assert.match(metrics, new RegExp(`^sis_live_admin_smoke_step_duration_seconds\\{environment="live",step="${step}"\\} ${duration}$`, "mu"))
+  }
+  assert.throws(() => renderLiveAdminSmokeMetrics({
+    checkedAt: 1,
+    durationSeconds: 0,
+    success: false,
+    lastSuccessTimestamp: 0,
+    failureCode: "suite_failed",
+    steps: [{ name: "student_search_42", success: true, durationSeconds: 1 }],
   }), /bounded vocabulary/u)
 })
 

@@ -153,7 +153,24 @@ class VendorHealthTests(unittest.TestCase):
         self.assertEqual(result[3], 250)
         connect.assert_called_once_with("smtp.example.test", 465, timeout=vendor_health.REQUEST_TIMEOUT_SECONDS)
 
-    def test_optional_endpoint_fails_closed_for_plain_http(self) -> None:
+    def test_live_optional_endpoint_uses_ielts_id_while_test_keeps_megs_only(self) -> None:
+        with patch.object(vendor_health, "check_moodle_endpoint", return_value=(1, 1, 0.1, 200)), patch.object(
+            vendor_health,
+            "check_optional_endpoint",
+            return_value=(1, 1, 0.1, 200),
+        ) as optional:
+            live = vendor_health.vendor_checks("live", {}, Path("/nonexistent/live-runtime"))
+            live_urls = {call.args[1] for call in optional.call_args_list}
+            optional.reset_mock()
+            test = vendor_health.vendor_checks("test", {}, Path("/nonexistent/test-runtime"))
+            test_urls = {call.args[1] for call in optional.call_args_list}
+
+        self.assertEqual(live_urls, {"IELTS_HEALTH_URL"})
+        self.assertEqual(test_urls, {"MEGS_HEALTH_URL"})
+        self.assertIn("ielts_endpoint", {service for service, *_ in live})
+        self.assertNotIn("megs_endpoint", {service for service, *_ in live})
+        self.assertEqual({service for service, *_ in test} & {"ielts_endpoint", "megs_endpoint"}, {"megs_endpoint"})
+
         with patch.object(vendor_health, "http_get") as request:
             result = vendor_health.check_optional_endpoint(
                 {"MEGS_HEALTH_URL": "http://127.0.0.1:8789/healthz"},
@@ -162,78 +179,6 @@ class VendorHealthTests(unittest.TestCase):
 
         self.assertEqual(result, (1, 0, 0.0, 0))
         request.assert_not_called()
-
-    def test_dictionary_builder_preview_summarizes_fixed_provider_ids_without_payload_data(self) -> None:
-        result = vendor_health.summarize_dictionary_builder_preview({
-            "sources": [
-                None,
-                "unexpected non-object source",
-                {"provider": "merriam_webster", "datumStatus": {"definition": {"status": "available"}}},
-                {"provider": "ldoce", "datumStatus": {"definition": {"status": "unavailable"}}},
-                {"provider": "wiktionary", "datumStatus": {"definition": {"status": "not_offered"}}},
-                {"provider": "unexpected", "datumStatus": {"definition": {"status": "available"}}},
-            ],
-        })
-
-        self.assertEqual(len(result), 12)
-        self.assertEqual(result["merriam_webster_scrape"], {"checked": 1, "available": 1})
-        self.assertEqual(result["ldoce"], {"checked": 1, "available": 0})
-        self.assertEqual(result["wiktionary"], {"checked": 0, "available": 0})
-        self.assertEqual(result["cambridge"], {"checked": 0, "available": 0})
-
-    def test_live_monitor_fails_when_dictionary_builder_preview_fails(self) -> None:
-        checks = [("merriam_webster_collegiate", 1, 1, 0.1, 200)]
-
-        self.assertTrue(vendor_health.live_monitor_success(True, checks, True))
-        self.assertFalse(vendor_health.live_monitor_success(True, checks, False))
-
-    def test_live_dictionary_builder_metrics_emit_all_provider_ids_without_sensitive_payload(self) -> None:
-        availability = {
-            provider: {"checked": int(provider == "ldoce"), "available": int(provider == "ldoce")}
-            for provider in vendor_health.DICTIONARY_BUILDER_PROVIDER_IDS
-        }
-        rendered = vendor_health.render_metrics([], 123, dictionary_builder_probe=(True, 0.5, availability))
-
-        self.assertEqual(rendered.count('sis_live_dictionary_builder_provider_checked{environment="live"'), 12)
-        self.assertIn('sis_live_dictionary_builder_provider_available{environment="live",provider="ldoce"} 1', rendered)
-        self.assertIn('sis_live_dictionary_builder_definition_providers_checked{environment="live"} 1', rendered)
-        self.assertIn('sis_live_dictionary_builder_definition_providers_available{environment="live"} 1', rendered)
-        self.assertIn('sis_live_library_dictionary_builder_check_success{environment="live"} 1', rendered)
-        self.assertNotIn("admin-password", rendered)
-        self.assertNotIn("monitor sample definition", rendered)
-
-    def test_live_dictionary_builder_preview_requires_owned_admin_credentials(self) -> None:
-        with patch.object(vendor_health, "post_json") as request:
-            success, duration, availability = vendor_health.check_live_dictionary_builder_preview({})
-
-        self.assertFalse(success)
-        self.assertGreaterEqual(duration, 0)
-        self.assertEqual(len(availability), 12)
-        self.assertTrue(all(item == {"checked": 0, "available": 0} for item in availability.values()))
-        request.assert_not_called()
-
-    def test_live_dictionary_builder_preview_uses_admin_cookie_flow_and_fixed_word(self) -> None:
-        preview = {
-            "ok": True,
-            "sources": [{"provider": "ldoce", "datumStatus": {"definition": {"status": "available"}}}],
-        }
-        with patch.object(vendor_health, "build_opener", return_value=object()), patch.object(
-            vendor_health,
-            "post_json",
-            side_effect=[(200, {"authenticated": True}), (200, preview)],
-        ) as request:
-            success, duration, availability = vendor_health.check_live_dictionary_builder_preview({
-                "STUDENT_ADMIN_USER": "monitor-admin",
-                "STUDENT_ADMIN_PASS": "private-password",
-            })
-
-        self.assertTrue(success)
-        self.assertGreaterEqual(duration, 0)
-        self.assertEqual(availability["ldoce"], {"checked": 1, "available": 1})
-        self.assertEqual(request.call_count, 2)
-        self.assertTrue(request.call_args_list[0].args[1].endswith("/api/admin/auth/login"))
-        self.assertEqual(request.call_args_list[1].args[2], {"entry": {"english": "monitor", "partOfSpeech": "noun"}})
-
 
 if __name__ == "__main__":
     unittest.main()

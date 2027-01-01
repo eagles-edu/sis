@@ -1,0 +1,29 @@
+[Unit]
+Description=SIS Development Async Side Effects Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/eagles/dockerz/sis
+EnvironmentFile=/home/eagles/dockerz/sis/.env.dev
+Environment=NODE_ENV=development
+Environment=SIS_ENV_FILE=.env.dev
+Environment=DOTENV_CONFIG_PATH=.env.dev
+Environment=ASYNC_SIDE_EFFECTS_WORKER_JOB_TYPES=parent-profile-invitation
+Environment=ASYNC_SIDE_EFFECTS_WORKER_POLL_MS=15000
+Environment=ASYNC_SIDE_EFFECTS_WORKER_TAKE=10
+Environment=ASYNC_SIDE_EFFECTS_WORKER_METRICS_FILE=/home/eagles/dockerz/sis/runtime-data/prometheus/async-side-effects-worker-dev.prom
+Environment=PATH=/home/eagles/.nvm/versions/node/v22.22.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/eagles/.nvm/versions/node/v22.22.1/bin/node --env-file=.env.dev tools/async-side-effects-worker.mjs
+Restart=always
+RestartSec=5s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sis-async-side-effects-dev
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=false
+
+[Install]
+WantedBy=default.target

@@ -48,12 +48,14 @@ properties="$(systemctl --user show "${UNIT_NAME}" \
   --property=ExecStart \
   --property=Restart \
   --property=RestartUSec \
+  --property=TimeoutStopUSec \
   --property=StartLimitBurst \
   --property=StartLimitIntervalUSec)"
 grep -Fq "Id=${UNIT_NAME}" <<<"${properties}" || fail "user unit identity mismatch"
 grep -Fq "WorkingDirectory=${ROOT}" <<<"${properties}" || fail "loaded unit is not bound to the dev workspace"
 grep -Fq 'Restart=on-failure' <<<"${properties}" || fail "bounded process restart policy did not load"
 grep -Fq 'RestartUSec=30s' <<<"${properties}" || fail "restart cooldown did not load"
+grep -Fq 'TimeoutStopUSec=15s' <<<"${properties}" || fail "bounded dev API stop timeout did not load"
 grep -Fq 'StartLimitBurst=4' <<<"${properties}" || fail "restart start limit did not load"
 grep -Fq 'StartLimitIntervalUSec=15min' <<<"${properties}" || fail "restart window did not load"
 if grep -Eq '/home/admin\.eagles\.edu\.vn|npm|npx|prisma|db:migrate|sync-and-restart|restart-dev-runtime' <<<"${properties}"; then

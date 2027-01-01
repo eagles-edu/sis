@@ -186,12 +186,12 @@ groups:
   - name: sis-engagement-workflows-dev
     rules:
       - alert: DevEngagementMonitorStale
-        expr: absent(sis_engagement_workflow_last_check_timestamp_seconds{environment="dev"}) or time() - sis_engagement_workflow_last_check_timestamp_seconds{environment="dev"} > 180
+        expr: absent(sis_engagement_workflow_last_check_timestamp_seconds{environment="dev"}) or time() - sis_engagement_workflow_last_check_timestamp_seconds{environment="dev"} > 480
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: Dev engagement workflow monitor has not reported for three minutes
+          summary: Dev engagement workflow monitor has not reported for eight minutes
 
       - alert: DevEngagementReportApiUnavailable
         expr: sis_engagement_report_api_available{environment="dev"} == 0
@@ -385,12 +385,12 @@ groups:
           summary: The test-mirror nightly smoke suite has not reported within 26 hours
 
       - alert: TestEngagementMonitorStale
-        expr: absent(sis_engagement_workflow_last_check_timestamp_seconds{environment="test"}) or time() - sis_engagement_workflow_last_check_timestamp_seconds{environment="test"} > 180
+        expr: absent(sis_engagement_workflow_last_check_timestamp_seconds{environment="test"}) or time() - sis_engagement_workflow_last_check_timestamp_seconds{environment="test"} > 600
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: Test engagement workflow monitor has not reported for three minutes
+          summary: Test engagement workflow monitor has not reported for ten minutes
 
       - alert: TestEngagementSideEffectFailures
         expr: sis_async_side_effect_failed_jobs_24h{environment="test"} > 0
@@ -987,13 +987,13 @@ groups:
           description: "The live-site dependency check has failed for at least two minutes."
 
       - alert: SiteDependencyMonitorStale
-        expr: absent(site_dependency_monitor_last_check_timestamp_seconds) or time() - site_dependency_monitor_last_check_timestamp_seconds > 180 or site_dependency_monitor_last_check_success == 0
+        expr: absent(site_dependency_monitor_last_check_timestamp_seconds) or time() - site_dependency_monitor_last_check_timestamp_seconds > 480 or site_dependency_monitor_last_check_success == 0
         for: 1m
         labels:
           severity: warning
         annotations:
           summary: "Live-site dependency monitor is stale or failed"
-          description: "The authenticated PostgreSQL and Redis checks have not completed successfully within three minutes."
+          description: "The authenticated PostgreSQL and Redis checks have not completed successfully within eight minutes."
 
       - alert: SiteDependencyProbeSetIncomplete
         expr: (count(site_dependency_status{domain="admin.eagles.edu.vn"}) or vector(0)) != 8 or (count(site_dependency_status{domain="test.eagles.edu.vn"}) or vector(0)) != 8 or (count(site_dependency_status{domain="ltd.eagles.vn"}) or vector(0)) != 6
@@ -1018,14 +1018,14 @@ groups:
           description: "The local live access-log aggregates are not being published to Prometheus."
 
       - alert: SISLivePortalTrafficMetricsStale
-        expr: time() - sis_live_portal_http_metrics_last_refresh_timestamp_seconds > 180
+        expr: time() - sis_live_portal_http_metrics_last_refresh_timestamp_seconds > 480
         for: 1m
         labels:
           severity: warning
           environment: live
         annotations:
           summary: "Live SIS portal traffic and visitor metrics are stale"
-          description: "The latest local request, visitor, and visit aggregates are older than three minutes."
+          description: "The latest local request, visitor, and visit aggregates are older than eight minutes."
 
   - name: sis-student-mail
     interval: 30s
@@ -1061,13 +1061,13 @@ groups:
           description: The live read-only monitor could not verify the expected database and mail-provisioning tables.
 
       - alert: StudentMailMonitorStale
-        expr: absent(sis_student_mail_monitor_last_check_timestamp_seconds{environment="live"}) or time() - sis_student_mail_monitor_last_check_timestamp_seconds{environment="live"} > 180
+        expr: absent(sis_student_mail_monitor_last_check_timestamp_seconds{environment="live"}) or time() - sis_student_mail_monitor_last_check_timestamp_seconds{environment="live"} > 480
         for: 1m
         labels:
           severity: warning
           environment: live
         annotations:
-          summary: SIS student-mail monitor has not reported for three minutes
+          summary: SIS student-mail monitor has not reported for eight minutes
 
       - alert: StudentMailHostAgentStale
         expr: (sis_student_mail_provisioning_enabled{environment="live"} == 1) and ((time() - sis_student_mail_host_last_request_timestamp_seconds{environment="live"} > 180) or absent(sis_student_mail_host_last_request_timestamp_seconds{environment="live"}))

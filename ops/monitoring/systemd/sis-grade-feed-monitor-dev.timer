@@ -2,9 +2,8 @@
 Description=Refresh SIS dev grade and exercise-feed health metrics
 
 [Timer]
-OnBootSec=120s
-OnUnitActiveSec=5m
-AccuracySec=10s
+OnCalendar=*-*-* *:2/5:30
+AccuracySec=1s
 Persistent=true
 Unit=sis-grade-feed-monitor-dev.service
 

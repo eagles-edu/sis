@@ -2,7 +2,7 @@
 Description=Refresh SIS test engagement workflow health metrics
 
 [Timer]
-OnCalendar=*-*-* *:*:40
+OnCalendar=*-*-* *:1/5:40
 AccuracySec=1s
 Unit=sis-engagement-monitor-test.service
 
