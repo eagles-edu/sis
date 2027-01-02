@@ -51,7 +51,7 @@ A bare `npm run db:*`, a mismatched `SIS_ENV_FILE`/`DOTENV_CONFIG_PATH`, or a cr
 4. Only then consider a live/admin sync explicitly authorized.
 5. Database migrations follow the same environment gate and are never inferred from a code verification command.
 
-If an explicitly authorized correction is made directly in live/admin, immediately carry the same reviewed correction into this canonical dev source, rebuild any generated payloads, and verify it in dev. Then run the full dev-to-test sync and verify the test mirror. A live-only correction is not complete until that dev backport and test verification are done. Keep environment-owned configuration and data isolated; copy only the correction, not the live environment wholesale.
+If the user says newer live/admin edits may be canonical or explicitly requests a live-to-dev reconciliation, compare the complete applicable live source and generated-asset scope against dev by content hash and modification time before syncing. Reconcile every applicable newer live source edit into canonical dev, rebuild generated payloads, and verify dev. Explicitly account for generated/runtime-only differences that are not source changes; do not silently leave them out or promote them into source. Never copy environment-owned configuration, student data, runtime state, backups, or authenticated captures. Then run the full documented dev-to-test sync and verify the test mirror. A live-only correction is not complete until its dev backport and test verification are done.
 
 ### School Model
 
@@ -62,6 +62,7 @@ If an explicitly authorized correction is made directly in live/admin, immediate
 
 ## Operating Principles
 
+0. For every task opened in this repository, invoke exactly one bounded subagent using `.github/agents/sis-repo-engineer.agent.md` before source or runtime investigation. The root agent owns the task, reviews the subagent's evidence, verifies any delegated work, and performs the integrated changes. The invoked SIS agent must not spawn another copy of itself or delegate the same task. If subagent invocation is unavailable, state that limitation and follow the repository agent instructions directly.
 1. Change only what the active request requires.
 2. Prefer focused diffs over broad rewrites.
 3. Keep code and tests aligned to runtime contracts.

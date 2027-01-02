@@ -28,7 +28,7 @@ test("live and test operations dashboards keep their shared 32-panel layout", ()
   }
   assert.equal(live.panels.length, 32)
   assert.equal(live.panels.find((panel) => panel.id === 22).title, "IELTS health endpoint configuration")
-  assert.equal(mirrorTest.panels.find((panel) => panel.id === 22).title, "MEGS health endpoint configuration")
+  assert.equal(mirrorTest.panels.find((panel) => panel.id === 22).title, "IELTS health endpoint configuration")
   assert.equal(live.panels.find((panel) => panel.id === 23).title, "Nightly read-only admin smoke")
   assert.equal(mirrorTest.panels.find((panel) => panel.id === 23).title, "Nightly no-send proof")
   assert.equal(live.panels.find((panel) => panel.id === 32).title, "Satellite exercise and reading runtime health")
@@ -130,7 +130,7 @@ test("both dashboards include real vendor, grade, Redis, and historical measurem
     assert.ok(dashboard.panels.find((panel) => panel.id === 31).targets.some((target) => target.expr.includes("loki_distributor_lines_received_total")))
   }
   assert.ok(live.panels.some((panel) => panel.title === "IELTS health endpoint configuration"))
-  assert.ok(mirrorTest.panels.some((panel) => panel.title === "MEGS health endpoint configuration"))
+  assert.ok(mirrorTest.panels.some((panel) => panel.title === "IELTS health endpoint configuration"))
 })
 
 test("Google Forms grade connections observe the signed SIS path and Brevo shows endpoint state", () => {

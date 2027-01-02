@@ -927,7 +927,10 @@ function buildExerciseGradeRecordData(student, submission, summary) {
     : `${AUTO_IMPORTED_EXERCISE_COMMENT_PREFIX}.`
   const assignmentBundleJson = buildAssignmentBundleFromSubmission(submission)
   const submittedAt = completedAt
-  const dueAt = parseCompletedAt(assignmentBundleJson?.dueAt || submission.dueAt) || completedAt
+  const assignmentBacked = hasAssignmentProvenance(submission)
+  const dueAt = assignmentBacked
+    ? parseCompletedAt(assignmentBundleJson?.dueAt || submission.dueAt) || completedAt
+    : completedAt
 
   const schoolYear = resolveCurrentSchoolYear(completedAt)
   const weekNumber = courseWeekNumberForSchoolSetupDate(
@@ -954,7 +957,7 @@ function buildExerciseGradeRecordData(student, submission, summary) {
     totalQuestions: summary.totalQuestions,
     sourceEmail: normalizeLower(submission.submittedEmail) || null,
     homeworkCompleted: true,
-    homeworkOnTime: !dueAt || submittedAt <= dueAt,
+    homeworkOnTime: !assignmentBacked || submittedAt <= dueAt,
     comments,
     sourceSystem: normalizeSourceSystem(submission.sourceSystem),
     sourceAttemptId: normalizeSourceAttemptId(submission.sourceAttemptId),
@@ -1273,6 +1276,209 @@ async function findMatchedGradeDuplicate(prisma, studentRefId, pageTitle, comple
   })
 }
 
+function hasAssignmentProvenance(value = {}) {
+  const bundle = value?.assignmentBundleJson && typeof value.assignmentBundleJson === "object"
+    ? value.assignmentBundleJson
+    : value?.assignmentProvenanceJson && typeof value.assignmentProvenanceJson === "object"
+      ? value.assignmentProvenanceJson
+      : null
+  return Boolean(
+    normalizeString(value?.assignmentTemplateId)
+    || normalizeString(value?.assignmentTemplateItemId)
+    || normalizeString(value?.assignmentTitle)
+    || normalizeString(value?.assignmentItemTitle)
+    || (bundle && Object.keys(bundle).length > 0)
+  )
+}
+
+function isStandaloneExerciseSubmission(submission = {}) {
+  return !hasAssignmentProvenance(submission)
+}
+
+function standaloneGradeScorePercent(record = {}) {
+  const score = Number(record?.score)
+  const maxScore = Number(record?.maxScore)
+  if (Number.isFinite(score) && Number.isFinite(maxScore) && maxScore > 0) {
+    return (score / maxScore) * 100
+  }
+  const correctCount = Number(record?.correctCount)
+  const totalQuestions = Number(record?.totalQuestions)
+  if (Number.isFinite(correctCount) && Number.isFinite(totalQuestions) && totalQuestions > 0) {
+    return (correctCount / totalQuestions) * 100
+  }
+  return null
+}
+
+function standaloneGradeSummary(record = {}) {
+  const totalQuestions = Number.parseInt(String(record?.totalQuestions || 0), 10) || 0
+  const correctCount = Number.parseInt(String(record?.correctCount || 0), 10) || 0
+  return {
+    totalQuestions,
+    correctCount,
+    pendingCount: 0,
+    incorrectCount: Math.max(0, totalQuestions - correctCount),
+    scorePercent: standaloneGradeScorePercent(record) ?? 0,
+  }
+}
+
+function standaloneGradeExerciseName(submission = {}) {
+  return normalizeSourceSystem(submission.sourceSystem) === "moodle"
+    ? normalizeString(submission.sourceTitle) || submission.pageTitle
+    : submission.pageTitle
+}
+
+async function lockStandaloneGradeQuarter(tx, studentRefId, submission = {}) {
+  if (typeof tx?.$queryRaw !== "function") {
+    throw new TypeError("Standalone exercise grade writes require a PostgreSQL transaction lock")
+  }
+  const completedAt = submission.completedAt instanceof Date
+    ? submission.completedAt
+    : parseCompletedAt(submission.completedAt)
+  const schoolYear = resolveCurrentSchoolYear(completedAt)
+  const quarter = quarterFromDate(completedAt, schoolYear)
+  const exerciseName = standaloneGradeExerciseName(submission)
+  const lockIdentity = JSON.stringify([schoolYear, quarter, exerciseName])
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${studentRefId}), hashtext(${lockIdentity}))::text AS lock_result`
+}
+
+async function findStandaloneExerciseGradeRecords(prisma, studentRefId, submission = {}) {
+  const completedAt = submission.completedAt instanceof Date
+    ? submission.completedAt
+    : parseCompletedAt(submission.completedAt)
+  const schoolYear = resolveCurrentSchoolYear(completedAt)
+  const quarter = quarterFromDate(completedAt, schoolYear)
+  const className = submission.pageTitle
+  const assignmentName = standaloneGradeExerciseName(submission)
+  const sameQuarter = await prisma.studentGradeRecord.findMany({
+    where: {
+      studentRefId,
+      className,
+      assignmentName,
+      schoolYear,
+      quarter,
+      comments: {
+        startsWith: AUTO_IMPORTED_EXERCISE_COMMENT_PREFIX,
+        mode: "insensitive",
+      },
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  })
+  const standaloneRows = sameQuarter.filter((record) => !hasAssignmentProvenance({ assignmentBundleJson: record.assignmentBundleJson }))
+  const sourceIdentity = buildSourceIdentity(submission)
+  if (!sourceIdentity) return standaloneRows
+
+  const exactAttempt = await prisma.studentGradeRecord.findUnique({
+    where: { sourceSystem_sourceAttemptId: sourceIdentity },
+  })
+  if (!exactAttempt || hasAssignmentProvenance({ assignmentBundleJson: exactAttempt.assignmentBundleJson })) {
+    return standaloneRows
+  }
+  if (exactAttempt.studentRefId !== studentRefId) return standaloneRows
+  const exactSameQuarter = exactAttempt.schoolYear === schoolYear && exactAttempt.quarter === quarter
+  if (!exactSameQuarter) return [exactAttempt]
+  return standaloneRows.some((record) => record.id === exactAttempt.id)
+    ? standaloneRows
+    : [...standaloneRows, exactAttempt]
+}
+
+async function upsertStandaloneExerciseGrade(tx, student, submission, summary) {
+  const gradeRecords = await findStandaloneExerciseGradeRecords(tx, student.id, submission)
+  if (!gradeRecords.length) {
+    return {
+      gradeRecord: await tx.studentGradeRecord.create({
+        data: buildExerciseGradeRecordData(student, submission, summary),
+      }),
+      updatedExisting: false,
+      summary,
+    }
+  }
+
+  const sortedRecords = [...gradeRecords].sort((left, right) => {
+    const scoreDifference = (standaloneGradeScorePercent(right) ?? -1)
+      - (standaloneGradeScorePercent(left) ?? -1)
+    if (scoreDifference !== 0) return scoreDifference
+    const leftCreatedAt = new Date(left?.createdAt || 0).valueOf()
+    const rightCreatedAt = new Date(right?.createdAt || 0).valueOf()
+    return leftCreatedAt - rightCreatedAt || String(left?.id || "").localeCompare(String(right?.id || ""))
+  })
+  const bestExisting = sortedRecords[0]
+  const existingScore = standaloneGradeScorePercent(bestExisting)
+  const incomingScore = Number(summary.scorePercent)
+  const completedAt = submission.completedAt instanceof Date
+    ? submission.completedAt
+    : parseCompletedAt(submission.completedAt)
+  const submissionSchoolYear = resolveCurrentSchoolYear(completedAt)
+  const submissionQuarter = quarterFromDate(completedAt, submissionSchoolYear)
+  const bestExistingIsSameQuarter = bestExisting.schoolYear === submissionSchoolYear
+    && bestExisting.quarter === submissionQuarter
+  const shouldReplace = bestExistingIsSameQuarter
+    && existingScore !== null
+    && Number.isFinite(incomingScore)
+    && incomingScore > existingScore
+  const sourceIdentity = buildSourceIdentity(submission)
+  const isSameAttempt = Boolean(sourceIdentity)
+    && bestExisting.sourceSystem === sourceIdentity.sourceSystem
+    && bestExisting.sourceAttemptId === sourceIdentity.sourceAttemptId
+  let gradeRecord = bestExisting
+  let updatedExisting = false
+
+  if (shouldReplace) {
+    gradeRecord = await tx.studentGradeRecord.update({
+      where: { id: bestExisting.id },
+      data: buildExerciseGradeRecordData(student, submission, summary),
+    })
+    updatedExisting = true
+  } else {
+    const metadata = {}
+    const existingIsAssignmentBacked = hasAssignmentProvenance({ assignmentBundleJson: bestExisting.assignmentBundleJson })
+    if (!existingIsAssignmentBacked) {
+      const submittedAt = bestExisting.submittedAt instanceof Date
+        ? bestExisting.submittedAt
+        : parseCompletedAt(bestExisting.submittedAt) || completedAt
+      if (new Date(bestExisting.dueAt || 0).valueOf() !== submittedAt.valueOf()) metadata.dueAt = submittedAt
+      if (bestExisting.homeworkCompleted !== true) metadata.homeworkCompleted = true
+      if (bestExisting.homeworkOnTime !== true) metadata.homeworkOnTime = true
+    }
+    if (isSameAttempt) {
+      const startedAt = parseOptionalDate(submission.startedAt)
+      const submittedEmail = normalizeLower(submission.submittedEmail)
+      const sourceOriginLabel = normalizeSourceOriginLabel(submission.sourceOriginLabel)
+      const sourceOriginHost = normalizeSourceOriginHost(submission.sourceOriginHost)
+      const assignmentName = standaloneGradeExerciseName(submission)
+      if (startedAt && new Date(bestExisting.startedAt || 0).valueOf() !== startedAt.valueOf()) metadata.startedAt = startedAt
+      if (submittedEmail && normalizeLower(bestExisting.sourceEmail) !== submittedEmail) metadata.sourceEmail = submittedEmail
+      if (sourceOriginLabel && normalizeString(bestExisting.sourceOriginLabel) !== sourceOriginLabel) metadata.sourceOriginLabel = sourceOriginLabel
+      if (sourceOriginHost && normalizeString(bestExisting.sourceOriginHost) !== sourceOriginHost) metadata.sourceOriginHost = sourceOriginHost
+      if (assignmentName && normalizeString(bestExisting.assignmentName) !== assignmentName) metadata.assignmentName = assignmentName
+      if (Number.isFinite(Number(bestExisting.correctCount))) metadata.correctCount = Number(bestExisting.correctCount)
+      if (Number.isFinite(Number(bestExisting.totalQuestions))) metadata.totalQuestions = Number(bestExisting.totalQuestions)
+    }
+    if (Object.keys(metadata).length) {
+      gradeRecord = await tx.studentGradeRecord.update({ where: { id: bestExisting.id }, data: metadata })
+      updatedExisting = true
+    }
+  }
+
+  const duplicateIds = sortedRecords
+    .filter((record) => record.id !== gradeRecord.id
+      && record.schoolYear === submissionSchoolYear
+      && record.quarter === submissionQuarter)
+    .map((record) => record.id)
+    .filter(Boolean)
+  if (duplicateIds.length) {
+    await tx.studentGradeRecord.deleteMany({
+      where: { studentRefId: student.id, id: { in: duplicateIds } },
+    })
+    updatedExisting = true
+  }
+
+  return {
+    gradeRecord,
+    updatedExisting,
+    summary: shouldReplace ? summary : standaloneGradeSummary(gradeRecord),
+  }
+}
+
 function mapIncomingExerciseResult(item) {
   if (!item) return null
 
@@ -1332,13 +1538,7 @@ export async function persistExerciseSubmission(payload, options = {}) {
         existingIncoming.completedAt
       )
 
-      const existingSourceIdentity = buildSourceIdentity(existingIncoming)
-      const shouldReplaceExisting = sourceIdentity
-        ? !existingSourceIdentity
-          || existingSourceIdentity.sourceSystem !== sourceIdentity.sourceSystem
-          || existingSourceIdentity.sourceAttemptId !== sourceIdentity.sourceAttemptId
-          || isSubmissionQualityBetter(incomingQuality, existingQuality)
-        : isSubmissionQualityBetter(incomingQuality, existingQuality)
+      const shouldReplaceExisting = isSubmissionQualityBetter(incomingQuality, existingQuality)
 
       if (shouldReplaceExisting) {
         await prisma.incomingExerciseResult.update({
@@ -1380,6 +1580,9 @@ export async function persistExerciseSubmission(payload, options = {}) {
   }
 
   const persisted = await prisma.$transaction(async (tx) => {
+    if (isStandaloneExerciseSubmission(submission)) {
+      await lockStandaloneGradeQuarter(tx, matchedStudent.id, submission)
+    }
     const exercise = await ensureExerciseRecord(tx, submission.pageTitle)
     const existingSubmission = await findMatchedSubmissionDuplicate(
       tx,
@@ -1395,13 +1598,7 @@ export async function persistExerciseSubmission(payload, options = {}) {
         existingSummary,
         existingSubmission.completedAt
       )
-      const existingSourceIdentity = buildSourceIdentity(existingSubmission)
-      const shouldReplaceExisting = sourceIdentity
-        ? !existingSourceIdentity
-          || existingSourceIdentity.sourceSystem !== sourceIdentity.sourceSystem
-          || existingSourceIdentity.sourceAttemptId !== sourceIdentity.sourceAttemptId
-          || isSubmissionQualityBetter(incomingQuality, existingQuality)
-        : isSubmissionQualityBetter(incomingQuality, existingQuality)
+      const shouldReplaceExisting = isSubmissionQualityBetter(incomingQuality, existingQuality)
       const sourceTitle = normalizeString(submission.sourceTitle) || submission.pageTitle
       const startedAt = parseOptionalDate(submission.startedAt)
       const sourceMetadataChanged = Boolean(sourceIdentity)
@@ -1422,6 +1619,18 @@ export async function persistExerciseSubmission(payload, options = {}) {
               },
             })
           : existingSubmission
+
+      if (isStandaloneExerciseSubmission(submission)) {
+        const gradeWrite = await upsertStandaloneExerciseGrade(tx, matchedStudent, submission, summary)
+        return {
+          submissionRecord,
+          gradeRecord: gradeWrite.gradeRecord,
+          deduplicated: true,
+          updatedExisting: shouldReplaceExisting || sourceMetadataChanged || gradeWrite.updatedExisting,
+          shouldNotify: false,
+          summary: gradeWrite.summary,
+        }
+      }
 
       const existingGradeRecord = await findMatchedGradeDuplicate(
         tx,
@@ -1474,16 +1683,22 @@ export async function persistExerciseSubmission(payload, options = {}) {
     const submissionRecord = await tx.exerciseSubmission.create({
       data: buildExerciseSubmissionRecordData(matchedStudent.id, exercise.id, submission, summary),
     })
-    const gradeRecord = await tx.studentGradeRecord.create({
-      data: buildExerciseGradeRecordData(matchedStudent, submission, summary),
-    })
+    const gradeWrite = isStandaloneExerciseSubmission(submission)
+      ? await upsertStandaloneExerciseGrade(tx, matchedStudent, submission, summary)
+      : {
+          gradeRecord: await tx.studentGradeRecord.create({
+            data: buildExerciseGradeRecordData(matchedStudent, submission, summary),
+          }),
+          updatedExisting: false,
+          summary,
+        }
     return {
       submissionRecord,
-      gradeRecord,
+      gradeRecord: gradeWrite.gradeRecord,
       deduplicated: false,
-      updatedExisting: false,
+      updatedExisting: gradeWrite.updatedExisting,
       shouldNotify: !suppressNotifications,
-      summary,
+      summary: gradeWrite.summary,
     }
   })
 
@@ -1742,6 +1957,9 @@ export async function resolveIncomingExerciseResultToStudent(
 
     const submission = incomingResultToSubmissionPayload(incoming)
     const summary = incomingResultToSummary(incoming)
+    if (isStandaloneExerciseSubmission(submission)) {
+      await lockStandaloneGradeQuarter(tx, student.id, submission)
+    }
     const exercise = await ensureExerciseRecord(tx, submission.pageTitle)
     const existingSubmission = await findMatchedSubmissionDuplicate(
       tx,
@@ -1760,9 +1978,16 @@ export async function resolveIncomingExerciseResultToStudent(
     const createdSubmission = existingSubmission || await tx.exerciseSubmission.create({
       data: buildExerciseSubmissionRecordData(student.id, exercise.id, submission, summary),
     })
-    const createdGradeRecord = existingGradeRecord || await tx.studentGradeRecord.create({
-      data: buildExerciseGradeRecordData(student, submission, summary),
-    })
+    const gradeWrite = isStandaloneExerciseSubmission(submission)
+      ? await upsertStandaloneExerciseGrade(tx, student, submission, summary)
+      : {
+          gradeRecord: existingGradeRecord || await tx.studentGradeRecord.create({
+            data: buildExerciseGradeRecordData(student, submission, summary),
+          }),
+          updatedExisting: Boolean(existingGradeRecord),
+          summary,
+        }
+    const createdGradeRecord = gradeWrite.gradeRecord
 
     const updatedIncoming = await tx.incomingExerciseResult.update({
       where: { id: incomingId },

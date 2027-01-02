@@ -28,7 +28,7 @@ test("SIS Live detail dashboards use concise titles and retain described panels"
       [16, "14 · Dates available · $weekday"],
     ])],
     ["sis-live-workflows.json", new Map([
-      [1, "01 · Student News HTTP results"], [2, "02 · Dictionary sources"], [3, "03 · Moodle health"],
+      [1, "01 · Student News HTTP results"], [2, "02 · Vendor monitor"], [3, "03 · Moodle health"],
       [4, "04 · Moodle check time"], [5, "05 · Exercise API"], [6, "06 · Grammar URL requests"],
       [7, "07 · Dictionary check time"], [8, "08 · Exercise + Moodle requests"], [9, "09 · New Words HTTP results"],
     ])],

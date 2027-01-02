@@ -54,14 +54,17 @@ function makePersistPrisma({
     submissionCreateCalls: [],
     submissionUpdateCalls: [],
     gradeRecordFindFirstCalls: [],
+    gradeRecordFindManyCalls: [],
     gradeRecordCreateCalls: [],
     gradeRecordUpdateCalls: [],
+    gradeRecordDeleteManyCalls: [],
     queueRows: [],
     matchedSubmissionRows: Array.isArray(matchedSubmissionRows) ? [...matchedSubmissionRows] : [],
     matchedGradeRows: Array.isArray(matchedGradeRows) ? [...matchedGradeRows] : [],
   }
 
   const tx = {
+    async $queryRaw() {},
     exercise: {
       async upsert(args) {
         state.exerciseUpsertCalls.push(args)
@@ -140,9 +143,25 @@ function makePersistPrisma({
         })
         return selectNewestByCreatedAt(matches)
       },
+      async findMany(args) {
+        state.gradeRecordFindManyCalls.push(args)
+        const where = args?.where || {}
+        const startsWith = String(where?.comments?.startsWith || "").toLowerCase()
+        return state.matchedGradeRows.filter((row) => {
+          if (where.studentRefId !== undefined && row?.studentRefId !== where.studentRefId) return false
+          if (where.className !== undefined && row?.className !== where.className) return false
+          if (where.assignmentName !== undefined && row?.assignmentName !== where.assignmentName) return false
+          if (where.schoolYear !== undefined && row?.schoolYear !== where.schoolYear) return false
+          if (where.quarter !== undefined && row?.quarter !== where.quarter) return false
+          if (startsWith && !String(row?.comments || "").toLowerCase().startsWith(startsWith)) return false
+          return true
+        })
+      },
       async create(args) {
         state.gradeRecordCreateCalls.push(args)
-        return { id: "grade-1", ...args.data }
+        const row = { id: `grade-${state.gradeRecordCreateCalls.length}`, createdAt: new Date(), ...args.data }
+        state.matchedGradeRows.push(row)
+        return row
       },
       async update(args) {
         state.gradeRecordUpdateCalls.push(args)
@@ -154,6 +173,13 @@ function makePersistPrisma({
         }
         state.matchedGradeRows[index] = updated
         return updated
+      },
+      async deleteMany(args) {
+        state.gradeRecordDeleteManyCalls.push(args)
+        const ids = new Set(args?.where?.id?.in || [])
+        const before = state.matchedGradeRows.length
+        state.matchedGradeRows = state.matchedGradeRows.filter((row) => !(row.studentRefId === args?.where?.studentRefId && ids.has(row.id)))
+        return { count: before - state.matchedGradeRows.length }
       },
     },
   }
@@ -644,6 +670,114 @@ test("persistExerciseSubmission uses configured school setup year and quarter wi
   }
 })
 
+test("standalone exercise grades deduplicate by school year and quarter and keep the highest score", async () => {
+  const prisma = makePersistPrisma({
+    matchedStudent: {
+      id: "student-1",
+      eaglesId: "S001",
+      email: "student@example.com",
+    },
+  })
+  const originalUiSettingsFile = process.env.STUDENT_ADMIN_UI_SETTINGS_FILE
+  const originalSchoolYearOverride = process.env.SIS_CURRENT_SCHOOL_YEAR
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "sis-exercise-quarter-dedupe-"))
+  const uiSettingsPath = path.join(tempDir, "admin-ui-settings.json")
+  fs.writeFileSync(uiSettingsPath, JSON.stringify({
+    uiSettings: {
+      schoolSetup: {
+        schoolYear: "2026-2027",
+        quarters: [
+          { quarter: "q1", startDate: "2026-03-01", endDate: "2026-05-15" },
+          { quarter: "q2", startDate: "2026-05-16", endDate: "2026-08-01" },
+        ],
+      },
+    },
+  }), "utf8")
+  delete process.env.SIS_CURRENT_SCHOOL_YEAR
+  process.env.STUDENT_ADMIN_UI_SETTINGS_FILE = uiSettingsPath
+
+  const submit = (completedAt, scorePercent, sourceAttemptId) => persistExerciseSubmission(
+    nativeExercisePayload({
+      eaglesId: "S001",
+      email: "student@example.com",
+      pageTitle: "Flyers Reading 02",
+      completedAt,
+      correctCount: scorePercent,
+      pendingCount: 0,
+      incorrectCount: 100 - scorePercent,
+      totalQuestions: 100,
+      scorePercent,
+      sourceSystem: "exercise-gate",
+      sourceAttemptId,
+    }),
+    { prisma }
+  )
+
+  try {
+    await submit("2026-03-21T09:15:00.000Z", 60, "quarter-attempt-1")
+    await submit("2026-04-21T09:15:00.000Z", 50, "quarter-attempt-2")
+    assert.equal(prisma.state.matchedGradeRows.length, 1)
+    assert.equal(prisma.state.matchedGradeRows[0].score, 60)
+
+    await submit("2026-05-14T09:15:00.000Z", 80, "quarter-attempt-3")
+    assert.equal(prisma.state.matchedGradeRows.length, 1)
+    assert.equal(prisma.state.matchedGradeRows[0].score, 80)
+    assert.equal(prisma.state.matchedGradeRows[0].quarter, "q1")
+
+    await submit("2026-05-16T09:15:00.000Z", 70, "quarter-attempt-4")
+    assert.equal(prisma.state.matchedGradeRows.length, 2)
+    assert.deepEqual(prisma.state.matchedGradeRows.map((row) => row.quarter).sort(), ["q1", "q2"])
+    assert.deepEqual(prisma.state.matchedGradeRows.map((row) => row.score).sort((left, right) => left - right), [70, 80])
+    assert.equal(prisma.state.gradeRecordCreateCalls.length, 2)
+    assert.equal(prisma.state.gradeRecordUpdateCalls.length, 1)
+
+    const legacyTitle = "Legacy standalone IELTS"
+    const legacySubmittedAt = new Date("2026-03-01T05:00:00.000Z")
+    const legacyDueAt = new Date(legacySubmittedAt.valueOf() - 733)
+    prisma.state.matchedGradeRows.push({
+      id: "legacy-late-standalone-grade",
+      studentRefId: "student-1",
+      className: legacyTitle,
+      assignmentName: legacyTitle,
+      schoolYear: "2026-2027",
+      quarter: "q1",
+      dueAt: legacyDueAt,
+      submittedAt: legacySubmittedAt,
+      score: 90,
+      maxScore: 100,
+      correctCount: 90,
+      totalQuestions: 100,
+      homeworkCompleted: true,
+      homeworkOnTime: false,
+      assignmentBundleJson: null,
+      comments: "Auto-imported exercise score.",
+    })
+    await persistExerciseSubmission(nativeExercisePayload({
+      eaglesId: "S001",
+      email: "student@example.com",
+      pageTitle: legacyTitle,
+      completedAt: new Date(legacySubmittedAt.valueOf() + 86400000).toISOString(),
+      correctCount: 70,
+      pendingCount: 0,
+      incorrectCount: 30,
+      totalQuestions: 100,
+      scorePercent: 70,
+      sourceSystem: "ielts",
+      sourceAttemptId: "legacy-late-repair-attempt",
+    }), { prisma })
+    const repairedLegacyGrade = prisma.state.matchedGradeRows.find((row) => row.id === "legacy-late-standalone-grade")
+    assert.equal(repairedLegacyGrade.score, 90)
+    assert.equal(repairedLegacyGrade.dueAt.valueOf(), repairedLegacyGrade.submittedAt.valueOf())
+    assert.equal(repairedLegacyGrade.homeworkOnTime, true)
+  } finally {
+    if (originalUiSettingsFile === undefined) delete process.env.STUDENT_ADMIN_UI_SETTINGS_FILE
+    else process.env.STUDENT_ADMIN_UI_SETTINGS_FILE = originalUiSettingsFile
+    if (originalSchoolYearOverride === undefined) delete process.env.SIS_CURRENT_SCHOOL_YEAR
+    else process.env.SIS_CURRENT_SCHOOL_YEAR = originalSchoolYearOverride
+    fs.rmSync(tempDir, { recursive: true, force: true })
+  }
+})
+
 test("persistExerciseSubmission de-duplicates matched records and updates existing grade when incoming payload is richer", async () => {
   const prisma = makePersistPrisma({
     matchedStudent: {
@@ -677,6 +811,8 @@ test("persistExerciseSubmission de-duplicates matched records and updates existi
         studentRefId: "student-1",
         className: "Movers Unit 3",
         assignmentName: "Movers Unit 3",
+        schoolYear: "2026-2027",
+        quarter: "q1",
         dueAt: new Date("2026-03-01T07:34:04.862Z"),
         submittedAt: new Date("2026-03-01T07:34:04.862Z"),
         score: 0,
@@ -756,6 +892,8 @@ test("persistExerciseSubmission de-duplicates Moodle source identity records wit
         studentRefId: "student-1",
         className: "Moodle Quiz",
         assignmentName: "Moodle Quiz",
+        schoolYear: "2026-2027",
+        quarter: "q1",
         dueAt: new Date("2026-03-01T07:34:04.862Z"),
         submittedAt: new Date("2026-03-01T07:34:04.862Z"),
         score: 70,
@@ -838,11 +976,15 @@ test("persistExerciseSubmission replay backfills Moodle source metadata without 
         studentRefId: "student-1",
         className: "Do you like",
         assignmentName: "Do you like",
+        schoolYear: "2026-2027",
+        quarter: "q1",
         dueAt: new Date("2026-03-01T07:34:04.862Z"),
         submittedAt: new Date("2026-03-01T07:34:04.862Z"),
         startedAt: null,
         score: 90,
         maxScore: 100,
+        correctCount: 9,
+        totalQuestions: 10,
         homeworkCompleted: true,
         homeworkOnTime: true,
         comments: "Auto-imported exercise score.",
@@ -920,6 +1062,8 @@ test("persistExerciseSubmission de-duplicates matched records using canonical fi
         studentRefId: "student-1",
         className: "Movers Unit 3",
         assignmentName: "Movers Unit 3",
+        schoolYear: "2026-2027",
+        quarter: "q1",
         dueAt: new Date("2026-03-01T07:34:04.862Z"),
         submittedAt: new Date("2026-03-01T07:34:04.862Z"),
         score: 0,
@@ -977,9 +1121,11 @@ function makeResolvePrisma() {
     submissionCreateCalls: [],
     gradeRecordCreateCalls: [],
     incomingUpdateCalls: [],
+    matchedGradeRows: [],
   }
 
   const tx = {
+    async $queryRaw() {},
     incomingExerciseResult: {
       async findUnique() {
         return {
@@ -1058,9 +1204,30 @@ function makeResolvePrisma() {
       async findFirst() {
         return null
       },
+      async findMany(args) {
+        const where = args?.where || {}
+        return state.matchedGradeRows.filter((row) =>
+          row.studentRefId === where.studentRefId
+          && row.className === where.className
+          && row.assignmentName === where.assignmentName
+          && row.schoolYear === where.schoolYear
+          && row.quarter === where.quarter
+          && String(row.comments || "").toLowerCase().startsWith(String(where.comments?.startsWith || "").toLowerCase())
+        )
+      },
       async create(args) {
         state.gradeRecordCreateCalls.push(args)
-        return { id: "grade-200" }
+        const row = { id: "grade-200", schoolYear: "2026-2027", quarter: "q1", createdAt: new Date(), ...args.data }
+        state.matchedGradeRows.push(row)
+        return row
+      },
+      async update(args) {
+        const row = state.matchedGradeRows.find((item) => item.id === args.where.id)
+        Object.assign(row, args.data)
+        return row
+      },
+      async deleteMany() {
+        return { count: 0 }
       },
     },
   }

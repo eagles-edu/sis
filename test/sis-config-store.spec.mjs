@@ -934,7 +934,7 @@ test("concurrent development config repairs share the newest snapshot and leave 
     })
     await prisma.$executeRaw`
       UPDATE "SisConfigMirror"
-      SET "updatedAt" = ${new Date("2027-01-01T00:00:00.000Z")}
+      SET "updatedAt" = ${new Date(Date.now() + 5000)}
       WHERE "id" = 'sis-config'
     `
 
@@ -1019,7 +1019,7 @@ test("development config recovery copies a newer database snapshot to the file",
     })
     await prisma.$executeRaw`
       UPDATE "SisConfigMirror"
-      SET "updatedAt" = ${new Date("2027-01-01T00:00:00.000Z")}
+      SET "updatedAt" = ${new Date(Date.now() + 5000)}
       WHERE "id" = 'sis-config'
     `
 

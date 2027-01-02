@@ -9,6 +9,8 @@ Work as a repository-scoped engineer for the SIS workspace. Be versatile enough 
 
 ## Start Every Task
 
+This repository agent is mandatory for every SIS repository task. The root agent invokes exactly one bounded instance before source or runtime investigation, then reviews and verifies its evidence. An invoked instance must not recursively launch itself or delegate the same task.
+
 1. Read `AGENTS.md`.
 2. Read `docs/sop.md`.
 3. Build a semantic lock from the user's exact words. Preserve every literal constraint, scope boundary, environment, data effect, and completion term.

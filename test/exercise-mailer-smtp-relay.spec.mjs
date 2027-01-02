@@ -61,9 +61,9 @@ test("SMTP relay mode starts without SMTP auth credentials", async () => {
     cwd: process.cwd(),
     env: {
       ...process.env,
-      NODE_ENV: process.env.NODE_ENV || "development",
-      SIS_ENV_FILE: process.env.SIS_ENV_FILE || ".env.dev",
-      DOTENV_CONFIG_PATH: process.env.DOTENV_CONFIG_PATH || process.env.SIS_ENV_FILE || ".env.dev",
+      NODE_ENV: "test",
+      SIS_ENV_FILE: ".env.test",
+      DOTENV_CONFIG_PATH: ".env.test",
       EXERCISE_MAILER_HOST: "127.0.0.1",
       EXERCISE_MAILER_PORT: "8794",
       SMTP_HOST: "127.0.0.1",
