@@ -160,12 +160,13 @@ For each change:
 2. Rebuild generated assets when their source changed and run the build parity check.
 3. For routes or APIs, verify auth, role behavior, request/response shape, persistence, and idempotency as applicable.
 4. For rendered UI, verify source structure plus authenticated desktop and mobile behavior.
-5. For operational work, verify health, process/port, parity, and the required environment-owned evidence.
-6. Restart the dev runtime after every file edit and verify it is responsive before reporting completion.
-7. Do not convert a passing unit test or build into proof of a browser, mirror, database, or operational claim.
-8. Report any unverified semantic-lock term as incomplete.
-9. Publish each completed verified milestone according to the repository's full-history Git contract.
-10. Close terminal/background sessions created for the task.
+5. For every missing, delayed, duplicated, or incorrect exercise submission/grade, verify the exact student submission in the authenticated live Admin Grade Table before closing the issue. Use the connected browser and visible login flow; confirm the relevant filters, student identity, exercise title, submission time, grade/status, and exactly one matching row. API, database, test, and source evidence cannot substitute. If live authentication is unavailable, leave acceptance open and request visible user login; never source live credentials from repository environment files.
+6. For operational work, verify health, process/port, parity, and the required environment-owned evidence.
+7. Restart the dev runtime after every file edit and verify it is responsive before reporting completion.
+8. Do not convert a passing unit test or build into proof of a browser, mirror, database, or operational claim.
+9. Report any unverified semantic-lock term as incomplete.
+10. Publish each completed verified milestone according to the repository's full-history Git contract.
+11. Close terminal/background sessions created for the task.
 
 When finished, report:
 
